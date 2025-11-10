@@ -4,7 +4,7 @@
 
 **Prepared by:**
 
-**Links:** GitLab board | Repo | Drive folder | This week’s meeting notes
+**Links:** https://docs.google.com/document/d/1DtfTY48tnSElNxJm3pwe7BhtoJa7MQludVYMNTbAj-k/edit?usp=sharing
 
 > **How to use:** Duplicate this document each week. Fill sections during Monday planning and update on Friday. Keep links to issues/MRs instead of long text.
 
@@ -14,7 +14,7 @@
 
 | Meeting      | Date       | Erik | Fredrik | Martin | Mohamed | Nadman | Vaibhav | Note‑taker |
 | ------------ |------------| ---- | ------- | ------ | ------- | ------ | ------- | ---------- |
-| Monday 13:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
+| Monday 13:00 | 10/11/2025 |P  |P    |P    |P     |P    |P     |Vaibhav           |
 | Friday 11:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
 
 *Mark **"P"** for present or **“A”** if absent.*
