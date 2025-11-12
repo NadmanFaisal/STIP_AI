@@ -15,6 +15,11 @@ Make sure to install project dependencies regularly as follows:
 pip install pipreqs
 pip install -r requirements.txt
 ```
+
+Make sure to create the requirements.txt frequently using the following command:
+```
+pip3 freeze > requirements.txt
+```
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
