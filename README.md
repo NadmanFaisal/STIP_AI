@@ -88,7 +88,10 @@ Every project is different, so consider which of these sections apply to yours. 
 Choose a self-explaining name for your project.
 
 ## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+
+**STIP** ingests public transport feeds (starting with Västtrafik, then Stockholm/SL and Skånetrafiken) and predicts actual arrival times, not just the timetable. Users will see “+7 min late (85% confidence)”, get route options with realistic ETAs, and can subscribe to delay notifications for their commute.
+
+Official schedules rarely match reality. **STIP** helps commuters leave at the right time, avoid missed connections, and reduce stress: saving minutes every day.
 
 ## Badges
 On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
