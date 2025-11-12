@@ -20,6 +20,11 @@ Make sure to create the requirements.txt frequently using the following command:
 ```
 pip3 freeze > requirements.txt
 ```
+
+To run the backend server:
+```
+python manage.py runserver
+```
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
