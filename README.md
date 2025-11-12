@@ -12,6 +12,7 @@ source .venv/bin/activate
 
 Make sure to install project dependencies regularly as follows:
 ```
+pip install pipreqs
 pip install -r requirements.txt
 ```
 ## Getting started
