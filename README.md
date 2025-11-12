@@ -1,7 +1,19 @@
 # Team 8
 
+To create  the virtual environment, use the following command from the root of your project:
+```
+python3 -m venv .venv
+```
 
+Activate the virtual environment using the following command:
+```
+source .venv/bin/activate
+```
 
+Make sure to install project dependencies regularly as follows:
+```
+pip install -r requirements.txt
+```
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
