@@ -3,6 +3,7 @@
 To create  the virtual environment, use the following command from the root of your project:
 ```
 python3 -m venv .venv
+
 ```
 
 Activate the virtual environment using the following command:
@@ -10,18 +11,26 @@ Activate the virtual environment using the following command:
 source .venv/bin/activate
 ```
 
+For Windows:-
+
+```
+.\.venv\Scripts\Activate.ps1
+```
+
 Make sure to install project dependencies regularly as follows:
 ```
 pip install pipreqs
 pip install -r requirements.txt
 ```
+[!NOTE]
+If you are in Windows, start with python -m pip ...
 
 Make sure to create the requirements.txt frequently using the following command:
 ```
 pip3 freeze > requirements.txt
 ```
 
-To run the backend server:
+To run the backend server on both Linux/Windows:
 ```
 python manage.py runserver
 ```
