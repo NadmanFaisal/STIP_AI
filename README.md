@@ -1,4 +1,4 @@
-# Team 8
+# STIP - Swedish Transport Intelligence Platform
 
 To create  the virtual environment, use the following command from the root of your project:
 ```
