@@ -7,19 +7,38 @@
     Predict. Plan. Move.
   </h3>
 
+</div>
+
+<br />
 
 ----
 
+## Table of Contents
 
-## Description
+1. [STIP - Swedish Transport Intelligence Platform](https://git.chalmers.se/courses/dit826/2025/team8)
+2. [Project Description](#project-description)
+3. [Technology](#technology)
+4. [Installation and Usage](#installation-usage)
+   - [Getting started](#getting-started)
+5. [Software Architecture](#software-architecture)
+6. [Authors and acknowledgment](#authors-and-acknowledgements")
+   - [Development Team](#development-team)
+
+## <a id="project-description"></a>Project Description
 
 **STIP** ingests public transport feeds (starting with Västtrafik, then Stockholm/SL and Skånetrafiken) and predicts actual arrival times, not just the timetable. Users will see “+7 min late (85% confidence)”, get route options with realistic ETAs, and can subscribe to delay notifications for their commute.
 
 Official schedules rarely match reality. **STIP** helps commuters leave at the right time, avoid missed connections, and reduce stress: saving minutes every day.
 
+## <a id="technology"></a>Technology
 
+To be further developed
 
-## Getting started
+## <a id="installation-usage"></a>Installation and Usage
+
+To be further developed
+
+### <a id="getting-started"></a>Getting started
 
 To create  the virtual environment, use the following command from the root of your project:
 ```
@@ -56,8 +75,11 @@ To run the backend server on both Linux/Windows:
 python manage.py runserver
 ```
 
+## <a id="software-architecture"></a>Software Architecture
 
-## Authors and acknowledgment
+To be decided upon and further developed
+
+## <a id="authors-and-acknowledgements"></a>Authors and acknowledgment
 
 #### <a id="development-team"></a>Development Team
 
@@ -72,3 +94,9 @@ python manage.py runserver
 * **Nadman Abdullah Bin Faisal** (@nadman)
 
 * **Vaibhav Puram** (@puram)
+
+
+
+    -------------------------------------------------------
+
+    STIP - Swedish Transport Intelligence Platform - DIT826 H25 - University of Gothenburg, Sweden
