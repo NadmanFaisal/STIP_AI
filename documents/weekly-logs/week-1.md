@@ -4,7 +4,12 @@
 
 **Prepared by:**
 
-**Links:** https://docs.google.com/document/d/1DtfTY48tnSElNxJm3pwe7BhtoJa7MQludVYMNTbAj-k/edit?usp=sharing
+**Links:** 
+
+Monday Notes: https://docs.google.com/document/d/1DtfTY48tnSElNxJm3pwe7BhtoJa7MQludVYMNTbAj-k/edit?usp=sharing
+
+Wednesday Extra Meeting Notes:
+https://docs.google.com/document/d/1EhZaNDVo1Nk334iNqj0hdQHLPVsR925QFZQAECZ3T44/edit?tab=t.0#heading=h.6huld6dhqwcg
 
 > **How to use:** Duplicate this document each week. Fill sections during Monday planning and update on Friday. Keep links to issues/MRs instead of long text.
 
@@ -15,6 +20,7 @@
 | Meeting      | Date       | Erik | Fredrik | Martin | Mohamed | Nadman | Vaibhav | Note‑taker |
 | ------------ |------------| ---- | ------- | ------ | ------- | ------ | ------- | ---------- |
 | Monday 13:00 | 10/11/2025 |P  |P    |P    |P     |P    |P     |Vaibhav           |
+| Wednesday (Extra meeting)  09:00 | 12/11-2025 |   P   |  P       |   P     |  P       |   P     |     P    |       Fredrik     |
 | Friday 11:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
 
 *Mark **"P"** for present or **“A”** if absent.*
