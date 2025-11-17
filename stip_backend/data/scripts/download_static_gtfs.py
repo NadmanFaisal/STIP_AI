@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+import requests
 
 
 # Resolve project root (e.g. .../team8)
@@ -30,11 +31,53 @@ def get_static_api_key() -> str:
     return key
 
 
+def download_static_zip(operator: str, api_key: str, dest_zip: Path) -> Path | None:
+    """
+    Download the static GTFS ZIP for one operator and save it to dest_zip.
+
+    Returns dest_zip on success, or None if the server returns JSON/text
+    instead of a ZIP (e.g. error message).
+    """
+    url = f"{GTFS_STATIC_BASE_URL}/{operator}/{operator}.zip"
+    params = {"key": api_key}
+    print(f"Requesting static GTFS: {url} params={params}")
+
+    resp = requests.get(url, params=params, stream=True)
+    resp.raise_for_status()
+
+    content_type = resp.headers.get("Content-Type", "")
+    if "application/json" in content_type or "text" in content_type:
+        print("  -> got JSON/text instead of ZIP:")
+        print("     ", resp.text[:200], "...")
+        return None
+
+    dest_zip.parent.mkdir(parents=True, exist_ok=True)
+    with dest_zip.open("wb") as f:
+        for chunk in resp.iter_content(chunk_size=8192):
+            if chunk:
+                f.write(chunk)
+
+    print(f"  -> saved ZIP to {dest_zip}")
+    return dest_zip
+
+
 def main() -> None:
+    operator = "sl"
     api_key = get_static_api_key()
-    print("Static GTFS API key loaded successfully (not printing it for safety).")
-    print(f"Project root: {BASE_DIR}")
-    print(f"Base URL: {GTFS_STATIC_BASE_URL}")
+
+    # this file: stip_backend/data/scripts/download_static_gtfs.py
+    script_dir = Path(__file__).resolve().parent   # .../data/scripts
+    data_dir = script_dir.parent                   # .../data
+    dest_root = data_dir / "raw" / "static" / f"{operator}_gtfs"
+
+    dest_root.mkdir(parents=True, exist_ok=True)
+    zip_path = dest_root / f"{operator}_gtfs.zip"
+
+    result = download_static_zip(operator, api_key, zip_path)
+    if result is None:
+        print("Download failed or returned an error response.")
+    else:
+        print("Download completed successfully.")
 
 
 if __name__ == "__main__":
