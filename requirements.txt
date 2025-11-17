@@ -1,3 +1,4 @@
+appnope==0.1.4
 asgiref==3.10.0
 asttokens==3.0.0
 attrs==25.4.0
@@ -36,13 +37,14 @@ pandocfilters==1.5.1
 parso==0.8.5
 pexpect==4.9.0
 pickleshare==0.7.5
-pipreqs==0.5.0
+pipreqs==0.4.13
 platformdirs==4.5.0
 prompt_toolkit==3.0.52
 ptyprocess==0.7.0
 pure_eval==0.2.3
 Pygments==2.19.2
 python-dateutil==2.9.0.post0
+python-dotenv==1.2.1
 pyzmq==27.1.0
 referencing==0.37.0
 requests==2.32.5
