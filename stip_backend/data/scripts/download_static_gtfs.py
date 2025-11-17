@@ -3,26 +3,18 @@ from __future__ import annotations
 import os
 import zipfile
 from pathlib import Path
-
 from dotenv import load_dotenv
+
 import requests
 
-
-# Resolve project root (e.g. .../team8)
-BASE_DIR = Path(__file__).resolve().parents[3]
-
-# Load environment variables from team8/.env
+# Load .env from the project root (team8/.env)
+BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
 load_dotenv(BASE_DIR / ".env")
 
-# Base URL for static GTFS data
 GTFS_STATIC_BASE_URL = "https://opendata.samtrafiken.se/gtfs"
 
 
 def get_static_api_key() -> str:
-    """
-    Read the static GTFS API key from the environment.
-    Environment variable name: GTFS_REGIONAL_STATIC_DATA_API_KEY
-    """
     key = os.environ.get("GTFS_REGIONAL_STATIC_DATA_API_KEY")
     if not key:
         raise RuntimeError(
@@ -33,12 +25,6 @@ def get_static_api_key() -> str:
 
 
 def download_static_zip(operator: str, api_key: str, dest_zip: Path) -> Path | None:
-    """
-    Download the static GTFS ZIP for one operator and save it to dest_zip.
-
-    Returns dest_zip on success, or None if the server returns JSON/text
-    instead of a ZIP (e.g. error message).
-    """
     url = f"{GTFS_STATIC_BASE_URL}/{operator}/{operator}.zip"
     params = {"key": api_key}
     print(f"Requesting static GTFS: {url} params={params}")
@@ -63,9 +49,6 @@ def download_static_zip(operator: str, api_key: str, dest_zip: Path) -> Path | N
 
 
 def extract_zip(zip_path: Path, dest_root: Path) -> None:
-    """
-    Unzip the given ZIP file into dest_root and then delete the ZIP.
-    """
     print(f"Extracting {zip_path} into {dest_root}")
     with zipfile.ZipFile(zip_path, "r") as zf:
         zf.extractall(dest_root)
@@ -86,10 +69,12 @@ def main() -> None:
     dest_root.mkdir(parents=True, exist_ok=True)
     zip_path = dest_root / f"{operator}_gtfs.zip"
 
-    result = download_static_zip(operator, api_key, zip_path)
-    if result is None:
-        print("Download failed or returned an error response.")
-        return
+    if zip_path.exists():
+        print(f"{zip_path} already exists, skipping download.")
+    else:
+        result = download_static_zip(operator, api_key, zip_path)
+        if result is None:
+            return
 
     extract_zip(zip_path, dest_root)
     print("Done fetching static GTFS.")
