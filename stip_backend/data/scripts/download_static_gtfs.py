@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import zipfile
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -61,6 +62,18 @@ def download_static_zip(operator: str, api_key: str, dest_zip: Path) -> Path | N
     return dest_zip
 
 
+def extract_zip(zip_path: Path, dest_root: Path) -> None:
+    """
+    Unzip the given ZIP file into dest_root and then delete the ZIP.
+    """
+    print(f"Extracting {zip_path} into {dest_root}")
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        zf.extractall(dest_root)
+    print("Extraction complete.")
+    zip_path.unlink(missing_ok=True)
+    print(f"Removed ZIP {zip_path.name}")
+
+
 def main() -> None:
     operator = "sl"
     api_key = get_static_api_key()
@@ -76,8 +89,10 @@ def main() -> None:
     result = download_static_zip(operator, api_key, zip_path)
     if result is None:
         print("Download failed or returned an error response.")
-    else:
-        print("Download completed successfully.")
+        return
+
+    extract_zip(zip_path, dest_root)
+    print("Done fetching static GTFS.")
 
 
 if __name__ == "__main__":
