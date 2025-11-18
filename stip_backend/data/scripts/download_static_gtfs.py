@@ -1,3 +1,23 @@
+"""
+Script for downloading and extracting static GTFS data for a single operator (i.e. sl).
+
+What it does:
+- Reads GTFS_REGIONAL_STATIC_DATA_API_KEY from the project root .env.
+- Calls the trafiklab GTFS static API for the given operator (currently hard-coded to "sl").
+- Saves the downloaded ZIP file under: stip_backend/data/raw/static/{operator}_gtfs/
+- Extracts the ZIP contents into the same folder and removes the ZIP file afterwards.
+- Skips the download step if the ZIP file already exists.
+
+How to run:
+- From the project root or backend root (adjust path if needed):
+
+    python stip_backend/data/scripts/download_static_gtfs.py
+
+Notes:
+- The operator is currently set to "sl" in main(). To download for another operator,
+  change the value of the `operator` variable in main().
+"""
+
 # Import section
 from __future__ import annotations # Delay evaluation of type hints
 import os # Access to environment variables, file system and other os interfaces

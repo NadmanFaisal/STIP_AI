@@ -1,3 +1,28 @@
+"""
+Script for downloading real-time GTFS-RT data (TripUpdates) from KoDa.
+
+What it does:
+- Reads KODA_API_KEY from the project root .env.
+- Calls the KoDa GTFS-RT API for a given operator and feed (default: operator "sl", feed "TripUpdates").
+- Supports a date range via command-line flags: --start-date and --end-date.
+- Polls the API while archives are being generated (handles HTTP 202 responses).
+- Downloads the archive (7z or ZIP) to stip_backend/data/raw/TripUpdates/
+- Detects the archive format, extracts .pb files, and removes the archive file.
+- Skips a day if .pb files for that date already exist, to avoid re-downloading.
+
+How to run:
+- Single day:
+
+    python stip_backend/data/scripts/download_rt_data.py \
+        --start-date 2024-01-01
+
+- Date range:
+
+    python stip_backend/data/scripts/download_rt_data.py \
+        --start-date 2024-01-01 \
+        --end-date 2024-01-07
+"""
+
 # Import section
 from __future__ import annotations  # Delay evaluation of type hints
 import argparse  # Parse command line arguments
