@@ -1,3 +1,14 @@
+# macOS
+.DS_Store
+
+# React dependencies
+stip_frontend/node_modules/
+
+# React router and build cache
+stip_frontend/.react-router/
+stip_frontend/build/
+
+
 # Django #
 *.log
 *.pot
