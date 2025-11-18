@@ -4,6 +4,9 @@ from dotenv import load_dotenv
 import os
 import requests
 
+## This script is for preparing static and real time data from Trafiklabs KoDa API to be downloaded in the future.
+## Since data files are created on-demand, we run this script beforehand to save time waiting.
+
 load_dotenv()
 
 api_key = os.getenv("KODA_KEY")
@@ -20,7 +23,6 @@ start = datetime.strptime(args.start, "%Y-%m-%d")
 end = datetime.strptime(args.end, "%Y-%m-%d")
 
 results = {} 
-# results[date] = {"static": code, "rt": code}
 
 current = start
 while current <= end:
