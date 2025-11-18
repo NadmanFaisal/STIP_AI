@@ -23,61 +23,31 @@
 
 ## 2) Weekly Plan (tasks and owners)
 
-| Issue (Link) | Task summary | Owner(s) | Pairing (Solo/Pair) | DoD / Acceptance | Target date | Status                                 |
-|--------------| ------------ | -------- | ------------------- | ---------------- | ----------- | -------------------------------------- |
-|              |              |          |                     |                  |             | ☐ Not started / ☐ In progress / ☐ Done |
+| Issue (Link) | Task summary | Owner(s) | Pairing (Solo/Pair) | Target date | Status |
+|--------------| ------------ | -------- | ------------------- |-------------|--------|
+|              |              |          |                     |             |        |
 
-## **Carry‑overs from last week:**
+**Status Legend**: NS = Not started, IP = In progress, D = Done, B = Blocked
 
----
+## 3) Progress Tracker
 
-## 3) Pairing Log (per task)
+| Key   | Requirement                                  | Status  | Notes / Next step | Owner |
+| ----- |----------------------------------------------|---------|-------------------|-------|
+| **A** | Data stored (SQLite)                         |         |                   |       |
+| **B** | Pipeline + model saved                       |         |                   |       |
+| **C** | Pipeline and data tests                      |         |                   |       |
+| **D** | End‑user UI                                  |         |                   |       |
+| **E** | Retraining mechanism + versioning            |         |                   |       |
+| **F** | Admin UI                                     |         |                   |       |
+| **G** | Deployment (Docker + Kubernetes)             |         |                   |       |
+| **H** | Advanced AI functionality                    | **TBD** |                   |       |
 
-| Task / Issue | Worked by | When |
-| ------------ | --------- | ---- |
-|              |           |      |
-
----
-
-## 4) Progress Tracker
-
-| Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
-| ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
-| **A** | Data stored (SQLite)                            | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **B** | Pipeline + model saved                          | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **C** | Pipeline and **data tests**                     | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **D** | End‑user UI                                     | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **E** | Retraining mechanism + versioning               | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **F** | Admin UI                                        | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **G** | Deployment (Docker + Kubernetes)                | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **H** | Advanced AI functionality | **TBD**                    |  |       |
-
-Legend: NS = Not started, IP = In progress.
+**Status Legend**: NS = Not started, IP = In progress, D = Done, B = Blocked
 
 ---
 
-## 5) Experiment Snapshot (this week)
 
-* **Data version:**
-* **Config / seed:**
-* **Model version:** vX → vX+1
-* **Key metrics:**
-* **Change summary (1–2 lines):**
-* **Decision/next step:**
-
-> Link plots, notebooks, and runs rather than pasting outputs.
-
----
-
-## 6) Decisions (max 3 per week)
-
-| Decision | Rationale | Link (Issue/MR/Doc) | Owner |
-| -------- | --------- | ------------------- | ----- |
-|          |           |                     |       |
-
----
-
-## 7) Risks / Blocks
+## 4) Risks / Blocks
 
 | Risk / Blocker | Impact | Mitigation / Next step | Owner | Due |
 | -------------- | ------ | ---------------------- | ----- | --- |
@@ -85,7 +55,7 @@ Legend: NS = Not started, IP = In progress.
 
 ---
 
-## 8) Demo‑readiness Check
+## 5) Demo‑readiness Check
 
 * **Demoable right now?** ☐ Yes ☐ No
 * **Who can demo?**
@@ -94,7 +64,7 @@ Legend: NS = Not started, IP = In progress.
 
 ---
 
-## 9) Individual Contributions (1–2 lines each + links)
+## 6) Individual Contributions (1–2 lines each + links)
 
 * **Erik:**
 * **Fredrik:**
@@ -105,9 +75,9 @@ Legend: NS = Not started, IP = In progress.
 
 ---
 
-## 10) Notes & Links
+## 7) Notes & Links
 
-*
-*
+
+
 
 ---
