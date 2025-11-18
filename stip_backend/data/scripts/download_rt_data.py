@@ -1,8 +1,23 @@
 from __future__ import annotations
 
 import argparse
+import os
 from datetime import date, datetime
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+# Load .env from the project root (team8/.env)
+BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
+load_dotenv(BASE_DIR / ".env")
+
+
+def get_realtime_api_key() -> str:
+    key = os.environ.get("KODA_API_KEY")
+    if not key:
+        raise RuntimeError("Missing KoDa realtime API key (KODA_API_KEY).")
+    return key
 
 
 def parse_args() -> argparse.Namespace:
@@ -33,16 +48,19 @@ def parse_date(s: str) -> date:
 
 def main() -> None:
     args = parse_args()
+    api_key = get_realtime_api_key()
+
     start = parse_date(args.start_date)
     end = parse_date(args.end_date) if args.end_date else start
-
-    print(f"Operator: {args.operator}")
-    print(f"Feed: {args.feed}")
-    print(f"Date range: {start} -> {end}")
 
     script_dir = Path(__file__).resolve().parent
     data_dir = script_dir.parent
     output_root = data_dir / "raw" / "TripUpdates"
+
+    print(f"Using KoDa API key from env (not printing value).")
+    print(f"Operator: {args.operator}")
+    print(f"Feed: {args.feed}")
+    print(f"Date range: {start} -> {end}")
     print(f"Output root: {output_root}")
 
 
