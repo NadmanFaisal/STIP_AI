@@ -129,6 +129,9 @@ Control.ca-bundle
 Control.system-ca-bundle 
 GitHub.sublime-settings 
 
+# PyCharm
+.idea/
+
 # Visual Studio Code # 
 *.vscode
 .vscode/* 
@@ -137,3 +140,14 @@ GitHub.sublime-settings
 !.vscode/launch.json 
 !.vscode/extensions.json 
 .history
+
+# Data - Raw GTFS + archives (real time data)
+stip_backend/data/raw/
+stip_backend/data/raw/**
+
+# Data - Static GTFS text files
+stip_backend/data/static/sl_gtfs/
+stip_backend/data/static/sl_gtfs/**
+
+# macOS
+.DS_Store
