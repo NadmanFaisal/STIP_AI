@@ -14,8 +14,31 @@ def get_static_api_key() -> str:
             "Missing static GTFS API key "
             "(KODA_API_KEY)."
         )
-    # Return api key
     return key
+
+
+def download_static_zip(operator: str, api_url: str, api_key: str, dest_zip: Path) -> Path | None:
+    url = f"{api_url}.zip" 
+    params = {"key": api_key}
+    print(f"Requesting historical static data: {url}")
+
+    resp = requests.get(url, params=params, stream=True)
+    resp.raise_for_status()
+
+    content_type = resp.headers.get("Content-Type", "")
+    if "application/json" in content_type or "text" in content_type:
+        print("  -> got JSON/text instead of ZIP:")
+        print("     ", resp.text[:200], "...")
+        return None
+
+    dest_zip.parent.mkdir(parents=True, exist_ok=True)
+    with dest_zip.open("wb") as f:
+        for chunk in resp.iter_content(chunk_size=8192):
+            if chunk:
+                f.write(chunk)
+
+    print(f"  -> saved ZIP to {dest_zip}")
+    return dest_zip   
 
 def main() -> None:
     api_key = get_static_api_key()
