@@ -68,9 +68,13 @@ def main() -> None:
     stop_times_df = read_csv(f"{directory_path}/stop_times.csv")
     stops_df = read_csv(f"{directory_path}/stops.csv")
     joined_df = join_on_route_id(trips_df, routes_df)
+    del trips_df
+    del routes_df
     
     bus_data = joined_df[joined_df['route_type'] == BUS_ID]
     bus_data_with_stop_times = join_on_trip_id(bus_data, stop_times_df)
+    del stop_times_df
+    del bus_data
     bus_data_with_stop_times_with_location = join_on_stop_id(bus_data_with_stop_times, stops_df)
     bus_data_with_stop_times_with_location.to_csv(f"{directory_path}/cleaned_bus_data_{date}.csv")
 
