@@ -21,6 +21,9 @@ def join_on_route_id(trip_df, routes_df):
     df = pd.merge(trip_df, routes_df, on="route_id")
     return df
 
+def join_on_trip_id(processed_df, stop_times_df):
+    df = pd.merge(processed_df, stop_times_df, on="trip_id")
+    return df
 def convert_txt_to_csv(directory_path):
     try:
         for filename in os.listdir(directory_path):
@@ -58,11 +61,12 @@ def main() -> None:
     
     routes_df = read_csv(f"{directory_path}/routes.csv")
     trips_df = read_csv(f"{directory_path}/trips.csv")
+    stop_times_df = read_csv(f"{directory_path}/stop_times.csv")
     joined_df = join_on_route_id(trips_df, routes_df)
     
     bus_data = joined_df[joined_df['route_type'] == BUS_ID]
-    print("Bus data:", bus_data)
-
+    bus_data_with_stop_times = join_on_trip_id(bus_data, stop_times_df)
+    print(bus_data_with_stop_times)
 
 if __name__ == "__main__":
     main()
