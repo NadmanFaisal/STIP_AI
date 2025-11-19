@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import zipfile
 import requests
+import sys
 
 BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
 load_dotenv(BASE_DIR / ".env")
@@ -53,6 +54,15 @@ def extract_zip(zip_path: Path, dest_root: Path) -> None:
     print(f"Removed ZIP {zip_path.name}")
 
 def main() -> None:
+    date = ""
+
+    if len(sys.argv) != 2:
+        print("Date arguement not provided. Pls provide in YYYY-MM-DD Format.")
+        return
+    for arg in sys.argv[1:]:
+        date += arg
+    print(date)
+
     api_key = get_static_api_key()
     api_url = f"https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}"
     print(api_url)
