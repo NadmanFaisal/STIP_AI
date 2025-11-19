@@ -4,6 +4,11 @@ import sys
 def resolve_abs_path() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
+def parse_date_from_arg() -> str:
+    for arg in sys.argv[1:]:
+        date += arg
+    return date
+
 def main() -> None:
     # Get the current working dir
     script_dir = resolve_abs_path()
@@ -12,8 +17,8 @@ def main() -> None:
     if len(sys.argv) != 2:
         print("Date arguement not provided. Pls provide in YYYY-MM-DD Format.")
         return
-    for arg in sys.argv[1:]:
-        date += arg
+    
+    date = parse_date_from_arg()
     print(date)
     # Change the relative working dir
     relative_data_path = f"../raw/static/sl_gtfs/{date}" 
