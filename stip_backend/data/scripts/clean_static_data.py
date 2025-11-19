@@ -17,6 +17,10 @@ def read_csv(path):
     df = pd.read_csv(path)
     return df
 
+def join_on_stop_id(processed_df, stops_df):
+    df = pd.merge(processed_df, stops_df, on="stop_id")
+    return df
+
 def join_on_route_id(trip_df, routes_df):
     df = pd.merge(trip_df, routes_df, on="route_id")
     return df
@@ -62,11 +66,13 @@ def main() -> None:
     routes_df = read_csv(f"{directory_path}/routes.csv")
     trips_df = read_csv(f"{directory_path}/trips.csv")
     stop_times_df = read_csv(f"{directory_path}/stop_times.csv")
+    stops_df = read_csv(f"{directory_path}/stops.csv")
     joined_df = join_on_route_id(trips_df, routes_df)
     
     bus_data = joined_df[joined_df['route_type'] == BUS_ID]
     bus_data_with_stop_times = join_on_trip_id(bus_data, stop_times_df)
-    print(bus_data_with_stop_times)
+    bus_data_with_stop_times_with_location = join_on_stop_id(bus_data_with_stop_times, stops_df)
+    print(bus_data_with_stop_times_with_location)
 
 if __name__ == "__main__":
     main()
