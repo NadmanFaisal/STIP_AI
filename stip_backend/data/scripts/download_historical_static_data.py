@@ -1,9 +1,12 @@
 from dotenv import load_dotenv  
 import os
 from pathlib import Path
+import zipfile
+import requests
+
 BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
 load_dotenv(BASE_DIR / ".env")
-date = "2024-01-01"
+date = "2024-01-02"
 
 operator = f"sl"
 
@@ -18,7 +21,7 @@ def get_static_api_key() -> str:
 
 
 def download_static_zip(operator: str, api_url: str, api_key: str, dest_zip: Path) -> Path | None:
-    url = f"{api_url}.zip" 
+    url = f"{api_url}" 
     params = {"key": api_key}
     print(f"Requesting historical static data: {url}")
 
@@ -40,9 +43,18 @@ def download_static_zip(operator: str, api_url: str, api_key: str, dest_zip: Pat
     print(f"  -> saved ZIP to {dest_zip}")
     return dest_zip   
 
+
+def extract_zip(zip_path: Path, dest_root: Path) -> None:
+    print(f"Extracting {zip_path} into {dest_root}")
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        zf.extractall(dest_root)
+    print("Extraction complete.")
+    zip_path.unlink(missing_ok=True)
+    print(f"Removed ZIP {zip_path.name}")
+
 def main() -> None:
     api_key = get_static_api_key()
-    api_url = f"https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}&key={api_key}"
+    api_url = f"https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}"
     print(api_url)
 
     script_dir = Path(__file__).resolve().parent
@@ -55,11 +67,13 @@ def main() -> None:
     if zip_path.exists():
         print(f"{zip_path} already exists, skipping download.")
     else:
-        result = download_static_zip(operator, api_key, zip_path)
+        result = download_static_zip(operator, api_url, api_key, zip_path)
         if result is None:
             return
 
-    print("Done fetching static GTFS.")
+    extract_zip(zip_path, dest_root)
+    print("Done fetching static historical data.")
+
 
 
 
