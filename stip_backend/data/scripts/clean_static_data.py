@@ -1,5 +1,7 @@
 import os
 import sys
+import pandas as pd
+import numpy as np
 
 def resolve_abs_path() -> str:
     return os.path.dirname(os.path.abspath(__file__))
@@ -8,6 +10,10 @@ def parse_date_from_arg(date) -> str:
     for arg in sys.argv[1:]:
         date += arg
     return date
+
+def read_csv(path):
+    df = pd.read_csv(path)
+    print(df.to_string()) 
 
 def convert_txt_to_csv(directory_path):
     try:
@@ -41,7 +47,8 @@ def main() -> None:
     # Change the relative working dir
     relative_data_path = f"../raw/static/sl_gtfs/{date}" 
     directory_path = os.path.join(script_dir, relative_data_path)
-    convert_txt_to_csv(directory_path)
+    # convert_txt_to_csv(directory_path)
+    read_csv(f"{directory_path}/routes.csv")
 
 
 if __name__ == "__main__":
