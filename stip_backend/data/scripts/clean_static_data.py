@@ -13,7 +13,11 @@ def parse_date_from_arg(date) -> str:
 
 def read_csv(path):
     df = pd.read_csv(path)
-    print(df.to_string()) 
+    return df
+
+def join_on_route_id(trip_df, routes_df):
+    df = pd.merge(trip_df, routes_df, on="route_id")
+    return df
 
 def convert_txt_to_csv(directory_path):
     try:
@@ -47,8 +51,11 @@ def main() -> None:
     # Change the relative working dir
     relative_data_path = f"../raw/static/sl_gtfs/{date}" 
     directory_path = os.path.join(script_dir, relative_data_path)
-    # convert_txt_to_csv(directory_path)
-    read_csv(f"{directory_path}/routes.csv")
+    convert_txt_to_csv(directory_path)
+    routes_df = read_csv(f"{directory_path}/routes.csv")
+    trips_df = read_csv(f"{directory_path}/trips.csv")
+    joined_df = join_on_route_id(trips_df, routes_df)
+    
 
 
 if __name__ == "__main__":
