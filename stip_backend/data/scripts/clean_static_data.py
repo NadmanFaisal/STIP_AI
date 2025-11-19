@@ -3,6 +3,8 @@ import sys
 import pandas as pd
 import numpy as np
 
+BUS_ID = 700
+
 def resolve_abs_path() -> str:
     return os.path.dirname(os.path.abspath(__file__))
 
@@ -51,11 +53,15 @@ def main() -> None:
     # Change the relative working dir
     relative_data_path = f"../raw/static/sl_gtfs/{date}" 
     directory_path = os.path.join(script_dir, relative_data_path)
+
     convert_txt_to_csv(directory_path)
+    
     routes_df = read_csv(f"{directory_path}/routes.csv")
     trips_df = read_csv(f"{directory_path}/trips.csv")
     joined_df = join_on_route_id(trips_df, routes_df)
     
+    bus_data = joined_df[joined_df['route_type'] == BUS_ID]
+    print("Bus data:", bus_data)
 
 
 if __name__ == "__main__":
