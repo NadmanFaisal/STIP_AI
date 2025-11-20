@@ -3,6 +3,26 @@ import sys
 import pandas as pd
 import numpy as np
 from clean_data import resolve_abs_path, parse_date_from_arg, read_csv 
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import Pipeline
+from sklearn.impute import SimpleImputer
+
+numeric_pipeline = Pipeline(steps=[
+    ("imputer", SimpleImputer(strategy="median")),
+    ("scaler", StandardScaler())
+])
+
+
+# Converts a time value HH:MM:SS into a value in seconds
+
+def convert_time_to_seconds (s):
+    try:
+        h, m, sec = map(int, s.split(":"))
+        return (h*3600) + (m*60) + sec
+    except Exception:
+        return np.nan
+
+
 
 
 def main() -> None: 
@@ -33,6 +53,15 @@ def main() -> None:
 
     # Drop the columns containing unecessary values
     df = df.drop(columns=[column for column in drop_cols if column in df.columns])
+    
+    # Convert the time values in the arrival_time and departure_time columns into seconds for training purposes
+    df["arrival_sec"] = df["arrival_time"].astype(str).map(convert_time_to_seconds)
+    df["departure_sec"] = df["departure_time"].astype(str).map(convert_time_to_seconds)
+    
+    # Drop the arrival time and departure time columns
+    df = df.drop(columns=["arrival_time", "departure_time"])
+
+
 
 
 
