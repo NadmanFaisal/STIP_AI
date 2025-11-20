@@ -1,15 +1,68 @@
 import type { Route } from "../+types/root";
+import { useState } from "react";
+import type { FormEvent } from "react";
 
 export function meta({}: Route.MetaArgs) {
-    return [
-        { title: "STIP - Login" },
-        {
-            name: "description",
-            content: "Log in to STIP to manage your stops and delay alerts.",
-        },
-    ];
+  return [
+    { title: "STIP – Login" },
+    {
+      name: "description",
+      content:
+        "Log in to STIP to manage your favourite stops and delay alerts.",
+    },
+  ];
 }
 
 export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+
+    if (!email || !password) {
+      setError("Please enter both email and password.");
+      return;
+    }
+
+    console.log("Test log in:", { email, password });
+    alert("Login submitted! (Test)");
+  }
+
+  return (
+    <div>
+      <h1>Log in</h1>
+      <p> Only test so far. Not connected to backend!</p>
+
+      <form onSubmit={handleSubmit}>
+        <div>
+          <label>
+            Email
+            <input
+              type="email"
+              value={email}
+              autoComplete="email"
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+        </div>
+        <div>
+          <label>
+            Password
+            <input
+              type="password"
+              value={password}
+              autoComplete="current-password"
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </label>
+        </div>
+
+        {error && <p>{error}</p>}
+        <button type="submit">Log in</button>
+      </form>
+    </div>
+  );
 }
