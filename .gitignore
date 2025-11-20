@@ -160,5 +160,8 @@ stip_backend/data/raw/**
 stip_backend/data/static/sl_gtfs/
 stip_backend/data/static/sl_gtfs/**
 
+# Database
+**db.sqlite
+
 # macOS
 .DS_Store
