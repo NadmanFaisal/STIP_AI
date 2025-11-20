@@ -80,7 +80,7 @@ def main() -> None:
     #bus_data_with_stop_times_with_location = join_on_stop_id(bus_data_with_stop_times, stops_df)
     #bus_data_with_stop_times_with_location.to_csv(f"{directory_path}/cleaned_bus_data_{date}.csv")
 
-    load_gtfs_to_db(directory_path)
+    load_gtfs_to_db(directory_path, date)
 
 if __name__ == "__main__":
     main()

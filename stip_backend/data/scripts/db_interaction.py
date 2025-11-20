@@ -6,7 +6,7 @@ import sys
 DATABASE_FILE = 'db.sqlite3'
 BUS_ID = 700 
 
-def load_gtfs_to_db(directory_path: str) -> None:
+def load_gtfs_to_db(directory_path: str, date: str) -> None:
     print(f"Connecting to Database: {DATABASE_FILE}")
     conn = sqlite3.connect(DATABASE_FILE)
 
@@ -57,7 +57,8 @@ def load_gtfs_to_db(directory_path: str) -> None:
         conn.close()
         return
 
-    final_bus_df.to_sql('processed_bus_data', conn, if_exists='replace', index=False)
+    processed_table_name = f"processed_bus_data_{date.replace('-', '_')}"
+    final_bus_df.to_sql(processed_table_name, conn, if_exists='replace', index=False)
     
     print(f"Final Output")
     print(f"Processed bus data saved to table: 'processed_bus_data' ({len(final_bus_df):,} rows).")
