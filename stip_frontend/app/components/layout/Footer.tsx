@@ -1,5 +1,7 @@
+// Import GitLab
 import { FaGitlab } from "react-icons/fa";
 
+// Footer component with no props
 export function Footer() {
   return (
     <footer className="footer">

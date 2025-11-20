@@ -1,5 +1,7 @@
+// Import Link --> React Router component for client-side navigation
 import { Link } from "react-router-dom";
 
+// Navigation bar component
 export function Navbar() {
   return (
     <nav className="navbar">

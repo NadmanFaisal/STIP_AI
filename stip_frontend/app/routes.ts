@@ -1,6 +1,8 @@
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
+// Export a list of routes for the app
 export default [
   index("routes/home.tsx"),
   route("login", "routes/login.tsx"),
 ] satisfies RouteConfig;
+// satifies RouteConfig --> "Make sure this array matches the RouteConfig shape"

@@ -1,7 +1,10 @@
+// Import Route type so we can type the meta function arguments
 import type { Route } from "../+types/root";
+// useState --> React hook for managing component state
 import { useState } from "react";
 import type { FormEvent } from "react";
 
+// Meta function for login page
 export function meta({}: Route.MetaArgs) {
   return [
     { title: "STIP – Login" },
@@ -14,10 +17,12 @@ export function meta({}: Route.MetaArgs) {
 }
 
 export default function LoginPage() {
+  // handle state for email, password and error message
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
+  // Handle form submission
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
