@@ -61,6 +61,15 @@ python stip_backend/data/scripts/process_static_gtfs.py <same_date_as_downloaded
 ```
 This will output a csv file in data/raw/static/sl_gtfs/<date>/cleaned_bus_data_<date>.csv
 
+#### Download real-time data
+
+- To download real-time data, run 'download_rt_data.py' as such:
+```
+ python stip_backend/data/scripts/download_rt_data.py \
+        --start-date <same-date-as-static>
+```
+It's very IMPORTANT that you use the same date as you did with static.
+
 #### Compute final delays
 
 - To add the final delay for each trip for each stop, run 'final_delay_extract.py' together with the previously computed csv file as such(example): 
