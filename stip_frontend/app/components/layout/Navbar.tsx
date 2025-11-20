@@ -14,10 +14,7 @@ export function Navbar() {
           <Link to="/login">Sign in</Link>
         </li>
         <li>
-          <Link to="/logout">Sign out</Link>
-        </li>
-        <li>
-          <Link to="/predictions">Predictions</Link>
+          <Link to="/register">Register</Link>
         </li>
       </ul>
     </nav>
