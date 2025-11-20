@@ -1,3 +1,5 @@
+# This file was generated with ChatGPT
+
 import pandas as pd
 import sqlite3
 import os
