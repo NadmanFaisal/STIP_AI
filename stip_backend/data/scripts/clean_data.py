@@ -3,6 +3,8 @@ import sys
 import pandas as pd
 import numpy as np
 
+from db_interaction import load_gtfs_to_db
+
 BUS_ID = 700
 
 def resolve_abs_path() -> str:
@@ -77,6 +79,8 @@ def main() -> None:
     del bus_data
     bus_data_with_stop_times_with_location = join_on_stop_id(bus_data_with_stop_times, stops_df)
     bus_data_with_stop_times_with_location.to_csv(f"{directory_path}/cleaned_bus_data_{date}.csv")
+
+    load_gtfs_to_db()
 
 if __name__ == "__main__":
     main()
