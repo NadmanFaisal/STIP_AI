@@ -18,7 +18,7 @@ Friday's Notes: [(Link Here)](https://docs.google.com/document/d/1FTnJRjEBUDamOK
 | Meeting      | Date       | Erik | Fredrik | Martin | Taha | Nadman | Vaibhav | Note‑taker |
 | ------------ |------------| ---- | ------- | ------ | ------- | ------ | ------- | ---------- |
 | Monday 12:15 | 17/11/2025 |    P  |    P     |   P     |  P       |   P     |    P     |      Taha      |
-| Friday 11:00 | DD/MM-YYYY |    P  |    P     |   P     |  P       |   P     |    P     |     Martin       |
+| Friday 11:00 | 21/11-2025 |    P  |    P     |   P     |  P       |   P     |    P     |     Martin       |
 
 *Mark **"P"** for present or **“A”** if absent.*
 
