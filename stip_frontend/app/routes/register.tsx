@@ -17,6 +17,13 @@ export function meta({}: Route.MetaArgs) {
 const REGISTER_URL = "http://127.0.0.1:8000/api/register/";
 
 export default function RegisterPage() {
+  console.log("HEEEEEEELOOOOOOOOOOOOOO DEEEEEEEEBUUUUUGGGG");
+  console.log("HEEEEEEELOOOOOOOOOOOOOO DEEEEEEEEBUUUUUGGGG");
+  console.log("HEEEEEEELOOOOOOOOOOOOOO DEEEEEEEEBUUUUUGGGG");
+  console.log("HEEEEEEELOOOOOOOOOOOOOO DEEEEEEEEBUUUUUGGGG");
+  console.log("HEEEEEEELOOOOOOOOOOOOOO DEEEEEEEEBUUUUUGGGG");
+
+
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -70,8 +77,6 @@ export default function RegisterPage() {
   return (
     <div>
       <h1>Register</h1>
-      <p> Only test so far. Not connected!</p>
-
       <form onSubmit={handleSubmit}>
         <div>
           <label>
