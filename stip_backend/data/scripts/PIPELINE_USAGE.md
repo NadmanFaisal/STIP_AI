@@ -71,7 +71,7 @@ To perform feature selection, follow these instructions (FYI this file is hardco
 ```
 python stip_backend/data/scripts/select_features.py
 ```
-This will output a csv file in data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.csv
+This will output a csv file in data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.cs
 
 #### Download real-time data
 
