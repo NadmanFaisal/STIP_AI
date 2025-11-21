@@ -57,7 +57,7 @@ To clean the newly downloaded static data, follow these instructions
 - Navigate to the team8 directory in the virtual environment terminal you are using.
 -  Run 'clean_data.py' as such:
 ```
-python stip_backend/data/scripts/process_static_gtfs.py <same_date_as_downloaded>
+python stip_backend/data/scripts/clean_data.py <same_date_as_downloaded>
 ```
 This will output a csv file in data/raw/static/sl_gtfs/<date>/cleaned_bus_data_<date>.csv
 
@@ -86,3 +86,6 @@ This will output a final CSV file with the cleaned data for all bus trips and th
 #### Upload csv to SQLITE
 
 When the final feature engineering has been completed a csv file with the correct columns exist, use db_interaction.py to upload it to SQLite
+```
+python stip_backend/data/scripts/db_interaction.py <NAME_OF_THE_CSV_CREATED_IN_THE_LAST_STEP> <DATE_USED_IN_THE_PREVIOUS_STEPS>
+```
