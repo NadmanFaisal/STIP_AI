@@ -1,9 +1,20 @@
+# macOS
+.DS_Store
+
+# React dependencies
+stip_frontend/node_modules/
+
+# React router and build cache
+stip_frontend/.react-router/
+stip_frontend/build/
+
+
 # Django #
 *.log
 *.pot
 *.pyc
 *__pycache__
-db.sqlite3
+#db.sqlite3, we need the same SQLite db to be reflected across everybody, so we currently commit this out
 media
 
 # Backup files # 
@@ -129,6 +140,9 @@ Control.ca-bundle
 Control.system-ca-bundle 
 GitHub.sublime-settings 
 
+# PyCharm
+.idea/
+
 # Visual Studio Code # 
 *.vscode
 .vscode/* 
@@ -137,3 +151,17 @@ GitHub.sublime-settings
 !.vscode/launch.json 
 !.vscode/extensions.json 
 .history
+
+# Data - Raw GTFS + archives (real time data)
+stip_backend/data/raw/
+stip_backend/data/raw/**
+
+# Data - Static GTFS text files
+stip_backend/data/static/sl_gtfs/
+stip_backend/data/static/sl_gtfs/**
+
+# Database
+**db.sqlite3
+
+# macOS
+.DS_Store

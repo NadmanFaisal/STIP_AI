@@ -38,7 +38,7 @@ To be further developed
 
 To be further developed
 
-### <a id="getting-started"></a>Getting started
+### <a id="backend"></a> Backend
 
 To create  the virtual environment, use the following command from the root of your project:
 ```
@@ -62,8 +62,8 @@ Make sure to install project dependencies regularly as follows:
 pip install pipreqs
 pip install -r requirements.txt
 ```
-[!NOTE]
-If you are in Windows, start with python -m pip ...
+> [!note]
+> If you are in Windows, start with ``` python -m pip ... ```
 
 Make sure to create the requirements.txt frequently using the following command:
 ```
@@ -73,6 +73,45 @@ pip3 freeze > requirements.txt
 To run the backend server on both Linux/Windows:
 ```
 python manage.py runserver
+```
+
+### <a id="frontend"></a> Frontend
+
+#### Installation
+
+Install the dependencies:
+
+```bash
+npm install
+```
+
+#### Development
+
+Start the development server:
+
+```bash
+npm run dev
+```
+
+Your application will be available at `http://localhost:5173`.
+
+#### Building for Production
+
+Create a production build:
+
+```bash
+npm run build
+```
+
+## <a id="deployment"></a> Deployment
+
+### Docker Deployment
+
+To build and run using Docker:
+
+```bash
+docker build -t stip .
+docker run -p 3000:3000 stip
 ```
 
 ## <a id="software-architecture"></a>Software Architecture
