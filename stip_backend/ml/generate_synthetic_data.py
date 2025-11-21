@@ -28,9 +28,33 @@ def generate_raw_data():
     
     return pd.DataFrame(data)
 
+def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
+    df['hour_of_day'] = pd.to_datetime(df['arrival_time'], format='%H:%M:%S', errors='coerce').dt.hour
+
+    RUSH_HOURS = list(range(7, 10)) + list(range(16, 19))
+
+    df['is_rush_hour'] = df['hour_of_day'].isin(RUSH_HOURS).astype(int)
+    df['is_late'] = (df['final_delay'] > DELAY_THRESHOLD).astype(int)
+    
+    df = pd.get_dummies(df, columns=['route_short_name', 'direction_id'], prefix=['route', 'dir'], drop_first=True)
+    
+    core_features = ['stop_sequence', 'hour_of_day', 'is_rush_hour']
+    
+    hot_encoded_target_cols = ['is_late'] + [
+        col for col in df.columns if col.startswith('route_') or col.startswith('dir_')
+    ]
+    
+    final_cols = core_features + hot_encoded_target_cols
+
+    return df[final_cols]
 
 if __name__ == "__main__":
     print(f"Starting synthetic data generation for {NUM_SAMPLES} records.")
     
     raw_df = generate_raw_data()
-    print(f"Generated raw data head:\n{raw_df[['arrival_time', 'final_delay']].head()}") 
+    print(f"Generated raw data head:\n{raw_df.head()}") 
+
+    ml_df = engineer_features(raw_df)
+    print(f"Generated ml data head:\n{ml_df.head()}") 
+
+    ml_df.to_csv(OUTPUT_FILE, index=False)
