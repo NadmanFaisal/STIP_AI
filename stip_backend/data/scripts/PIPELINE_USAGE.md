@@ -61,18 +61,6 @@ python stip_backend/data/scripts/clean_data.py <same_date_as_downloaded>
 ```
 This will output a csv file in data/raw/static/sl_gtfs/<date>/cleaned_bus_data_<date>.csv
 
-
-#### Peform feature selection
-
-To perform feature selection, follow these instructions (FYI this file is hardcoded for the date: 2024-01-01)
-
-- Navigate to the team8 directory in the virtual environment terminal you are using.
--  Run 'select_features.py' as such:
-```
-python stip_backend/data/scripts/select_features.py
-```
-This will output a csv file in data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.cs
-
 #### Download real-time data
 
 - To download real-time data, run 'download_rt_data.py' as such:
@@ -94,6 +82,18 @@ python stip_backend/data/scripts/final_delay_extract.py \
 ```
 
 This will output a final CSV file with the cleaned data for all bus trips and their delays per stop.
+
+#### Perform feature selection
+
+To perform feature selection, follow these instructions (FYI this file is hardcoded for the date: 2024-01-01)
+
+- Navigate to the team8 directory in the virtual environment terminal you are using.
+-  Run 'select_features.py' as such:
+```
+python stip_backend/data/scripts/select_features.py
+```
+This will output a csv file in data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.cs
+
 
 #### Upload csv to SQLITE
 
