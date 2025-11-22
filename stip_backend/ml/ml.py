@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import os
+import joblib
 
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
@@ -8,13 +9,16 @@ from sklearn.metrics import accuracy_score, classification_report
 
 DATA_FILE = "stip_backend/data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.csv"
 REPORT_OUTPUT_FILE = "stip_backend/ml/classification_report.csv"
+MODEL_OUTPUT_FILE = "stip_backend/ml/base_logistic_regression_model.joblib"
 
 RANDOM_SEED = 42
 
 TARGET_COLUMN = 'ground_truth'
 MAX_ITERATIONS = 10000
 
+# Splits the data 80/20 first
 TEST_SPLIT = 0.2
+# Splits the data of the 80% to make 60/20/20 split data
 VALIDATION_SPLIT = 0.25
 
 def load_and_split_data(data_path: str, target_col: str):
@@ -41,7 +45,7 @@ def load_and_split_data(data_path: str, target_col: str):
     return X_train, X_test, X_val, y_train, y_test, y_val
 
 
-def train_model(X_train: pd.DataFrame, y_train: pd.Series) -> LogisticRegression:
+def train_model(X_train: pd.DataFrame, y_train: pd.Series, model_path: str) -> LogisticRegression:
     print("\nTraining logistic regression model")
     
     model = LogisticRegression(max_iter=MAX_ITERATIONS, solver='liblinear', random_state=RANDOM_SEED)
@@ -49,6 +53,8 @@ def train_model(X_train: pd.DataFrame, y_train: pd.Series) -> LogisticRegression
     
     print("Training logistic regression complete.")
     
+    joblib.dump(model, model_path)
+    print(f"Model successfully saved to '{model_path}'")
     return model
 
 
@@ -70,7 +76,7 @@ def evaluate_and_save_report(model: LogisticRegression, X_set: pd.DataFrame, y_s
 
 def pipeline():
     X_train, X_val, X_test, y_train, y_val, y_test = load_and_split_data(DATA_FILE, TARGET_COLUMN)
-    model = train_model(X_train, y_train)
+    model = train_model(X_train, y_train, MODEL_OUTPUT_FILE)
     evaluate_and_save_report(model, X_val, y_val, REPORT_OUTPUT_FILE)
 
 
