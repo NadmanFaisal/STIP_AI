@@ -3,6 +3,7 @@ import { Outlet, Scripts, ScrollRestoration, Meta, Links } from "react-router";
 // Shared layout components
 import { Footer } from "./components/layout/Footer";
 import { Navbar } from "./components/layout/Navbar";
+import { AuthProvider } from "~/auth/AuthContext";
 
 // Layout defines the HTML document shell in React Router framework.
 // React Router wraps the whole app (children) with this <html>/<head>/<body> output
@@ -32,13 +33,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 // Root route component
 export default function Root() {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
-      <Navbar />
-      {/* Main content area where child routes will render*/}
-      <main className="flex-1">
-        <Outlet />
-      </main>
-      <Footer />
-    </div>
+      <AuthProvider>
+        <div className="flex min-h-screen flex-col bg-slate-50">
+          <Navbar />
+          {/* Main content area where child routes will render*/}
+          <main className="flex-1">
+            <Outlet />
+          </main>
+          <Footer />
+        </div>
+      </AuthProvider>
   );
 }
