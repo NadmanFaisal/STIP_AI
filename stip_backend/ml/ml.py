@@ -6,13 +6,18 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
 
-DATA_FILE = "stip_backend/ml/synthetic_logistic_regression_data.csv"
+DATA_FILE = "stip_backend/data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.csv"
 REPORT_OUTPUT_FILE = "stip_backend/ml/classification_report.csv"
+
 RANDOM_SEED = 42
-TARGET_COLUMN = 'is_late'
+
+TARGET_COLUMN = 'ground_truth'
 MAX_ITERATIONS = 10000
 
-def load_and_split_data(data_path: str, target_col: str, test_size: float):
+TEST_SPLIT = 0.2
+VALIDATION_SPLIT = 0.25
+
+def load_and_split_data(data_path: str, target_col: str):
     if not os.path.exists(data_path):
         print(f"Error: Dataset file not found at '{data_path}'.")
         exit()
@@ -25,10 +30,15 @@ def load_and_split_data(data_path: str, target_col: str, test_size: float):
     print(f"Dataset loaded with {len(data)} samples and {X.shape[1]} features.")
     print(f"Feature X columns:\n{X.columns.tolist()}")
 
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=test_size, random_state=RANDOM_SEED)
-    print(f"\nTraining on {len(X_train)} samples, testing on {len(X_test)} samples.")
+    X_temp, X_test, y_temp, y_test = train_test_split(X, y, test_size=TEST_SPLIT, random_state=RANDOM_SEED)
     
-    return X_train, X_test, y_train, y_test
+    X_train, X_val, y_train, y_val = train_test_split(X_temp, y_temp, test_size=VALIDATION_SPLIT, random_state=RANDOM_SEED)
+    
+    print(f"Training set: {len(X_train):,} samples ({len(X_train)/len(data):.0%})")
+    print(f"Validation set: {len(X_val):,} samples ({len(X_val)/len(data):.0%})")
+    print(f"Testing set: {len(X_test):,} samples ({len(X_test)/len(data):.0%})")
+    
+    return X_train, X_test, X_val, y_train, y_test, y_val
 
 
 def train_model(X_train: pd.DataFrame, y_train: pd.Series) -> LogisticRegression:
@@ -42,14 +52,14 @@ def train_model(X_train: pd.DataFrame, y_train: pd.Series) -> LogisticRegression
     return model
 
 
-def evaluate_and_save_report(model: LogisticRegression, X_test: pd.DataFrame, y_test: pd.Series, report_path: str) -> None:
-    y_pred = model.predict(X_test)
-    accuracy = accuracy_score(y_test, y_pred)
+def evaluate_and_save_report(model: LogisticRegression, X_set: pd.DataFrame, y_set: pd.Series, report_path: str) -> None:
+    y_pred = model.predict(X_set)
+    accuracy = accuracy_score(y_set, y_pred)
     
     print("\nModel Evaluation")
     print(f"Model Accuracy: {accuracy:.4f}")
 
-    report_dict = classification_report(y_test, y_pred, output_dict=True)
+    report_dict = classification_report(y_set, y_pred, output_dict=True)
     report_df = pd.DataFrame(report_dict).transpose()
     
     print(f"\nClassification Report:\n{report_df}")
@@ -59,9 +69,9 @@ def evaluate_and_save_report(model: LogisticRegression, X_test: pd.DataFrame, y_
 
 
 def pipeline():
-    X_train, X_test, y_train, y_test = load_and_split_data(DATA_FILE, TARGET_COLUMN, 0.3)
+    X_train, X_val, X_test, y_train, y_val, y_test = load_and_split_data(DATA_FILE, TARGET_COLUMN)
     model = train_model(X_train, y_train)
-    evaluate_and_save_report(model, X_test, y_test, REPORT_OUTPUT_FILE)
+    evaluate_and_save_report(model, X_val, y_val, REPORT_OUTPUT_FILE)
 
 
 if __name__ == "__main__":
