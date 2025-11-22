@@ -1,8 +1,11 @@
 // Import Route type so we can type the meta function arguments
 import type { Route } from "../+types/root";
+import type { FormEvent } from "react";
 // useState --> React hook for managing component state
 import { useState } from "react";
-import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+// useAuth to store token globally
+import { useAuth } from "~/auth/AuthContext";
 
 // Meta function for login page
 export function meta({}: Route.MetaArgs) {
@@ -15,41 +18,76 @@ export function meta({}: Route.MetaArgs) {
     },
   ];
 }
+// Django endpoint
+const LOGIN_URL = "http://127.0.0.1:8000/api/login/";
 
 export default function LoginPage() {
-  // handle state for email, password and error message
-  const [email, setEmail] = useState("");
+  // handle state for username, password, error message and loading state
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Initialize navigate and auth login function
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
   // Handle form submission
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
 
-    if (!email || !password) {
-      setError("Please enter both email and password.");
+    // Client-side validation
+    if (!username || !password) {
+      setError("Please enter both username and password.");
       return;
     }
 
-    console.log("Test log in:", { email, password });
-    alert("Login submitted! (Test)");
+    // set loading state
+    setLoading(true);
+
+    try {
+        // Send request to backend as JSON
+        const response = await fetch(LOGIN_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ username, password }),
+        });
+
+        // If no respone and error message is 401
+        if (!response.ok) {
+            const message = response.status === 401 ? "Invalid username or password." : "Login failed.";
+            throw new Error(message);
+        }
+
+        // Parse JSON response from backend
+        const data = await response.json();
+
+        // Save access token into AuthContext and localStorage
+        login(data.access);
+        // Redirect to user page after successful login
+        navigate("/user", { replace: true });
+        // Catch if something failed and show error
+    } catch (err: any) {
+        setError(err.message ?? "Login failed.");
+    } finally {
+        setLoading(false);
+    }
   }
 
   return (
     <div>
       <h1>Log in</h1>
-      <p> Only test so far. Not connected to backend!</p>
-
       <form onSubmit={handleSubmit}>
         <div>
           <label>
-            Email
+            Username
             <input
-              type="email"
-              value={email}
-              autoComplete="email"
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              value={username}
+              autoComplete="username"
+              onChange={(e) => setUsername(e.target.value)}
+              disabled={loading}
             />
           </label>
         </div>
@@ -61,12 +99,16 @@ export default function LoginPage() {
               value={password}
               autoComplete="current-password"
               onChange={(e) => setPassword(e.target.value)}
+              disabled={loading}
             />
           </label>
         </div>
 
-        {error && <p>{error}</p>}
-        <button type="submit">Log in</button>
+        {error && <p style={{ color: "red" }}>{error}</p>}
+
+        <button type="submit" disabled={loading}>
+            {loading ? "Logging in" : "Log in"}
+        </button>
       </form>
     </div>
   );
