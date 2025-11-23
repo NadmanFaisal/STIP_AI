@@ -63,10 +63,19 @@ export default function LoginPage() {
         // Parse JSON response from backend
         const data = await response.json();
 
+        // Backend gives us these fields from CustomTokenObtainPairSerializer
+        const isAdmin = Boolean(data.is_staff || data.is_superuser);
+
+
         // Save access token into AuthContext and localStorage
-        login(data.access);
-        // Redirect to user page after successful login
-        navigate("/user", { replace: true });
+        login(data.access, isAdmin);
+        // Redirect based on role successful login
+
+        if (isAdmin) {
+            navigate("/admin", { replace: true });
+        } else {
+            navigate("/user", { replace: true });
+        }
         // Catch if something failed and show error
     } catch (err: any) {
         setError(err.message ?? "Login failed.");
