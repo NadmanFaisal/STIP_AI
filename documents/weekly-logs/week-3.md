@@ -40,13 +40,13 @@ None, all tasks from previous week have been achieved.
 
 | Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
 | ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
-| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
+| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in SQLite in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
 | **B** | Pipeline + model saved                          | Prototype done, IP |         Created toy-model required for Assignment 1                                                                                                    |  @mohamedt, @eriknis, @nadman, @puram, @fnilsson, @marlidg     |
-| **C** | Pipeline and **data tests**                     | IP |                      Implementing CI Pipeline, Docker and Kubernetes                                                                                       |   @nadman    |
+| **C** | Pipeline and **data tests**                     | IP |                      Currently implementing CI Pipeline                                                                                    |   @nadman    |
 | **D** | End‑user UI                                     | IP |                     Sign-up and login UI made                                                                                        |   @eriknis, @marlidg    |
 | **E** | Retraining mechanism + versioning               | NS |                                                                                                             |       |
-| **F** | Admin UI                                        | IP |                                                                                                             |       |
-| **G** | Deployment (Docker + Kubernetes)                | IP |                                                                                                             |       |
+| **F** | Admin UI                                        | NS |                                                                                                             |       |
+| **G** | Deployment (Docker + Kubernetes)                | IP |                    Currently implementing Docker + Kubernetes                                                                                         |    @nadman   |
 | **H** | Advanced AI functionality | **TBD**                    | NS |       |
 
 Legend: NS = Not started, IP = In progress.
