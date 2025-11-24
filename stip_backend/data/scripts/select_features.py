@@ -52,6 +52,18 @@ def time_to_seconds(t):
 for col in ['departure_time', 'arrival_time']:
     df[col] = df[col].astype(str).apply(time_to_seconds)
 
+# Drop rows with string values
+KEY_COLUMNS = ['route_id', 'stop_id', 'direction_id', 'route_short_name']
+
+for col in KEY_COLUMNS:
+    df[col] = pd.to_numeric(df[col], errors='coerce')
+
+critical_cols_for_dropna = ['departure_time', 'arrival_time', 'route_id', 'stop_id', 'direction_id', 'ground_truth', 'route_short_name']
+df.dropna(subset=critical_cols_for_dropna, inplace=True)
+
+for col in [c for c in KEY_COLUMNS if c in df.columns]:
+    df[col] = df[col].astype('int64')
+
 # ==========================================================
 # 4. Optimized Feature Engineering (Keep ONLY strong/meaningful predictors)
 # ==========================================================
@@ -116,7 +128,7 @@ print("Top correlations:\n", corr.head(10))
 redundant_columns = ["Unnamed: 0", "trip_id", "service_id", "trip_progress", "timepoint", "stop_sequence", 
 "agency_id", "shape_id", "shape_dist_traveled", "direction_id", "stop_lon", "stop_lat", "drop_off_type", 
 "parent_station", "pickup_type", "trip_headsign", "stop_headsign", "stop_name", "route_desc", "route_type", 
-"route_long_name", "platform_code"]
+"route_long_name", "platform_code", "route_id", "route_short_name"]
 
 df = df.drop(columns=redundant_columns, errors='ignore')
 

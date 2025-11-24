@@ -3,6 +3,7 @@ import sys
 import pandas as pd
 import numpy as np
 
+# from db_interaction import load_gtfs_to_db
 
 BUS_ID = 700
 
