@@ -1,75 +1,47 @@
-import {
-  isRouteErrorResponse,
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-} from "react-router";
+// Outlet is a special React router component --> "Render the child route here"
+import { Outlet, Scripts, ScrollRestoration, Meta, Links } from "react-router";
+// Shared layout components
+import { Footer } from "./components/layout/Footer";
+import { Navbar } from "./components/layout/Navbar";
+import { AuthProvider } from "~/auth/AuthContext";
 
-import type { Route } from "./+types/root";
-import "./app.css";
-
-export const links: Route.LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  {
-    rel: "preconnect",
-    href: "https://fonts.gstatic.com",
-    crossOrigin: "anonymous",
-  },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
-  },
-];
-
+// Layout defines the HTML document shell in React Router framework.
+// React Router wraps the whole app (children) with this <html>/<head>/<body> output
+// and injects route meta/links. <Scripts /> is crucial as it loads the client bundle
+// so the app loads in the browser and event handlers (onClick/onSubmit) work.
+// Without Layout/Scripts, pages render but behave like plain HTML (full reloads).
+// Inspired by below:
+// https://reactrouter.com/tutorials/address-book
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <Meta />
-        <Links />
+        <Meta /> {/* Inserts page title + meta tags from route modules */}
+        <Links /> {/* Inserts <link> tags (CSS, icons, etc) that routes declare */}
       </head>
       <body>
-        {children}
-        <ScrollRestoration />
-        <Scripts />
+        {children} {/* The actual app */}
+        <ScrollRestoration /> {/* Remembers/restores scroll position on navigation */}
+        <Scripts /> {/* Loads the client JS bundle, boots reacts in the browser */}
       </body>
     </html>
   );
 }
 
-export default function App() {
-  return <Outlet />;
-}
-
-export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
-  let stack: string | undefined;
-
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
-    details =
-      error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
-  } else if (import.meta.env.DEV && error && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
-
+// Root route component
+export default function Root() {
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full p-4 overflow-x-auto">
-          <code>{stack}</code>
-        </pre>
-      )}
-    </main>
+      <AuthProvider>
+        <div className="flex min-h-screen flex-col bg-slate-50">
+          <Navbar />
+          {/* Main content area where child routes will render*/}
+          <main className="flex-1">
+            <Outlet />
+          </main>
+          <Footer />
+        </div>
+      </AuthProvider>
   );
 }
