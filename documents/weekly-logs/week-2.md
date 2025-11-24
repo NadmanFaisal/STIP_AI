@@ -67,7 +67,7 @@ Legend: NS = Not started, IP = In progress.
 * **Demoable right now?** **Yes**
 * **How to run (1 line):** python stip_backend/ml/ml.py
 * **Link to steps/script:**  [Read PIPELINE_USAGE.md](https://git.chalmers.se/courses/dit826/2025/team8/-/blob/main/stip_backend/data/scripts/PIPELINE_USAGE.md?ref_type=heads)
-Then follow steps at [ml_pipeline.md](https://git.chalmers.se/courses/dit826/2025/team8/-/blob/main/stip_backend/ml/ml_pipeline.md?ref_type=heads)
+then follow steps at [ml_pipeline.md](https://git.chalmers.se/courses/dit826/2025/team8/-/blob/main/stip_backend/ml/ml_pipeline.md?ref_type=heads)
 
 
 ---
