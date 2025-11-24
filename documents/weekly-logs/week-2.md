@@ -45,10 +45,10 @@ Friday's Notes: [(Link Here)](https://docs.google.com/document/d/1FTnJRjEBUDamOK
 
 | Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
 | ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
-| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in GitLab, so we might move to a cloud database instead                                                                                                         |       |
-| **B** | Pipeline + model saved                          | Prototype done, IP |         Created toy-model required for Assignment 1                                                                                                    |       |
+| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
+| **B** | Pipeline + model saved                          | Prototype done, IP |         Created toy-model required for Assignment 1                                                                                                    |  @mohamedt, @eriknis, @nadman, @puram, @fnilsson, @marlidg     |
 | **C** | Pipeline and **data tests**                     | Blocked |                                                                                                             |       |
-| **D** | End‑user UI                                     | IP |                                                                                                             |       |
+| **D** | End‑user UI                                     | IP |                                                                                                             |   @eriknis, @marlidg    |
 | **E** | Retraining mechanism + versioning               | Blocked |                                                                                                             |       |
 | **F** | Admin UI                                        | Blocked |                                                                                                             |       |
 | **G** | Deployment (Docker + Kubernetes)                | Blocked |                                                                                                             |       |
