@@ -6,6 +6,8 @@
 
 **Links:** GitLab board | Repo | Drive folder | This week’s meeting notes
 
+Monday's Notes: ([Link Here](https://docs.google.com/document/d/1GyfAX2VvFICaUFb-es9IDEHqDMqtQQ0KLVXcoCVw2GE/edit?tab=t.0))
+
 > **How to use:** Duplicate this document each week. Fill sections during Monday planning and update on Friday. Keep links to issues/MRs instead of long text.
 
 ---
@@ -14,7 +16,7 @@
 
 | Meeting      | Date       | Erik | Fredrik | Martin | Mohamed | Nadman | Vaibhav | Note‑taker |
 | ------------ |------------| ---- | ------- | ------ | ------- | ------ | ------- | ---------- |
-| Monday 13:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
+| Monday 13:00 | 24/11-2025 |   P   |     P    |   P     |    P     |   P     |  P       |     P       |
 | Friday 11:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
 
 *Mark **"P"** for present or **“A”** if absent.*
@@ -23,19 +25,14 @@
 
 ## 2) Weekly Plan (tasks and owners)
 
-| Issue (Link) | Task summary | Owner(s) | Pairing (Solo/Pair) | DoD / Acceptance | Target date | Status                                 |
-|--------------| ------------ | -------- | ------------------- | ---------------- | ----------- | -------------------------------------- |
-|              |              |          |                     |                  |             | ☐ Not started / ☐ In progress / ☐ Done |
+| Issue (Link) | Task summary | Owner(s) | Pairing (Solo/Pair) | Target date | Status                                 |
+|--------------| ------------ | -------- | ------------------- | ----------- | -------------------------------------- |
+|              |              |          |                     |             | ☐ Not started / ☐ In progress / ☐ Done |
 
 ## **Carry‑overs from last week:**
 
----
+None, all tasks from previous week have been achieved.
 
-## 3) Pairing Log (per task)
-
-| Task / Issue | Worked by | When |
-| ------------ | --------- | ---- |
-|              |           |      |
 
 ---
 
@@ -43,33 +40,21 @@
 
 | Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
 | ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
-| **A** | Data stored (SQLite)                            | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **B** | Pipeline + model saved                          | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **C** | Pipeline and **data tests**                     | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **D** | End‑user UI                                     | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **E** | Retraining mechanism + versioning               | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **F** | Admin UI                                        | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **G** | Deployment (Docker + Kubernetes)                | ☐ NS ☐ IP ☐ Done ☐ Blocked |                                                                                                             |       |
-| **H** | Advanced AI functionality | **TBD**                    |  |       |
+| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
+| **B** | Pipeline + model saved                          | Prototype done, IP |         Created toy-model required for Assignment 1                                                                                                    |  @mohamedt, @eriknis, @nadman, @puram, @fnilsson, @marlidg     |
+| **C** | Pipeline and **data tests**                     | IP |                                                                                                             |       |
+| **D** | End‑user UI                                     | IP |                                                                                                             |   @eriknis, @marlidg    |
+| **E** | Retraining mechanism + versioning               | NS |                                                                                                             |       |
+| **F** | Admin UI                                        | IP |                                                                                                             |       |
+| **G** | Deployment (Docker + Kubernetes)                | IP |                                                                                                             |       |
+| **H** | Advanced AI functionality | **TBD**                    | NS |       |
 
 Legend: NS = Not started, IP = In progress.
 
----
-
-## 5) Experiment Snapshot (this week)
-
-* **Data version:**
-* **Config / seed:**
-* **Model version:** vX → vX+1
-* **Key metrics:**
-* **Change summary (1–2 lines):**
-* **Decision/next step:**
-
-> Link plots, notebooks, and runs rather than pasting outputs.
 
 ---
 
-## 6) Decisions (max 3 per week)
+## 5) Decisions (max 3 per week)
 
 | Decision | Rationale | Link (Issue/MR/Doc) | Owner |
 | -------- | --------- | ------------------- | ----- |
@@ -77,7 +62,7 @@ Legend: NS = Not started, IP = In progress.
 
 ---
 
-## 7) Risks / Blocks
+## 6) Risks / Blocks
 
 | Risk / Blocker | Impact | Mitigation / Next step | Owner | Due |
 | -------------- | ------ | ---------------------- | ----- | --- |
@@ -85,7 +70,7 @@ Legend: NS = Not started, IP = In progress.
 
 ---
 
-## 8) Demo‑readiness Check
+## 7) Demo‑readiness Check
 
 * **Demoable right now?** ☐ Yes ☐ No
 * **Who can demo?**
@@ -94,18 +79,7 @@ Legend: NS = Not started, IP = In progress.
 
 ---
 
-## 9) Individual Contributions (1–2 lines each + links)
-
-* **Erik:**
-* **Fredrik:**
-* **Martin:**
-* **Mohamed:**
-* **Nadman:**
-* **Vaibhav:**
-
----
-
-## 10) Notes & Links
+## 8) Notes & Links
 
 *
 *
