@@ -38,7 +38,6 @@ Friday's Notes: [(Link Here)](https://docs.google.com/document/d/1FTnJRjEBUDamOK
 |      [#11](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/11)        |       Create prediction-based basic model       |   @nadman       |        Solo             |    20/11         | In-progress |
 |      [#12](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/12)        |       Assignment 1 Report       |   @eriknis       |     Solo                |    20/11         | In-progress |
 
-## **Carry‑overs from last week:**
 
 ---
 
