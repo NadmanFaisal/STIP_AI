@@ -1,3 +1,4 @@
+"""
 build-job:
   stage: build
   script:
@@ -21,4 +22,4 @@ deploy-prod:
   script:
     - echo "This job deploys from the branch"
   environment: production
-
+""""
