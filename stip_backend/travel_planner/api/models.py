@@ -8,4 +8,3 @@ Django turns these python classes into database tables.
 
 from django.db import models
 
-# Create your models here.
