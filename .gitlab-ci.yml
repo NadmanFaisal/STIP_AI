@@ -15,8 +15,6 @@ build-user-service:
     docker-build
   before_script:
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
-  tags:
-    - docker
   script:
     - cd stip_backend/user_service/
     - echo "PWD - $PWD"
