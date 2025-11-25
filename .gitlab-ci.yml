@@ -9,7 +9,7 @@ build-user-service:
     - cd stip_backend/user_service/
     - echo "PWD - $PWD"
     - ls
-    - python manage.py
+    - python manage.py runserver
 
 test-job1:
   stage: test
