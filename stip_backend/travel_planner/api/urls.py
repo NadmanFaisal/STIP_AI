@@ -1,3 +1,10 @@
+"""
+Local routing for the travel_planner
+
+Whenever we get a call for the URLs below (/api/trips or /api/stops/)
+Django sends the request to the correct view.
+"""
+
 # Travel_planner/api/urls.py - url list
 from django.urls import path
 from . import views

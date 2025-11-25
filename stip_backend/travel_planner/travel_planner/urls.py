@@ -1,4 +1,10 @@
 """
+travel_planner URL Configuration:
+
+All incoming HTTP requests enter the service through this file
+
+"""
+"""
 URL configuration for travel_planner project.
 
 The `urlpatterns` list routes URLs to views. For more information please see:
@@ -19,5 +25,5 @@ from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("api/", include("api.urls")), # All travel_planner endpoints
+    path("api/travel-planner", include("api.urls")), # All travel_planner endpoints
 ]
