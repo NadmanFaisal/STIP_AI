@@ -5,9 +5,12 @@ build-job:
 
 build-user-service:
   stage: build
-  image: docker:24.0.5-cli
+  image: docker:latest
   services:
-    - docker:24.0.5-dind
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
   before_script:
     - docker info
   tags:
