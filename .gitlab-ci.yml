@@ -5,14 +5,14 @@ build-job:
 
 build-user-service:
   stage: build
+  tags:
+    - docker-build
   image: docker:latest
   services:
     - docker:dind
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
-  tags:
-    docker-build
   before_script:
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
   script:
