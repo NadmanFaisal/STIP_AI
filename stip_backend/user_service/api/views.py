@@ -1,0 +1,34 @@
+from django.shortcuts import render
+from rest_framework.response import Response
+from rest_framework import status
+from rest_framework.generics import CreateAPIView
+from rest_framework.views import APIView
+from .serializers import RegisterSerializer
+from django.contrib.auth.models import User
+from django.contrib.auth import authenticate, login
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView   
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+
+class RegisterView(CreateAPIView):
+    queryset = User.objects.all()
+    serializer_class = RegisterSerializer
+
+# Custom Token to include is_staff/is_superuser to the login response and JWT payload
+class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        token["is_staff"] = user.is_staff
+        token["is_superuser"] = user.is_superuser
+        return token
+
+    def validate(self, attrs):
+        data = super().validate(attrs)
+        data["is_staff"] = self.user.is_staff
+        data["is_superuser"] = self.user.is_superuser
+        return data
+
+
+class CustomTokenObtainPairView(TokenObtainPairView):
+    serializer_class = CustomTokenObtainPairSerializer
+

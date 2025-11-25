@@ -6,6 +6,8 @@
 
 **Links:** GitLab board | Repo | Drive folder | This week’s meeting notes
 
+Monday's Notes: ([Link Here](https://docs.google.com/document/d/1GyfAX2VvFICaUFb-es9IDEHqDMqtQQ0KLVXcoCVw2GE/edit?tab=t.0))
+
 > **How to use:** Duplicate this document each week. Fill sections during Monday planning and update on Friday. Keep links to issues/MRs instead of long text.
 
 ---
@@ -14,7 +16,7 @@
 
 | Meeting      | Date       | Erik | Fredrik | Martin | Mohamed | Nadman | Vaibhav | Note‑taker |
 | ------------ |------------| ---- | ------- | ------ | ------- | ------ | ------- | ---------- |
-| Monday 13:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
+| Monday 13:00 | 24/11-2025 |   P   |     P    |   P     |    P     |   P     |  P       |     P       |
 | Friday 11:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
 
 *Mark **"P"** for present or **“A”** if absent.*
@@ -31,16 +33,16 @@
 
 ## 3) Progress Tracker
 
-| Key   | Requirement                                  | Status  | Notes / Next step | Owner |
-| ----- |----------------------------------------------|---------|-------------------|-------|
-| **A** | Data stored (SQLite)                         |         |                   |       |
-| **B** | Pipeline + model saved                       |         |                   |       |
-| **C** | Pipeline and data tests                      |         |                   |       |
-| **D** | End‑user UI                                  |         |                   |       |
-| **E** | Retraining mechanism + versioning            |         |                   |       |
-| **F** | Admin UI                                     |         |                   |       |
-| **G** | Deployment (Docker + Kubernetes)             |         |                   |       |
-| **H** | Advanced AI functionality                    | **TBD** |                   |       |
+| Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
+| ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
+| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in SQLite in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
+| **B** | Pipeline + model saved                          | Prototype done, IP |         Created toy-model required for Assignment 1                                                                                                    |  @mohamedt, @eriknis, @nadman, @puram, @fnilsson, @marlidg     |
+| **C** | Pipeline and **data tests**                     | IP |                      Currently implementing CI Pipeline                                                                                    |   @nadman    |
+| **D** | End‑user UI                                     | IP |                     Sign-up and login UI made                                                                                        |   @eriknis, @marlidg    |
+| **E** | Retraining mechanism + versioning               | NS |                                                                                                             |       |
+| **F** | Admin UI                                        | NS |                                                                                                             |       |
+| **G** | Deployment (Docker + Kubernetes)                | IP |                    Currently implementing Docker + Kubernetes                                                                                         |    @nadman   |
+| **H** | Advanced AI functionality | **TBD**                    | NS |       |
 
 **Status Legend**: NS = Not started, IP = In progress, D = Done, B = Blocked
 
