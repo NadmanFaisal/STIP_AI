@@ -5,6 +5,9 @@ build-job:
 
 build-user-service:
   stage: build
+  image: docker:24.0.5
+  services:
+    - docker:24.0.5-dind
   script:
     - cd stip_backend/user_service/
     - echo "PWD - $PWD"
