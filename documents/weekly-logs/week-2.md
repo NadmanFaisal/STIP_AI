@@ -34,11 +34,13 @@ Friday's Notes: [(Link Here)](https://docs.google.com/document/d/1FTnJRjEBUDamOK
 |      [#7](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/7)        |      Setup SQLite in GitLab        |   @mohamedt       |      Solo               |    18/11         | Done        |
 |      [#8](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/8)        |        Setup frontend      |    @mohamedt      |           Solo          |       18/11      | Done        |
 |      [#9](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/9)        |       Clean data       |     @eriknis, @nadman     |     Pair                |    19/11         | Done        |
-|      [#10](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/10)        |       Feature select data       |   @puram, @mohamedt       |   Pair                  |      19/11       | In-progress |
-|      [#11](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/11)        |       Create prediction-based basic model       |   @nadman       |        Solo             |    20/11         | In-progress |
-|      [#12](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/12)        |       Assignment 1 Report       |   @eriknis       |     Solo                |    20/11         | In-progress |
+|      [#10](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/10)        |       Feature select data       |   @puram, @mohamedt       |   Pair                  |      19/11       | Done |
+|      [#11](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/11)        |       Create prediction-based basic model       |   @nadman       |        Solo             |    20/11         | Done |
+|      [#12](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/12)        |       Assignment 1 Report       |   @eriknis       |     Solo                |    20/11         | Done |
+|      [#13](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/13)        |       Update weekly logs       |   @fnilsson       |     Solo                |    20/11         | Done |
+|      [#14](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/14)        |        User registration (backend)       |   @marlidg       |     Solo                |    23/11         | Done |
+|      [#15](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/15)        |       User registration (frontend)       |   @fnilsson       |     Solo                |    23/11         | Done |
 
-## **Carry‑overs from last week:**
 
 ---
 
@@ -46,10 +48,10 @@ Friday's Notes: [(Link Here)](https://docs.google.com/document/d/1FTnJRjEBUDamOK
 
 | Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
 | ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
-| **A** | Data stored (SQLite)                            | IP |                                                                                                             |       |
-| **B** | Pipeline + model saved                          | IP |                                                                                                             |       |
+| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
+| **B** | Pipeline + model saved                          | Prototype done, IP |         Created toy-model required for Assignment 1                                                                                                    |  @mohamedt, @eriknis, @nadman, @puram, @fnilsson, @marlidg     |
 | **C** | Pipeline and **data tests**                     | Blocked |                                                                                                             |       |
-| **D** | End‑user UI                                     | Blocked |                                                                                                             |       |
+| **D** | End‑user UI                                     | IP |                                                                                                             |   @eriknis, @marlidg    |
 | **E** | Retraining mechanism + versioning               | Blocked |                                                                                                             |       |
 | **F** | Admin UI                                        | Blocked |                                                                                                             |       |
 | **G** | Deployment (Docker + Kubernetes)                | Blocked |                                                                                                             |       |
@@ -62,10 +64,10 @@ Legend: NS = Not started, IP = In progress.
 
 ## 4) Demo‑readiness Check
 
-* **Demoable right now?** **No**
-* **Who can demo?** Undemoable
-* **How to run (1 line):** TBD
-* **Link to steps/script:**  TBD
+* **Demoable right now?** **Yes**
+* **How to run (1 line):** python stip_backend/ml/ml.py
+* **Link to steps/script:**  [Read PIPELINE_USAGE.md](https://git.chalmers.se/courses/dit826/2025/team8/-/blob/main/stip_backend/data/scripts/PIPELINE_USAGE.md?ref_type=heads)
+then follow steps at [ml_pipeline.md](https://git.chalmers.se/courses/dit826/2025/team8/-/blob/main/stip_backend/ml/ml_pipeline.md?ref_type=heads)
 
 
 ---
