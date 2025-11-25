@@ -3,6 +3,14 @@ build-job:
   script:
     - echo "Hello, $GITLAB_USER_LOGIN!"
 
+build-user-service:
+  stage: build
+  script:
+    - cd stip_backend/user_service/
+    - echo "PWD - $PWD"
+    - ls
+    - python manage.py
+
 test-job1:
   stage: test
   script:
@@ -11,6 +19,6 @@ test-job1:
 deploy-prod:
   stage: deploy
   script:
-    - echo "This job deploys from the $CI_COMMIT_BRANCH branch"
+    - echo "This job deploys from the branch"
   environment: production
 
