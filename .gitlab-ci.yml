@@ -5,6 +5,11 @@ build-job:
 
 build-user-service:
   stage: build
+  image: docker:24.0.5-cli
+  services:
+    - docker:24.0.5-dind
+  before_script:
+    - docker info
   tags:
     - docker
   script:
