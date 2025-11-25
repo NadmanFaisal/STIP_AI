@@ -11,8 +11,10 @@ build-user-service:
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_TLS_CERTDIR: ""
+  tags:
+    docker-build
   before_script:
-    - docker info
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
   tags:
     - docker
   script:
