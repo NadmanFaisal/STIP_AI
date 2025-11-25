@@ -19,7 +19,8 @@ build-user-service:
     - cd stip_backend/user_service/
     - echo "PWD - $PWD"
     - ls
-- docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest .
+    - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest .
+    - docker push registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest
 
 test-job1:
   stage: test
