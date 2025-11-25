@@ -5,18 +5,13 @@ build-job:
 
 build-user-service:
   stage: build
-  #image: docker:24.0.5-cli
-  #services:
-  #  - docker:24.0.5-dind
-  #before_script:
-  #  - docker info
   tags:
     - docker
   script:
     - cd stip_backend/user_service/
     - echo "PWD - $PWD"
     - ls
-    - docker build -t stip/user_servoce:latest .
+    - docker build -t stip/user_service:latest .
 
 test-job1:
   stage: test
