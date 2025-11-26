@@ -1,11 +1,16 @@
+"""
+What does this script do?
+- When static data is downloaded, it comes in a directory of many .txt files with varying relations.
+- This script converts these files to .csv format and joins them together based on these relations.
+- We only keep what we need and discard the rest.
+"""
+
 import os
 import sys
 import pandas as pd
 import numpy as np
 
-# from db_interaction import load_gtfs_to_db
-
-BUS_ID = 700
+BUS_ID = 700 # Identifyer for bus mode of transportation
 
 def resolve_abs_path() -> str:
     return os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +35,7 @@ def join_on_route_id(trip_df, routes_df):
 def join_on_trip_id(processed_df, stop_times_df):
     df = pd.merge(processed_df, stop_times_df, on="trip_id")
     return df
+
 def convert_txt_to_csv(directory_path):
     try:
         for filename in os.listdir(directory_path):
@@ -78,7 +84,15 @@ def main() -> None:
     del stop_times_df
     del bus_data
     bus_data_with_stop_times_with_location = join_on_stop_id(bus_data_with_stop_times, stops_df)
-    bus_data_with_stop_times_with_location.to_csv(f"{directory_path}/cleaned_bus_data_{date}.csv")
+    
+    parent_dir = os.path.dirname(script_dir)
+    output_dir = os.path.join(parent_dir, "output")
+    os.makedirs(output_dir, exist_ok=True)
+
+    output_path = os.path.join(output_dir, f"bus_data_cleaned_{date}.csv")
+    bus_data_with_stop_times_with_location.to_csv(output_path, index=False)
+
+    print("Saved cleaned file to:", output_path)
 
 
 if __name__ == "__main__":
