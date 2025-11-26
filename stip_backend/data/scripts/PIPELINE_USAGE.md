@@ -34,9 +34,21 @@ source .venv/bin/activate
 ```
 pip install -r requirements.txt
 ```
+### Usage with pipeline script
+
+To run a data pipeline between two dates, follow the below instructions:
+```
+python data_pipeline.py <start-date> <end-date> <week-interval>
+```
+Example: 
+```
+python data_pipeline.py 2025-01-01 2025-03-30 3 
+```
+
+This would process every third week withing the given interval
 
 
-### Usage
+### Usage for individual scripts
 
 #### Prepare static and real-time data
 
