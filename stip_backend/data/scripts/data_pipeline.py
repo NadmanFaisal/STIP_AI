@@ -28,6 +28,7 @@ import sys
 from datetime import date, datetime, timedelta
 import subprocess
 from pathlib import Path
+import sqlite3
 
 BASE_DIR = Path(__file__).parent
 
@@ -63,6 +64,41 @@ def delete_old_data():
         else:
             print(f"Folder does not exist: {folder_path}")
 
+def calc_avg_hist_delay():
+    DB_DIR = Path(__file__).parent.parent
+    DB_PATH = DB_DIR / "db.sqlite3"
+
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+
+    # Add column for historical average delay
+    try:
+        cursor.execute("ALTER TABLE bus_data ADD COLUMN hist_avg_delay INTEGER;")
+        conn.commit()
+    except sqlite3.OperationalError as e:
+        # This error occurs if the column already exists
+        print(f"Skipping adding column: {e}")
+
+    # Calulate historical average delay for each route_id_norm - route_direction combination
+    cursor.execute("""
+        SELECT route_id_norm, route_direction, AVG(ground_truth) AS avg_delay
+        FROM bus_data
+        GROUP BY route_id_norm, route_direction
+    """)
+    avg_per_route = cursor.fetchall()
+
+    # Update the fields of each entry in the database with the calculated value
+    for route_id_norm, route_direction, avg_delay in avg_per_route:
+        cursor.execute("""
+            UPDATE bus_data
+            SET hist_avg_delay = ?
+            WHERE route_id_norm = ? AND route_direction = ?
+        """, (avg_delay, route_id_norm, route_direction))
+
+    conn.commit()
+    conn.close()
+
+
 
 def main():
     
@@ -92,7 +128,8 @@ def main():
         currentDate = week_end + timedelta(days=1) # Go to Monday from Sunday
         currentDate += timedelta(weeks=weekInterval - 1) # Jump to next week to process
     
-    
+    calc_avg_hist_delay()
+
 
 
 if __name__ == "__main__":
