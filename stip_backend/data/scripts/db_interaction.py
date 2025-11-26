@@ -37,12 +37,12 @@ def load_final_bus_csv_to_db(csv_path: str, db_path: str, date: str) -> None:
         return
 
     # Name of the SQL table
-    table_name = f"final_bus_data_{date.replace('-', '_')}"
+    table_name = "bus_data"
 
     print(f"Writing data into SQLite table '{table_name}'...")
 
     try:
-        df.to_sql(table_name, conn, if_exists='replace', index=False)
+        df.to_sql(table_name, conn, index=False, if_exists='append')
     except Exception as e:
         print(f"ERROR writing to SQLite: {e}")
         conn.close()
