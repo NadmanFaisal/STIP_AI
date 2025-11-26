@@ -1,6 +1,9 @@
+from pathlib import Path
 import pandas as pd
 from datetime import datetime
 import sys
+
+BASE_DIR = Path(__file__).resolve().parent
 
 def get_season(date_obj):
     month = date_obj.month
@@ -15,11 +18,13 @@ def get_season(date_obj):
 
 def build_paths_from_date(service_date):
     """
-    Given a date string like '2025-01-01', construct input and output paths.
+    Given a date string like '2025-01-01', construct input and output paths
     """
-    input_csv = f"stip_backend/data/output/bus_data_with_delays_{service_date}.csv"
-    output_csv = f"stip_backend/data/output/bus_data_feature_selected_{service_date}.csv"
-    
+    data_dir = BASE_DIR.parent
+
+    input_csv = data_dir / f"output/bus_data_with_delays_{service_date}.csv"
+    output_csv = data_dir / f"output/bus_data_feature_selected_{service_date}.csv"
+
     return input_csv, output_csv
 
 
