@@ -6,15 +6,24 @@ import os
 import sys
 
 
-DATABASE_FILE = 'db.sqlite3'
+def build_paths_from_date(service_date):
+    """
+    Given a date string like '2025-01-01', construct CSV and database paths.
+    """
+    csv_path = f"stip_backend/data/output/bus_data_feature_selected_{service_date}.csv"
+    db_path = "stip_backend/data/db.sqlite3"
+    
+    return csv_path, db_path
 
-def load_final_bus_csv_to_db(csv_path: str, date: str) -> None:
-    print(f"Connecting to database: {DATABASE_FILE}")
-    conn = sqlite3.connect(DATABASE_FILE)
+
+def load_final_bus_csv_to_db(csv_path: str, db_path: str, date: str) -> None:
+    print(f"Connecting to database: {db_path}")
+    conn = sqlite3.connect(db_path)
 
     # Check if CSV exists
     if not os.path.exists(csv_path):
         print(f"ERROR: CSV file not found: {csv_path}")
+        conn.close()
         return
 
     print(f"Loading CSV into DataFrame: {csv_path}")
@@ -48,14 +57,19 @@ def load_final_bus_csv_to_db(csv_path: str, date: str) -> None:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    if len(sys.argv) != 2:
         print("Usage:")
-        print("  python db_interaction.py <csv_path> <date>")
+        print("  python db_interaction.py YYYY-MM-DD")
         print("Example:")
-        print("  python db_interaction.py bus_data.csv 2024-01-01")
+        print("  python db_interaction.py 2025-01-01")
         sys.exit(1)
 
-    csv_path = sys.argv[1]
-    date = sys.argv[2]
+    service_date = sys.argv[1]
+    
+    # Build paths from date
+    csv_path, db_path = build_paths_from_date(service_date)
+    
+    print(f"Input CSV: {csv_path}")
+    print(f"Database: {db_path}\n")
 
-    load_final_bus_csv_to_db(csv_path, date)
+    load_final_bus_csv_to_db(csv_path, db_path, service_date)
