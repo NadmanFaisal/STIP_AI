@@ -2,9 +2,12 @@
 
 import os
 import csv
+from pathlib import Path
 import re
 from datetime import datetime, timedelta
 from google.transit import gtfs_realtime_pb2
+
+BASE_DIR = Path(__file__).resolve().parent
 
 # Helper: parse PB file timestamp from filename
 # Format: sl-tripupdates-2024-01-01T00-00-10Z.pb
@@ -170,11 +173,13 @@ def build_paths_from_date(service_date):
     year = dt.strftime("%Y")
     month = dt.strftime("%m")
     day = dt.strftime("%d")
-    
-    # Construct paths
-    csv_file = f"stip_backend/data/output/bus_data_cleaned_{service_date}.csv"
-    pb_root = f"stip_backend/data/raw/TripUpdates/sl/TripUpdates/{year}/{month}/{day}"
-    output_csv = f"stip_backend/data/output/bus_data_with_delays_{service_date}.csv"
+
+    data_dir = BASE_DIR.parent
+
+        # Construct paths
+    csv_file = data_dir / f"output/bus_data_cleaned_{service_date}.csv"
+    pb_root = data_dir / f"raw/TripUpdates/sl/TripUpdates/{year}/{month}/{day}"
+    output_csv = data_dir / f"output/bus_data_with_delays_{service_date}.csv"
     
     return csv_file, pb_root, output_csv
 
