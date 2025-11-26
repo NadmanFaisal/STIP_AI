@@ -66,7 +66,7 @@ This will create a new directory tree in data/raw/static/sl_gtfs/{date}
 
 - To download real-time data, run 'download_rt_data.py' as such:
 ```
- python stip_backend/data/scripts/download_historical_rt_data.py --start-date <same-date-as-static>
+python stip_backend/data/scripts/download_historical_rt_data.py --start-date <same-date-as-static>
 ```
 It's very IMPORTANT that you use the same date as you did with static.
 
