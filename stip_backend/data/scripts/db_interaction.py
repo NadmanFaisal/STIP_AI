@@ -1,18 +1,18 @@
-# This file was generated with ChatGPT
-
+from pathlib import Path
 import pandas as pd
 import sqlite3
 import os
 import sys
 
+BASE_DIR = Path(__file__).resolve().parent
 
 def build_paths_from_date(service_date):
     """
     Given a date string like '2025-01-01', construct CSV and database paths.
     """
-    csv_path = f"stip_backend/data/output/bus_data_feature_selected_{service_date}.csv"
-    db_path = "stip_backend/data/db.sqlite3"
-    
+    data_dir = BASE_DIR.parent
+    csv_path = data_dir / f"output/bus_data_feature_selected_{service_date}.csv"
+    db_path = data_dir / "db.sqlite3"
     return csv_path, db_path
 
 
