@@ -78,7 +78,15 @@ def main() -> None:
     del stop_times_df
     del bus_data
     bus_data_with_stop_times_with_location = join_on_stop_id(bus_data_with_stop_times, stops_df)
-    bus_data_with_stop_times_with_location.to_csv(f"{directory_path}/cleaned_bus_data_{date}.csv")
+    
+    parent_dir = os.path.dirname(script_dir)
+    output_dir = os.path.join(parent_dir, "output")
+    os.makedirs(output_dir, exist_ok=True)
+
+    output_path = os.path.join(output_dir, f"bus_data_cleaned_{date}.csv")
+    bus_data_with_stop_times_with_location.to_csv(output_path, index=False)
+
+    print("Saved cleaned file to:", output_path)
 
 
 if __name__ == "__main__":
