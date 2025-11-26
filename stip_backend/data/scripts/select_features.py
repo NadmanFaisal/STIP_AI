@@ -9,11 +9,12 @@ def get_season(date_obj):
     month = date_obj.month
     if month in [12, 1, 2]:
         return 0  # winter
-    if month in [3, 4, 5]:
+    elif month in [3, 4, 5]:
         return 1  # spring
-    if month in [6, 7, 8]:
+    elif month in [6, 7, 8]:
         return 2  # summer
-    return 3      # autumn
+    else:
+        return 3  # autumn
 
 
 def build_paths_from_date(service_date):
