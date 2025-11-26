@@ -1,4 +1,4 @@
-# This file was made with the help of ChatGPT 5.1
+# Parts of this script were written with the help of LLMs
 
 import os
 import csv
@@ -6,10 +6,8 @@ import re
 from datetime import datetime, timedelta
 from google.transit import gtfs_realtime_pb2
 
-# ------------------------------------------------------------
 # Helper: parse PB file timestamp from filename
 # Format: sl-tripupdates-2024-01-01T00-00-10Z.pb
-# ------------------------------------------------------------
 PB_REGEX = re.compile(r".*-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2})Z\.pb")
 
 def parse_pb_timestamp(filename):
@@ -19,9 +17,7 @@ def parse_pb_timestamp(filename):
     return datetime.strptime(m.group(1), "%Y-%m-%dT%H-%M-%S")
 
 
-# ------------------------------------------------------------
 # Load CSV into memory and build lookup structures
-# ------------------------------------------------------------
 def load_trip_csv(csv_path):
     print(f"Loading CSV: {csv_path}")
     rows = []
@@ -45,18 +41,12 @@ def load_trip_csv(csv_path):
 
     return rows, trips
 
-
-# ------------------------------------------------------------
 # Convert HH:MM:SS to seconds from midnight
-# ------------------------------------------------------------
 def time_to_seconds(hhmmss):
     h, m, s = map(int, hhmmss.split(":"))
     return h * 3600 + m * 60 + s
 
-
-# ------------------------------------------------------------
 # Build dictionary of trip start times
-# ------------------------------------------------------------
 def compute_trip_start_times(trips, service_date):
     print("Computing trip start times...")
     trip_start = {}
@@ -69,10 +59,7 @@ def compute_trip_start_times(trips, service_date):
     print(f"Computed start times for {len(trip_start):,} trips.")
     return trip_start
 
-
-# ------------------------------------------------------------
 # Main PB scanning logic
-# ------------------------------------------------------------
 def scan_pb_files(pb_root, rows, trips, trip_start):
     print(f"Scanning PB files under: {pb_root}")
 
@@ -140,10 +127,10 @@ def scan_pb_files(pb_root, rows, trips, trip_start):
 
                 # Extract delay
                 delay = 0
-                if stu.arrival and stu.arrival.delay:
-                    delay = stu.arrival.delay
-                elif stu.departure and stu.departure.delay:
+                if stu.departure and stu.departure.delay:
                     delay = stu.departure.delay
+                elif stu.arrival and stu.arrival.delay:
+                    delay = stu.arrival.delay
 
                 latest_delay[(trip_id, stop_id)] = delay
 
@@ -152,10 +139,7 @@ def scan_pb_files(pb_root, rows, trips, trip_start):
 
     return latest_delay
 
-
-# ------------------------------------------------------------
 # Write output CSV with final_delay column
-# ------------------------------------------------------------
 def write_output(csv_path, output_path, rows, latest_delay):
     print(f"Writing output CSV to: {output_path}")
 
@@ -175,11 +159,37 @@ def write_output(csv_path, output_path, rows, latest_delay):
     print("Output CSV written successfully.")
 
 
-# ------------------------------------------------------------
-# Main entry point
-# ------------------------------------------------------------
-def main(csv_file, pb_root, service_date, output_csv):
+
+# Build paths from date
+def build_paths_from_date(service_date):
+    """
+    Given a date string like '2025-01-01', construct all necessary paths.
+    """
+    # Parse the date to extract year, month, day
+    dt = datetime.strptime(service_date, "%Y-%m-%d")
+    year = dt.strftime("%Y")
+    month = dt.strftime("%m")
+    day = dt.strftime("%d")
+    
+    # Construct paths
+    csv_file = f"stip_backend/data/output/bus_data_cleaned_{service_date}.csv"
+    pb_root = f"stip_backend/data/raw/TripUpdates/sl/TripUpdates/{year}/{month}/{day}"
+    output_csv = f"stip_backend/data/output/bus_data_with_delays_{service_date}.csv"
+    
+    return csv_file, pb_root, output_csv
+
+
+
+# Main
+def main(service_date):
     print("Starting GTFS-RT final delay extraction...\n")
+    
+    # Build all paths from the date
+    csv_file, pb_root, output_csv = build_paths_from_date(service_date)
+    
+    print(f"Input CSV: {csv_file}")
+    print(f"PB Root: {pb_root}")
+    print(f"Output CSV: {output_csv}\n")
 
     rows, trips = load_trip_csv(csv_file)
     trip_start = compute_trip_start_times(trips, service_date)
@@ -193,10 +203,7 @@ def main(csv_file, pb_root, service_date, output_csv):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("csv_file", help="Input CSV")
-    parser.add_argument("pb_root", help="Root directory containing 00..24 folders of pb files")
-    parser.add_argument("service_date", help="Date of service, e.g. 2024-01-01")
-    parser.add_argument("output_csv", help="Output CSV with final_delay column")
+    parser.add_argument("service_date", help="Date of service, e.g. 2025-01-01")
     args = parser.parse_args()
 
-    main(args.csv_file, args.pb_root, args.service_date, args.output_csv)
+    main(args.service_date)

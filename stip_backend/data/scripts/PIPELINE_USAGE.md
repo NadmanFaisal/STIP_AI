@@ -38,6 +38,18 @@ pip install -r requirements.txt
 
 ### Usage
 
+#### Prepare static and real-time data
+
+Historical static and real-time data is created on-demand when using the KoDa API, meaning you sometimes have to prepare it beforehand to save time when you want to dowload it later. <br>
+
+To prepare data from one date to another, follow below instructions:
+
+- Run prepare_data.py with a start and end date.
+
+```
+python stip_backend/data/scripts/prepare_data.py --start <YYYY-MM-DD> --end <YYYY-MM-DD>
+```
+
 #### Download static data
 
 To download static data for a specific date, follow these instructions
@@ -48,7 +60,15 @@ To download static data for a specific date, follow these instructions
 python stip_backend/data/scripts/download_historical_static_data.py <YYYY-MM-DD>
 ```
 
-This will create a new directory tree in data/raw/static/sl_gtfs/<your_date>
+This will create a new directory tree in data/raw/static/sl_gtfs/{date}
+
+#### Download real-time data
+
+- To download real-time data, run 'download_rt_data.py' as such:
+```
+ python stip_backend/data/scripts/download_historical_rt_data.py --start-date <same-date-as-static>
+```
+It's very IMPORTANT that you use the same date as you did with static.
 
 #### Clean static data
 
@@ -59,29 +79,18 @@ To clean the newly downloaded static data, follow these instructions
 ```
 python stip_backend/data/scripts/clean_data.py <same_date_as_downloaded>
 ```
-This will output a csv file in data/raw/static/sl_gtfs/<date>/cleaned_bus_data_<date>.csv
-
-#### Download real-time data
-
-- To download real-time data, run 'download_rt_data.py' as such:
-```
- python stip_backend/data/scripts/download_rt_data.py \
-        --start-date <same-date-as-static>
-```
-It's very IMPORTANT that you use the same date as you did with static.
+This will output a csv file in data/output/bus_data_cleaned_{date}.csv
 
 #### Compute final delays
 
 - To add the final delay for each trip for each stop, run 'final_delay_extract.py' together with the previously computed csv file as such(example): 
 ```
-python stip_backend/data/scripts/final_delay_extract.py \
-    stip_backend/data/raw/static/sl_gtfs/2024-01-01/cleaned_bus_data_2024-01-01.csv \
-    stip_backend/data/raw/TripUpdates/sl/TripUpdates/2024/01/01 \
-    2024-01-01 \
-    stip_backend/data/raw/static/sl_gtfs/2024-01-01/bus_data_with_delays_2024-01-01.csv
+python stip_backend/data/scripts/final_delay_extract.py <same_date_as_downloaded>
 ```
 
-This will output a final CSV file with the cleaned data for all bus trips and their delays per stop.
+This will output a final CSV file with the cleaned data for all bus trips and their delays per stop. <br>
+
+Output directory: stip_backend/data/output/bus_data_with_delays_{date}.csv
 
 #### Perform feature selection
 
@@ -90,9 +99,9 @@ To perform feature selection, follow these instructions (FYI this file is hardco
 - Navigate to the team8 directory in the virtual environment terminal you are using.
 -  Run 'select_features.py' as such:
 ```
-python stip_backend/data/scripts/select_features.py
+python stip_backend/data/scripts/select_features.py <same_date_as_downloaded>
 ```
-This will output a csv file in data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.cs
+This will output a csv file in data/output/bus_data_feature_selected_{date}.cs
 
 
 #### Upload csv to SQLITE
