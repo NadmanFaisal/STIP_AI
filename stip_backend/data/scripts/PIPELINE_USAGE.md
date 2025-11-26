@@ -42,7 +42,7 @@ python data_pipeline.py <start-date> <end-date> <week-interval>
 ```
 Example: 
 ```
-python data_pipeline.py 2025-01-01 2025-03-30 3 
+python stip_backend/data/scripts/data_pipeline.py 2025-01-01 2025-03-30 3 
 ```
 
 This would process every third week withing the given interval
