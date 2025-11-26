@@ -1,4 +1,17 @@
-# Parts of this script were written with the help of LLMs
+"""
+This script is for calculating the final delay for each trip-stop-combination, utilizing both
+static and real-time data. 
+
+Because only departures that are actually late appear in the real-time TripUpdates, we cannot just 
+use this data since it would give the impressions that all buses are late, always. That is why we
+join the real-time and static data, and if departures from the static data appear in the TripUpdates
+their delay is updated, else it will remain at zero.
+
+These updates happen continuosuly until a delay for for each trip-stop combination no longer appears
+in the real-time updates, meaning that the bus has departed, resulting in the final delay = last update.
+
+Disclaimer: Parts of this script were written with the help of LLMs, specifically PB-file stuff.
+"""
 
 import os
 import csv
@@ -129,7 +142,7 @@ def scan_pb_files(pb_root, rows, trips, trip_start):
                     continue
 
                 # Extract delay
-                delay = 0
+                delay = 0 # Default = 0
                 if stu.departure and stu.departure.delay:
                     delay = stu.departure.delay
                 elif stu.arrival and stu.arrival.delay:

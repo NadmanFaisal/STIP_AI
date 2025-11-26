@@ -1,11 +1,16 @@
+"""
+What does this script do?
+- When static data is downloaded, it comes in a directory of many .txt files with varying relations.
+- This script converts these files to .csv format and joins them together based on these relations.
+- We only keep what we need and discard the rest.
+"""
+
 import os
 import sys
 import pandas as pd
 import numpy as np
 
-# from db_interaction import load_gtfs_to_db
-
-BUS_ID = 700
+BUS_ID = 700 # Identifyer for bus mode of transportation
 
 def resolve_abs_path() -> str:
     return os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +35,7 @@ def join_on_route_id(trip_df, routes_df):
 def join_on_trip_id(processed_df, stop_times_df):
     df = pd.merge(processed_df, stop_times_df, on="trip_id")
     return df
+
 def convert_txt_to_csv(directory_path):
     try:
         for filename in os.listdir(directory_path):

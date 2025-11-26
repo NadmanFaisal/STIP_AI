@@ -1,3 +1,9 @@
+"""
+This script downloads static for the date passed as argument.
+For example: python download_historical_static_data.py 2025-01-01
+Output is placed in /data/raw/static/...
+"""
+
 from dotenv import load_dotenv  
 import os
 from pathlib import Path
@@ -17,7 +23,7 @@ def get_static_api_key() -> str:
         raise RuntimeError("Missing static GTFS API key (KODA_API_KEY).")
     return key
 
-
+# Send request to KoDA API
 def download_static_zip(operator: str, api_url: str, api_key: str, dest_zip: Path) -> Path | None:
     print(f"Requesting historical static data: {api_url}")
     resp = requests.get(api_url, params={"key": api_key}, stream=True)
@@ -39,7 +45,7 @@ def download_static_zip(operator: str, api_url: str, api_key: str, dest_zip: Pat
     print(f"  -> saved ZIP to {dest_zip}")
     return dest_zip
 
-
+# Extract zip file to access contents
 def extract_zip(zip_path: Path, dest_root: Path) -> None:
     print(f"Extracting {zip_path} into {dest_root}")
     with zipfile.ZipFile(zip_path, "r") as zf:
@@ -49,7 +55,7 @@ def extract_zip(zip_path: Path, dest_root: Path) -> None:
     zip_path.unlink(missing_ok=True)
     print(f"Removed ZIP {zip_path.name}")
 
-
+# Validate that a correct data format was passed 
 def validate_date(date_str: str) -> bool:
     """ Validate YYYY-MM-DD format """
     try:

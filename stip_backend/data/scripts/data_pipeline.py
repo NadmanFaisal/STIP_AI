@@ -79,6 +79,8 @@ def calc_avg_hist_delay():
         # This error occurs if the column already exists
         print(f"Skipping adding column: {e}")
 
+    print("Calculating historical average delay...")
+
     # Calulate historical average delay for each route_id_norm - route_direction combination
     cursor.execute("""
         SELECT route_id_norm, route_direction, AVG(ground_truth) AS avg_delay
@@ -97,8 +99,7 @@ def calc_avg_hist_delay():
 
     conn.commit()
     conn.close()
-
-
+    print("Calculation complete!")
 
 def main():
     
@@ -129,8 +130,6 @@ def main():
         currentDate += timedelta(weeks=weekInterval - 1) # Jump to next week to process
     
     calc_avg_hist_delay()
-
-
 
 if __name__ == "__main__":
     main()

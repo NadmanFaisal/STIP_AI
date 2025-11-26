@@ -1,3 +1,8 @@
+"""
+This script takes the final feature selected CSV and uploads it to an SQLite Database file under
+the table 'bus_data'. If the tables does not exist, it is created, otherwise it appends to it.
+"""
+
 from pathlib import Path
 import pandas as pd
 import sqlite3
@@ -14,7 +19,6 @@ def build_paths_from_date(service_date):
     csv_path = data_dir / f"output/bus_data_feature_selected_{service_date}.csv"
     db_path = data_dir / "db.sqlite3"
     return csv_path, db_path
-
 
 def load_final_bus_csv_to_db(csv_path: str, db_path: str, date: str) -> None:
     print(f"Connecting to database: {db_path}")

@@ -1,3 +1,8 @@
+"""
+This script takes the .csv file with cleaned data and appended ground truth and extracts the features
+we are training the model on, along with some additional data like 'date'
+"""
+
 from pathlib import Path
 import pandas as pd
 from datetime import datetime
@@ -5,6 +10,7 @@ import sys
 
 BASE_DIR = Path(__file__).resolve().parent
 
+# Check which season the processed data/day belongs to
 def get_season(date_obj):
     month = date_obj.month
     if month in [12, 1, 2]:
@@ -15,7 +21,6 @@ def get_season(date_obj):
         return 2  # summer
     else:
         return 3  # autumn
-
 
 def build_paths_from_date(service_date):
     """
@@ -29,6 +34,7 @@ def build_paths_from_date(service_date):
     return input_csv, output_csv
 
 
+# Convert the csv with cleaned data and ground truth into the format that should go in the DB
 def transform_csv(input_csv: str, output_csv: str, date_str: str):
     dt = datetime.strptime(date_str, "%Y-%m-%d")
     day_of_week = dt.weekday()
