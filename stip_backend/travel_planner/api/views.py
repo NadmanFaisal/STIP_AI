@@ -11,12 +11,12 @@ A view is a python function (or class) that:
 
 """
 
-import requests
-import os
+import requests # to make HTTP calls
+import os # to read environment variables
 from django.shortcuts import render
-from django.http import JsonResponse
-from django.views.decorators.http import require_GET
-from dotenv import load_dotenv
+from django.http import JsonResponse # to return JSON back to client
+from django.views.decorators.http import require_GET # ensure this view only accepts GET requests
+from dotenv import load_dotenv # Load env file and read API key
 from pathlib import Path # Path manipulation library
 
 # Load .env from the project root (team8/.env)
@@ -82,9 +82,32 @@ def stop_search(request):
         status=502,
     )
 
-    # Return JSON response from successful API GET request
+    # Return raw FULL JSON response from successful API GET request
     data = response.json()
-    return JsonResponse(data, safe=False)
+
+    # Parse and select JSON data to return
+    # Initialize list of full JSON data
+    full_data_list = data.get("stopLocationOrCoordLocation", [])
+
+    # Initialize empty list to store parsed information
+    stops = []
+
+    # Loop over all items in full_data_list
+    for item in full_data_list:
+        # Read only "StopLocation"
+        stop = item.get("StopLocation")
+        if not stop:
+            continue
+        # Append extId and name for each stop
+        stops.append(
+            {
+                "extId": stop.get("extId"),
+                "name": stop.get("name"),
+            }
+        )
+
+    # Return every stop in stops
+    return JsonResponse({"stops": stops})
 
 # /api/trips/search
 def trip_search(request):
