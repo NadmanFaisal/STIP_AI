@@ -1,11 +1,14 @@
 import sqlite3
 import sys
+import time
 from pathlib import Path
 
 DB_DIR = Path(__file__).parent.parent
 DB_PATH = DB_DIR / "db.sqlite3"
 
 def update_hist_avg_delay(db_path):
+    start_time = time.time()  # start timer
+
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
 
@@ -39,7 +42,9 @@ def update_hist_avg_delay(db_path):
 
     conn.commit()
     conn.close()
-    print("Historical average delay updated!")
+
+    elapsed = time.time() - start_time  # end timer
+    print(f"Calculation took {elapsed:.2f} seconds.")
 
 if __name__ == "__main__":
     update_hist_avg_delay(DB_PATH)
