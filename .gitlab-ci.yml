@@ -37,7 +37,7 @@ deploy-prod:
     - ls -a
     - cat gcloud-service-key.json
     - gcloud auth activate-service-account --key-file gcloud-service-key.json
-    - gcloud config set project dataintensiveai
+    - gcloud config set project dataintensiveai-479509
     - gcloud config set compute/region europe-north1
     - gcloud container clusters get-credentials autopilot-cluster-1
     
