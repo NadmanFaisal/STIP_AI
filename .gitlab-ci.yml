@@ -35,7 +35,7 @@ deploy-prod:
   script:
     - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
     - ls -a
-    - cat gcloud-service-key
+    - cat gcloud-service-key.json
     - gcloud auth activate-service-account --key-file gcloud-service-key.json
     - gcloud config set project dataintensiveai
     - gcloud config set compute/region europe-north1
