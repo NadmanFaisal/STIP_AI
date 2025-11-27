@@ -83,9 +83,9 @@ def calc_avg_hist_delay():
 
     # Calulate historical average delay for each route_id_norm - route_direction combination
     cursor.execute("""
-        SELECT route_id_norm, route_direction, AVG(ground_truth) AS avg_delay
+        SELECT route_id, route_direction, AVG(ground_truth) AS avg_delay
         FROM bus_data
-        GROUP BY route_id_norm, route_direction
+        GROUP BY route_id, route_direction
     """)
     avg_per_route = cursor.fetchall()
 
@@ -94,7 +94,7 @@ def calc_avg_hist_delay():
         cursor.execute("""
             UPDATE bus_data
             SET hist_avg_delay = ?
-            WHERE route_id_norm = ? AND route_direction = ?
+            WHERE route_id = ? AND route_direction = ?
         """, (avg_delay, route_id_norm, route_direction))
 
     conn.commit()
