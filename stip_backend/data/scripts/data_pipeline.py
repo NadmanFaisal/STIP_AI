@@ -28,7 +28,6 @@ import sys
 from datetime import date, datetime, timedelta
 import subprocess
 from pathlib import Path
-import sqlite3
 
 BASE_DIR = Path(__file__).parent
 
@@ -91,6 +90,9 @@ def main():
         # Move to the start of the next interval
         currentDate = week_end + timedelta(days=1) # Go to Monday from Sunday
         currentDate += timedelta(weeks=weekInterval - 1) # Jump to next week to process
+    
+    subprocess.run(["python", str(BASE_DIR / "calc_avg_hist_delay.py")])
+
     
 
 if __name__ == "__main__":
