@@ -15,7 +15,7 @@ export function meta({}: Route.MetaArgs) {
     ]
 }
 
-const API_BASE_URL = "http://127.0.0.1:8001/api/travel-planner/";
+const API_BASE_URL = "http://127.0.0.1:8001/api/travel-planner";
 
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
 const TRIP_SEARCH_URL = `${API_BASE_URL}/trips/search/`;
@@ -31,9 +31,47 @@ export default function UserPage() {
 
 
   async function handleStopSearch(e: FormEvent<HTMLFormElement>) {
+      // Prevent the browser from normal HTML page reload
+      e.preventDefault();
+      setError(null);
+
+      if (!stop) {
+          setError("Please enter a stop to look up!")
+          return
+      }
+
+      // set loading state
+      setLoading(true);
+
+      try {
+
+          // Build URL with ?q=stop
+
+          const url = `${STOP_SEARCH_URL}?q=${encodeURIComponent(stop)}`
+
+          const response = await fetch(url, {
+              method: "GET",
+          });
+
+          if (!response.ok) {
+              const message = response.status === 401 ? "Invalid stop search" : "Search failed";
+              throw new Error(message);
+          }
+
+          const data = await response.json();
+          console.log("Stop search result:", data);
+      } catch (err: any) {
+          console.error(err);
+          setError(err.message || "Failed to search for stop.");
+      } finally {
+          setLoading(false);
+      }
   }
 
   async function handleTripSearch(e: FormEvent<HTMLFormElement>){
+      // Prevent the browser from normal HTML page reload
+      e.preventDefault();
+      setError(null);
   }
 
 
