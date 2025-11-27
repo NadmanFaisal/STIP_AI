@@ -75,13 +75,16 @@ def compute_trip_start_times(trips, service_date):
     print(f"Computed start times for {len(trip_start):,} trips.")
     return trip_start
 
-# Main PB scanning logic
 def scan_pb_files(pb_root, rows, trips, trip_start):
     print(f"Scanning PB files under: {pb_root}")
 
+    if not pb_root.exists():
+        print(f"WARNING: PB directory not found: {pb_root}")
+        return {}
+
     latest_delay = {}
 
-    # Flatten all PB file paths with timestamps
+    # Flatten all PB file paths
     pb_files = []
     for dirpath, _, filenames in os.walk(pb_root):
         for fn in filenames:
@@ -95,7 +98,8 @@ def scan_pb_files(pb_root, rows, trips, trip_start):
     print(f"Found {len(pb_files):,} PB update files.")
 
     if not pb_files:
-        print("WARNING: No .pb files found! Is the path correct?")
+        print("WARNING: No PB files found in directory — skipping delay extraction.")
+        return {}
 
     # Precompute stop lookup
     stop_lookup = {
@@ -103,19 +107,30 @@ def scan_pb_files(pb_root, rows, trips, trip_start):
         for trip_id, stops in trips.items()
     }
 
-    # Iterate PB files in chronological order
     for i, (pb_ts, pb_path) in enumerate(pb_files, start=1):
 
-        # Light progress status (every 100 files)
         if i % 100 == 0:
             print(f"  Processed {i:,}/{len(pb_files):,} PB files...")
 
-        # Load protobuf
-        feed = gtfs_realtime_pb2.FeedMessage()
-        with open(pb_path, "rb") as f:
-            feed.ParseFromString(f.read())
+        # Skip missing files
+        if not os.path.exists(pb_path):
+            print(f"WARNING: Missing PB file: {pb_path}")
+            continue
 
-        # Process each entity
+        # Skip empty/corrupted files
+        if os.path.getsize(pb_path) < 20:
+            print(f"WARNING: PB file appears empty: {pb_path}")
+            continue
+
+        feed = gtfs_realtime_pb2.FeedMessage()
+        try:
+            with open(pb_path, "rb") as f:
+                feed.ParseFromString(f.read())
+        except Exception as e:
+            print(f"WARNING: Failed to parse PB file {pb_path}: {e}")
+            continue
+
+        # Process entities
         for entity in feed.entity:
             if not entity.HasField("trip_update"):
                 continue
@@ -140,9 +155,9 @@ def scan_pb_files(pb_root, rows, trips, trip_start):
 
                 if stop_id not in stop_lookup[trip_id]:
                     continue
-
-                # Extract delay
-                delay = 0 # Default = 0
+                
+                 # Extract delay
+                delay = 0 # default
                 if stu.departure and stu.departure.delay:
                     delay = stu.departure.delay
                 elif stu.arrival and stu.arrival.delay:
@@ -154,6 +169,7 @@ def scan_pb_files(pb_root, rows, trips, trip_start):
     print(f"Collected delays for {len(latest_delay):,} (trip_id, stop_id) pairs.")
 
     return latest_delay
+
 
 # Write output CSV with final_delay column
 def write_output(csv_path, output_path, rows, latest_delay):
