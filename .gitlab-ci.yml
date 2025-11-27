@@ -29,6 +29,9 @@ test-job1:
 
 deploy-prod:
   stage: deploy
+  image: google/cloud-sdk:latest
   script:
-    - echo "This job deploys from the branch"
+    - echo "Will print GCP Key"
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    
   environment: production
