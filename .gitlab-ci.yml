@@ -31,7 +31,13 @@ deploy-prod:
   stage: deploy
   image: google/cloud-sdk:latest
   script:
-    - echo "Will print GCP Key"
     - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
     
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+    
+    - kubectl apply -f k8s/user-service-k8s.yaml
+    - kubectl rollout restart deployment/user-service
   environment: production
