@@ -46,7 +46,6 @@ export default function UserPage() {
       try {
 
           // Build URL with ?q=stop
-
           const url = `${STOP_SEARCH_URL}?q=${encodeURIComponent(stop)}`
 
           const response = await fetch(url, {
@@ -72,6 +71,33 @@ export default function UserPage() {
       // Prevent the browser from normal HTML page reload
       e.preventDefault();
       setError(null);
+
+      // set loading state
+      setLoading(true);
+
+
+      try {
+
+          // Build URL with origin/destination extIds (will be reworked to work with input names)
+          const url = `${TRIP_SEARCH_URL}?originId=${encodeURIComponent(origin)}&destId=${encodeURIComponent(destination)}`;
+
+          const response = await fetch(url, {
+              method: "GET",
+          });
+
+          if (!response.ok) {
+              const message = response.status === 401 ? "Invalid trip search" : "Search failed";
+              throw new Error(message);
+          }
+
+          const data = await response.json();
+          console.log("Trip search result:", data);
+      } catch (err: any) {
+          console.error(err);
+          setError(err.message || "Failed to search for trip.");
+      } finally {
+          setLoading(false);
+      }
   }
 
 
