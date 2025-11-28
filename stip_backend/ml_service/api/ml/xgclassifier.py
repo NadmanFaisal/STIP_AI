@@ -16,6 +16,7 @@ VALIDATION_SPLIT = 0.25
 RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
+# Path for storing both logistic and regression models within the project
 LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_logistic_model.joblib"
 REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_regression_model.joblib"
 
@@ -43,11 +44,13 @@ def load_sqlite_into_dataframe():
 # Takes the training data and removes the ground_truth column from the X dataframe.
 # Then the data is split into 20% Testing, 20% Validation, and 60% Training.
 def load_and_split_data(df, target_col):
-
+    # the "ground_truth" columns is the y value and is dropped from the X dataframe
     y = df[target_col]
     X = df.drop(columns=[target_col])
-    
+
+    # Splitting the data set 80/20, 20% data for testing only
     X_temp, X_test, y_temp, y_test = train_test_split(X, y, test_size=TEST_SPLIT, random_state=RANDOM_SEED)
+    # Splitting the remaining 80%, to 75/25, 75% of 80% is 60% training data and 25% of 80% is 20% validation data
     X_train, X_val, y_train, y_val = train_test_split(X_temp, y_temp, test_size=VALIDATION_SPLIT, random_state=RANDOM_SEED)
 
 
@@ -57,16 +60,18 @@ def load_and_split_data(df, target_col):
     
     return xgb_train, xgb_test, xgb_val, y_test, y_val
 
-# This function trains the XGboost regression model based on MSE, and performs 50 boosting grounds. 
+# This function trains the XGboost model, and performs 50 boosting grounds. 
 # After training the model is saved into the model output file.
 def train_model(xgb_train, is_logistic: bool):
     if(is_logistic):
+        # Objective of the logistic model is to perform binary classification (on-time, late)
         params = {
         'objective': 'binary:logistic',
         'max_depth': 3,
         'learning_rate': 0.1,
     }
     else:    
+        # Objective of the regression model is to predict a continuous value for the bus delay and minimise the MSE cost function
         params = {
             'objective': 'reg:squarederror',
             'max_depth': 4,
@@ -84,8 +89,7 @@ def train_model(xgb_train, is_logistic: bool):
         print(f"Model successfully saved to '{REGRESSION_OUTPUT_FILE}'")
         return model
 
-# This function evaluates how accurate the logistic models predictions are to the actual ground_truth values
-
+# This function evaluates how accurate the models predictions are to the actual ground_truth values
 def predict_model(model, xgb_test, y_test, is_logistic : bool):
     preds = model.predict(xgb_test)
 
@@ -102,8 +106,15 @@ def predict_model(model, xgb_test, y_test, is_logistic : bool):
         print(f"Mean Absolute error: {mae}")     
 
 def convert_ground_truth(dataframe):
+    # Threshold to determine when a bus is "late" vs "on-time"
     logistic_threshold = 0
+    # Threshold to determine how early a bus has to be in order to count as a outlier (earlier than 2 minutes)
+    early_outlier_threshold = -120
+
+    # Coverting all the delays values into binary (0,1) based on the threshold value of 0 seconds
     dataframe["ground_truth"] = (dataframe["ground_truth"] > logistic_threshold).astype(int)
+    # Removing all the outlier buses that come earlier than 2 minutes from the dataframe
+    dataframe = dataframe[dataframe["ground_truth" <= early_outlier_threshold]]
 
 
 # This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
@@ -111,6 +122,7 @@ def pipeline():
     df = load_sqlite_into_dataframe()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
     
+    # Train, Validate, and Test the Regression model
     is_logistic = False
     regression_model = train_model(xgb_train, is_logistic)
     print("Validation Accuracy:")
@@ -118,7 +130,10 @@ def pipeline():
     print("Test Accuracy:")
     predict_model(regression_model, xgb_test, y_test, is_logistic)
 
+    # Convert the ground truth column into a bunch of zeros and ones for the binary classification model
     convert_ground_truth(df)
+
+    # Train, Validate, and Test the Logistic model
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
     is_logistic = True
     logistic_model = train_model(xgb_train, is_logistic)
