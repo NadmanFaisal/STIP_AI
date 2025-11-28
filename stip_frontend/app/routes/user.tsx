@@ -1,10 +1,11 @@
+// Imports
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type {Route} from "../../.react-router/types/app/+types/root";
 
-
+// Meta function
 export function meta({}: Route.MetaArgs) {
     return [
         { title: "STIP - User page" },
@@ -15,8 +16,27 @@ export function meta({}: Route.MetaArgs) {
     ]
 }
 
-const API_BASE_URL = "http://127.0.0.1:8001/api/travel-planner";
+// Types
+type Stop = {
+    extId: string;
+    name: string;
+}
 
+type Trip = {
+    originName: string | null;
+    destinationName: string | null;
+    originTime: string | null;
+    destinationTime: string | null;
+    totalDurationMinutes: number | null;
+    numStops: number | null;
+    lineName: string | null;
+    originDate: string | null;
+    destinationDate: string | null;
+
+}
+
+// ResRobot URLs
+const API_BASE_URL = "http://127.0.0.1:8001/api/travel-planner";
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
 const TRIP_SEARCH_URL = `${API_BASE_URL}/trips/search/`;
 
@@ -28,6 +48,8 @@ export default function UserPage() {
   const [destination, setDestination] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [stops, setStops] = useState<Stop[]>([]);
+  const [trips, setTrips] = useState<Trip[]>([]);
 
 
   async function handleStopSearch(e: FormEvent<HTMLFormElement>) {
@@ -58,6 +80,8 @@ export default function UserPage() {
           }
 
           const data = await response.json();
+          setStops(data.stops ?? []);
+          setTrips([]);
           console.log("Stop search result:", data);
       } catch (err: any) {
           console.error(err);
@@ -91,6 +115,7 @@ export default function UserPage() {
           }
 
           const data = await response.json();
+          setTrips(data.trips ?? []);
           console.log("Trip search result:", data);
       } catch (err: any) {
           console.error(err);
@@ -133,9 +158,22 @@ export default function UserPage() {
                 {error && <p style={{ color: "red" }}>{error}</p>}
 
                 <button type="submit">
-                    Enter stop
+                    Search stop
                 </button>
             </form>
+            {/* Stop search list */}
+            {stops.length >> 0 && (
+                <div>
+                    <h3>Stops</h3>
+                    <ul>
+                      {stops.map((s) => (
+                        <li key={s.extId}>
+                          {s.name} (extId: {s.extId})
+                        </li>
+                      ))}
+                    </ul>
+                </div>
+            )}
         </div>
         <div>
             <form onSubmit={handleTripSearch}>
@@ -167,9 +205,41 @@ export default function UserPage() {
                 {error && <p style={{ color: "red" }}>{error}</p>}
 
                 <button type="submit">
-                    Enter trip
+                    Search trip
                 </button>
             </form>
+            {/* Trip search list  */}
+            {trips.length > 0 && (
+              <div>
+                <h3>Trips</h3>
+                <ul>
+                  {trips.map((t, index) => (
+                    <li key={index}>
+                      <strong>
+                        {t.originName} → {t.destinationName}
+                      </strong>
+                      <div>
+                        {t.totalDurationMinutes != null && (
+                          <span>{t.totalDurationMinutes} min</span>
+                        )}
+                        {t.numStops != null && <span> · {t.numStops} stops</span>}
+                        {t.lineName && <span> · Line {t.lineName}</span>}
+                      </div>
+                      {t.originTime && t.destinationTime && (
+                        <div>
+                          {t.originTime} → {t.destinationTime}
+                        </div>
+                      )}
+                      {t.originDate && t.destinationDate && (
+                        <div>
+                          {t.originDate} → {t.destinationDate}
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
         </div>
       <button onClick={logout}>Log out</button>
     </div>
