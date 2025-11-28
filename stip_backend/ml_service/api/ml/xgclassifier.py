@@ -1,6 +1,6 @@
 # Code inspired by: https://www.geeksforgeeks.org/machine-learning/implementation-of-xgboost-extreme-gradient-boosting/
 
-from sklearn.metrics import accuracy_score
+from sklearn.metrics import accuracy_score, mean_squared_error, mean_absolute_error
 import xgboost as xgb
 from sklearn.model_selection import train_test_split
 import numpy as np
@@ -16,7 +16,8 @@ VALIDATION_SPLIT = 0.25
 RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
-MODEL_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_model.joblib"
+LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_logistic_model.joblib"
+REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_regression_model.joblib"
 
 # Resolves the abosolute path
 def resolve_abs_path() -> str:
@@ -56,8 +57,23 @@ def load_and_split_data(df, target_col):
     
     return xgb_train, xgb_test, xgb_val, y_test, y_val
 
-# This function trains the XGboost model, and performs 50 boosting grounds. After training the model is saved into the model output file.
-def train_model(xgb_train):
+# This function trains the XGboost regression model based on MSE, and performs 50 boosting grounds. 
+# After training the model is saved into the model output file.
+def train_regression_model(xgb_train):
+    
+    params = {
+        'objective': 'reg:squarederror',
+        'max_depth': 4,
+        'learning_rate': 0.1,
+    }
+    number_of_boosting_rounds = 50
+    model = xgb.train(params=params, dtrain=xgb_train, num_boost_round= number_of_boosting_rounds)
+
+    joblib.dump(model, REGRESSION_OUTPUT_FILE)
+    print(f"Model successfully saved to '{REGRESSION_OUTPUT_FILE}'")
+    return model
+
+def train_logistic_model(xgb_train):
     
     params = {
         'objective': 'binary:logistic',
@@ -67,26 +83,53 @@ def train_model(xgb_train):
     number_of_boosting_rounds = 50
     model = xgb.train(params=params, dtrain=xgb_train, num_boost_round= number_of_boosting_rounds)
 
-    joblib.dump(model, MODEL_OUTPUT_FILE)
-    print(f"Model successfully saved to '{MODEL_OUTPUT_FILE}'")
+    joblib.dump(model, LOGISTIC_OUTPUT_FILE)
+    print(f"Model successfully saved to '{LOGISTIC_OUTPUT_FILE}'")
     return model
+
 
 # This function evaluates how accurate the logistic models predictions are to the actual ground_truth values
 def predict_logistic_model(model, xgb_test, y_test):
     preds = model.predict(xgb_test)
     preds = np.round(preds)
     accuracy= accuracy_score(y_test,preds)
+    print("---LOGISTIC MODEL---")
     print('Accuracy of the model is:', accuracy*100)
 
+def predict_regression_model(model, xgb_test, y_test):
+    preds = model.predict(xgb_test)
 
+    mse = mean_squared_error(y_test, preds)
+    mae = mean_absolute_error(y_test, preds)
+    print("---REGRESSION MODEL---")
+    print(f"Mean Squared error: {mse}")
+    print(f"Mean Absolute error: {mae}")
+
+def convert_ground_truth(dataframe):
+    logistic_threshold = 0
+    dataframe["ground_truth"] = (dataframe["ground_truth"] > logistic_threshold).astype(int)
+
+
+# This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
 def pipeline():
     df = load_sqlite_into_dataframe()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
-    model = train_model(xgb_train)
+    
+    regression_model = train_regression_model(xgb_train)
     print("Validation Accuracy:")
-    predict_logistic_model(model, xgb_val, y_val)
+    predict_regression_model(regression_model, xgb_val, y_val)
     print("Test Accuracy:")
-    predict_logistic_model(model, xgb_test, y_test)
+    predict_regression_model(regression_model, xgb_test, y_test)
+
+    convert_ground_truth(df)
+    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
+
+    logistic_model = train_logistic_model(xgb_train)
+    print("Validation Accuracy:")
+    predict_logistic_model(logistic_model, xgb_val, y_val)
+    print("Test Accuracy:")
+    predict_logistic_model(logistic_model, xgb_test, y_test)
+
 
 if __name__ == "__main__":
     pipeline()
