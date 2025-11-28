@@ -1,4 +1,7 @@
-# Code inspired by: https://www.geeksforgeeks.org/machine-learning/implementation-of-xgboost-extreme-gradient-boosting/
+# Code inspired by: https://www.geeksforgeeks.org/machine-learning/implementation-of-xgboost-extreme-gradient-boosting/, 
+# https://datascientyst.com/how-to-open-and-convert-an-sqlite-database-to-a-pandas-dataframe/ 
+
+
 
 from sklearn.metrics import accuracy_score, mean_squared_error, mean_absolute_error
 import xgboost as xgb
@@ -67,17 +70,29 @@ def train_model(xgb_train, is_logistic: bool):
         # Objective of the logistic model is to perform binary classification (on-time, late)
         params = {
         'objective': 'binary:logistic',
+        # tree-depth: controls how complex a tree can be
         'max_depth': 3,
+        # Learning rate: controls how big or small each correction step is towards minimising MSE
         'learning_rate': 0.1,
-    }
+        }
+        number_of_boosting_rounds = 50
     else:    
         # Objective of the regression model is to predict a continuous value for the bus delay and minimise the MSE cost function
         params = {
             'objective': 'reg:squarederror',
-            'max_depth': 4,
-            'learning_rate': 0.1,
+            # tree-depth: controls how complex a tree can be. The larger the value the more complex the tree
+            'max_depth': 9,
+            # Learning rate: controls how big or small each correction step is towards minimising MSE
+            'learning_rate': 0.02,
+            # Regularisation parameters
+            "subsample": 0.9,
+            "colsample_bytree": 0.9,
+            "lambda": 1,
+            "min_child_weight": 1,
+            "tree_method": "hist"
         }
-    number_of_boosting_rounds = 50
+        number_of_boosting_rounds = 2000
+
     model = xgb.train(params=params, dtrain=xgb_train, num_boost_round= number_of_boosting_rounds)
 
     if (is_logistic):
@@ -114,7 +129,7 @@ def convert_ground_truth(dataframe):
     # Coverting all the delays values into binary (0,1) based on the threshold value of 0 seconds
     dataframe["ground_truth"] = (dataframe["ground_truth"] > logistic_threshold).astype(int)
     # Removing all the outlier buses that come earlier than 2 minutes from the dataframe
-    dataframe = dataframe[dataframe["ground_truth" <= early_outlier_threshold]]
+    dataframe = dataframe[dataframe["ground_truth"] <= early_outlier_threshold]
 
 
 # This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
