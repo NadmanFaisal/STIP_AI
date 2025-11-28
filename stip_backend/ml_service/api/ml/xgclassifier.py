@@ -1,3 +1,5 @@
+# Code inspired by: https://www.geeksforgeeks.org/machine-learning/implementation-of-xgboost-extreme-gradient-boosting/
+
 from sklearn.metrics import accuracy_score
 import xgboost as xgb
 from sklearn.model_selection import train_test_split
@@ -7,19 +9,19 @@ import pandas as pd
 import os
 import joblib
 
-
+# 20% of the total data is split for testing and 20% is used for validation 
 TEST_SPLIT = 0.2
 VALIDATION_SPLIT = 0.25
 RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
-MODEL_OUTPUT_FILE = "stip_backend/ml_service/api/ml/base_logistic_regression_model.joblib"
+MODEL_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_model.joblib"
 
-# read file
+# Resolves the abosolute path
 def resolve_abs_path() -> str:
     current = os.path.abspath(__file__)
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(current)))))
-
+# Locates the directory where "feature_selected_bus_data.csv" is present and reads the csv data into a dataframe
 def setup_df() : 
     script_dir = resolve_abs_path()
     relative_data_path = f"stip_backend/data/raw/static/sl_gtfs/2024-01-01"
@@ -28,7 +30,8 @@ def setup_df() :
     return df
 
 
-# load and split data
+# Takes the training data and removes the ground_truth column from the X dataframe.
+# Then the data is split into 20% Testing, 20% Validation, and 60% Training.
 def load_and_split_data(df, target_col):
 
     y = df[target_col]
@@ -44,6 +47,7 @@ def load_and_split_data(df, target_col):
     
     return xgb_train, xgb_test, xgb_val, y_test, y_val
 
+# This function trains the XGboost model, and performs 50 boosting grounds. After training the model is saved into the model output file.
 def train_model(xgb_train):
     
     params = {
@@ -58,12 +62,14 @@ def train_model(xgb_train):
     print(f"Model successfully saved to '{MODEL_OUTPUT_FILE}'")
     return model
 
+# This function evaluates how accurate the models predictions are to the actual ground_truth values
 def predict_evaluate_model(model, xgb_test, y_test):
     preds = model.predict(xgb_test)
     preds = np.round(preds)
     accuracy= accuracy_score(y_test,preds)
     print('Accuracy of the model is:', accuracy*100)
 
+# This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
 def pipeline():
     df= setup_df()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
