@@ -141,10 +141,10 @@ def convert_ground_truth(dataframe):
     # Threshold to determine how early a bus has to be in order to count as a outlier (earlier than 2 minutes)
     early_outlier_threshold = -120
 
-    # Coverting all the delays values into binary (0,1) based on the threshold value of 0 seconds
-    dataframe["ground_truth"] = (dataframe["ground_truth"] > logistic_threshold).astype(int)
     # Removing all the outlier buses that come earlier than 2 minutes from the dataframe
     dataframe = dataframe[dataframe["ground_truth"] <= early_outlier_threshold]
+    # Coverting all the delays values into binary (0,1) based on the threshold value of 0 seconds
+    dataframe["ground_truth"] = (dataframe["ground_truth"] > logistic_threshold).astype(int)
 
 
 # This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
