@@ -59,51 +59,47 @@ def load_and_split_data(df, target_col):
 
 # This function trains the XGboost regression model based on MSE, and performs 50 boosting grounds. 
 # After training the model is saved into the model output file.
-def train_regression_model(xgb_train):
-    
-    params = {
-        'objective': 'reg:squarederror',
-        'max_depth': 4,
-        'learning_rate': 0.1,
-    }
-    number_of_boosting_rounds = 50
-    model = xgb.train(params=params, dtrain=xgb_train, num_boost_round= number_of_boosting_rounds)
-
-    joblib.dump(model, REGRESSION_OUTPUT_FILE)
-    print(f"Model successfully saved to '{REGRESSION_OUTPUT_FILE}'")
-    return model
-
-def train_logistic_model(xgb_train):
-    
-    params = {
+def train_model(xgb_train, is_logistic: bool):
+    if(is_logistic):
+        params = {
         'objective': 'binary:logistic',
         'max_depth': 3,
         'learning_rate': 0.1,
     }
+    else:    
+        params = {
+            'objective': 'reg:squarederror',
+            'max_depth': 4,
+            'learning_rate': 0.1,
+        }
     number_of_boosting_rounds = 50
     model = xgb.train(params=params, dtrain=xgb_train, num_boost_round= number_of_boosting_rounds)
 
-    joblib.dump(model, LOGISTIC_OUTPUT_FILE)
-    print(f"Model successfully saved to '{LOGISTIC_OUTPUT_FILE}'")
-    return model
-
+    if (is_logistic):
+        joblib.dump(model, LOGISTIC_OUTPUT_FILE)
+        print(f"Model successfully saved to '{LOGISTIC_OUTPUT_FILE}'")
+        return model
+    else: 
+        joblib.dump(model, REGRESSION_OUTPUT_FILE)
+        print(f"Model successfully saved to '{REGRESSION_OUTPUT_FILE}'")
+        return model
 
 # This function evaluates how accurate the logistic models predictions are to the actual ground_truth values
-def predict_logistic_model(model, xgb_test, y_test):
-    preds = model.predict(xgb_test)
-    preds = np.round(preds)
-    accuracy= accuracy_score(y_test,preds)
-    print("---LOGISTIC MODEL---")
-    print('Accuracy of the model is:', accuracy*100)
 
-def predict_regression_model(model, xgb_test, y_test):
+def predict_model(model, xgb_test, y_test, is_logistic : bool):
     preds = model.predict(xgb_test)
 
-    mse = mean_squared_error(y_test, preds)
-    mae = mean_absolute_error(y_test, preds)
-    print("---REGRESSION MODEL---")
-    print(f"Mean Squared error: {mse}")
-    print(f"Mean Absolute error: {mae}")
+    if(is_logistic):
+        preds = np.round(preds)
+        accuracy= accuracy_score(y_test,preds)
+        print("---LOGISTIC MODEL---")
+        print('Accuracy of the model is:', accuracy*100)   
+    else:
+        mse = mean_squared_error(y_test, preds)
+        mae = mean_absolute_error(y_test, preds)
+        print("---REGRESSION MODEL---")
+        print(f"Mean Squared error: {mse}")
+        print(f"Mean Absolute error: {mae}")     
 
 def convert_ground_truth(dataframe):
     logistic_threshold = 0
@@ -115,20 +111,21 @@ def pipeline():
     df = load_sqlite_into_dataframe()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
     
-    regression_model = train_regression_model(xgb_train)
+    is_logistic = False
+    regression_model = train_model(xgb_train, is_logistic)
     print("Validation Accuracy:")
-    predict_regression_model(regression_model, xgb_val, y_val)
+    predict_model(regression_model, xgb_val, y_val, is_logistic )
     print("Test Accuracy:")
-    predict_regression_model(regression_model, xgb_test, y_test)
+    predict_model(regression_model, xgb_test, y_test, is_logistic)
 
     convert_ground_truth(df)
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
-
-    logistic_model = train_logistic_model(xgb_train)
+    is_logistic = True
+    logistic_model = train_model(xgb_train, is_logistic)
     print("Validation Accuracy:")
-    predict_logistic_model(logistic_model, xgb_val, y_val)
+    predict_model(logistic_model, xgb_val, y_val, is_logistic)
     print("Test Accuracy:")
-    predict_logistic_model(logistic_model, xgb_test, y_test)
+    predict_model(logistic_model, xgb_test, y_test,is_logistic)
 
 
 if __name__ == "__main__":
