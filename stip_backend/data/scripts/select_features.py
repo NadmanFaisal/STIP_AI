@@ -52,16 +52,10 @@ def transform_csv(input_csv: str, output_csv: str, date_str: str):
     # Rename direction_id to route_direction
     df = df.rename(columns={"direction_id": "route_direction"})
 
-    # Convert route_id to numeric category for normalization
-    df["route_id_num"] = df["route_id"].astype("category").cat.codes
-    df["route_id_norm"] = (df["route_id_num"] - df["route_id_num"].min()) / (
-        df["route_id_num"].max() - df["route_id_num"].min()
-    )
-
-    # Normalize stop_sequence
-    df["stop_sequence_norm"] = (df["stop_sequence"] - df["stop_sequence"].min()) / (
-        df["stop_sequence"].max() - df["stop_sequence"].min()
-    )
+    # Remove route variant suffix from route_id
+    df["route_id"] = df["route_id"].astype(str)
+    df["route_id"] = df["route_id"].str.split("-").str[0]
+    df["route_id"] = df["route_id"].apply(int)
 
     # Add static fields
     df["day_of_week"] = day_of_week
@@ -72,12 +66,12 @@ def transform_csv(input_csv: str, output_csv: str, date_str: str):
     out = df[
         [
             "date",
-            "route_id_norm",
+            "route_id",
             "route_type",
             "route_direction",
             "hour",
             "day_of_week",
-            "stop_sequence_norm",
+            "stop_sequence",
             "season",
             "ground_truth"
         ]
