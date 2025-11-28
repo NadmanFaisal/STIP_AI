@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import os
 import joblib
+import sqlite3
 
 # 20% of the total data is split for testing and 20% is used for validation 
 TEST_SPLIT = 0.2
@@ -21,14 +22,22 @@ MODEL_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_model.joblib"
 def resolve_abs_path() -> str:
     current = os.path.abspath(__file__)
     return os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(current)))))
-# Locates the directory where "feature_selected_bus_data.csv" is present and reads the csv data into a dataframe
-def setup_df() : 
-    script_dir = resolve_abs_path()
-    relative_data_path = f"stip_backend/data/raw/static/sl_gtfs/2024-01-01"
-    directory_path = os.path.join(script_dir, relative_data_path)
-    df = pd.read_csv(f'{directory_path}/feature_selected_bus_data.csv')
-    return df
 
+# Locates the directory where the "db.sqlite3" is present and returns the path of the database as a string
+def locate_sqlite_db_path() : 
+    script_dir = resolve_abs_path()
+    relative_data_path = f"stip_backend/data/"
+    directory_path = os.path.join(script_dir, relative_data_path)
+    return f'{directory_path}/db.sqlite3'
+
+# Establishes an sqlite connection and then reads the data into the dataframe
+# This function returns the dataframe
+def load_sqlite_into_dataframe():
+    db_path = locate_sqlite_db_path()
+    connection = sqlite3.connect(db_path)
+    dataframe = pd.read_sql_query("SELECT * FROM bus_data", connection)
+    dataframe = dataframe.drop(columns=["date"])
+    return dataframe
 
 # Takes the training data and removes the ground_truth column from the X dataframe.
 # Then the data is split into 20% Testing, 20% Validation, and 60% Training.
@@ -62,22 +71,22 @@ def train_model(xgb_train):
     print(f"Model successfully saved to '{MODEL_OUTPUT_FILE}'")
     return model
 
-# This function evaluates how accurate the models predictions are to the actual ground_truth values
-def predict_evaluate_model(model, xgb_test, y_test):
+# This function evaluates how accurate the logistic models predictions are to the actual ground_truth values
+def predict_logistic_model(model, xgb_test, y_test):
     preds = model.predict(xgb_test)
     preds = np.round(preds)
     accuracy= accuracy_score(y_test,preds)
     print('Accuracy of the model is:', accuracy*100)
 
-# This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
+
 def pipeline():
-    df= setup_df()
+    df = load_sqlite_into_dataframe()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
     model = train_model(xgb_train)
     print("Validation Accuracy:")
-    predict_evaluate_model(model, xgb_val, y_val)
+    predict_logistic_model(model, xgb_val, y_val)
     print("Test Accuracy:")
-    predict_evaluate_model(model, xgb_test, y_test)
+    predict_logistic_model(model, xgb_test, y_test)
 
 if __name__ == "__main__":
     pipeline()
