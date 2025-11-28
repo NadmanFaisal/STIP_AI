@@ -1,9 +1,7 @@
 # Code inspired by: https://www.geeksforgeeks.org/machine-learning/implementation-of-xgboost-extreme-gradient-boosting/, 
 # https://datascientyst.com/how-to-open-and-convert-an-sqlite-database-to-a-pandas-dataframe/ 
 
-
-
-from sklearn.metrics import accuracy_score, mean_squared_error, mean_absolute_error
+from sklearn.metrics import accuracy_score, mean_squared_error, mean_absolute_error, confusion_matrix, classification_report
 import xgboost as xgb
 from sklearn.model_selection import train_test_split
 import numpy as np
@@ -112,13 +110,30 @@ def predict_model(model, xgb_test, y_test, is_logistic : bool):
         preds = np.round(preds)
         accuracy= accuracy_score(y_test,preds)
         print("---LOGISTIC MODEL---")
-        print('Accuracy of the model is:', accuracy*100)   
+
+        print('Accuracy of the model is:\n', accuracy*100)
+        # Produces a confusion matrix for the logistic model
+        matrix = confusion_matrix(y_test, preds)
+        print("CONFUSION MATRIX: ")
+        print(f"{matrix}\n")
+
+        # Produces a classification report for the logistic model
+        print("Classification Report: ")
+        print(classification_report(y_test, preds))
+
     else:
         mse = mean_squared_error(y_test, preds)
         mae = mean_absolute_error(y_test, preds)
         print("---REGRESSION MODEL---")
         print(f"Mean Squared error: {mse}")
-        print(f"Mean Absolute error: {mae}")     
+        print(f"Mean Absolute error: {mae}\n")
+        # If the predicted delay value is within a minute of the actual delay then this is acceptable
+        tolerance = 60
+        # Creating a precision metric for how accurate the model is when predict a contiuous delay value
+        prediction_accuracy = np.mean(np.abs(y_test - preds) <= tolerance)
+        prediction_accuracy = prediction_accuracy * 100
+        print(f"Model accuracy with a tolerance of {tolerance} seconds")
+        print(f"REGRESSION MODEL ACCURACY: {prediction_accuracy:.2f}%\n")
 
 def convert_ground_truth(dataframe):
     # Threshold to determine when a bus is "late" vs "on-time"
@@ -156,7 +171,6 @@ def pipeline():
     predict_model(logistic_model, xgb_val, y_val, is_logistic)
     print("Test Accuracy:")
     predict_model(logistic_model, xgb_test, y_test,is_logistic)
-
 
 if __name__ == "__main__":
     pipeline()
