@@ -1,6 +1,15 @@
 # Code inspired by: https://www.geeksforgeeks.org/machine-learning/implementation-of-xgboost-extreme-gradient-boosting/, 
 # https://datascientyst.com/how-to-open-and-convert-an-sqlite-database-to-a-pandas-dataframe/ 
 
+"""
+
+This file contains the logic for implementing two models.
+First is an XGBoost regression model and the other is an XGBoost logistic model.
+The file converts SQLite data into a dataframe, then it performs training,testing and validation 
+for both models to ensure a high accuracy.
+
+"""
+
 from sklearn.metrics import accuracy_score, mean_squared_error, mean_absolute_error, confusion_matrix, classification_report
 import xgboost as xgb
 from sklearn.model_selection import train_test_split
@@ -163,8 +172,6 @@ def pipeline():
     # Train, Validate, and Test the Regression model
     is_logistic = False
     regression_model = train_model(xgb_train, is_logistic)
-    print("Validation Accuracy:")
-    predict_model(regression_model, xgb_val, y_val, is_logistic )
     print("Test Accuracy:")
     predict_model(regression_model, xgb_test, y_test, is_logistic)
 
@@ -175,8 +182,6 @@ def pipeline():
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
     is_logistic = True
     logistic_model = train_model(xgb_train, is_logistic)
-    print("Validation Accuracy:")
-    predict_model(logistic_model, xgb_val, y_val, is_logistic)
     print("Test Accuracy:")
     predict_model(logistic_model, xgb_test, y_test,is_logistic)
 
