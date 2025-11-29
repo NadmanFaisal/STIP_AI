@@ -39,7 +39,7 @@ build-ml-service:
     - echo "PWD - $PWD"
     - ls
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest .
-    - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest
+    - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest; fi
 
 test-job1:
   stage: test
