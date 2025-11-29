@@ -6,7 +6,8 @@
 
 **Links:** GitLab board | Repo | Drive folder | This week’s meeting notes
 
-Monday's Notes: ([Link Here](https://docs.google.com/document/d/1GyfAX2VvFICaUFb-es9IDEHqDMqtQQ0KLVXcoCVw2GE/edit?tab=t.0))
+Monday's Notes: ([Link Here](https://docs.google.com/document/d/1GyfAX2VvFICaUFb-es9IDEHqDMqtQQ0KLVXcoCVw2GE/edit?tab=t.0)) <br>
+Friday's Notes: ([Link Here](https://docs.google.com/document/d/1TgDsDeEuxhKxPWmZjFV3SclbUgXa9Lzsvsh9ZY-YM6c/edit?tab=t.0))
 
 > **How to use:** Duplicate this document each week. Fill sections during Monday planning and update on Friday. Keep links to issues/MRs instead of long text.
 
@@ -17,7 +18,7 @@ Monday's Notes: ([Link Here](https://docs.google.com/document/d/1GyfAX2VvFICaUFb
 | Meeting      | Date       | Erik | Fredrik | Martin | Mohamed | Nadman | Vaibhav | Note‑taker |
 | ------------ |------------| ---- | ------- | ------ | ------- | ------ | ------- | ---------- |
 | Monday 13:00 | 24/11-2025 |   P   |     P    |   P     |    P     |   P     |  P       |     P       |
-| Friday 11:00 | DD/MM-YYYY |      |         |        |         |        |         |            |
+| Friday 11:00 | 28/11-2025 |   A   |     P    |   P     |    P     |   P     |  P       |     P       |
 
 *Mark **"P"** for present or **“A”** if absent.*
 
@@ -29,10 +30,11 @@ Monday's Notes: ([Link Here](https://docs.google.com/document/d/1GyfAX2VvFICaUFb
 |--------------| ------------ | -------- | ------------------- | ----------- | -------------------------------------- |
 |              |              |          |                     |             | ☐ Not started / ☐ In progress / ☐ Done |
 
+(Weekly plan is in the linked notes)
+
 ## **Carry‑overs from last week:**
 
 None, all tasks from previous week have been achieved.
-
 
 ---
 
@@ -40,12 +42,12 @@ None, all tasks from previous week have been achieved.
 
 | Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
 | ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
-| **A** | Data stored (SQLite)                            | Semi-completed |  Our data is too big to be stored in SQLite in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
-| **B** | Pipeline + model saved                          | Prototype done, IP |         Created toy-model required for Assignment 1                                                                                                    |  @mohamedt, @eriknis, @nadman, @puram, @fnilsson, @marlidg     |
-| **C** | Pipeline and **data tests**                     | IP |                      Currently implementing CI Pipeline                                                                                    |   @nadman    |
+| **A** | Data stored (SQLite)                            | D |  Our data is too big to be stored in SQLite in GitLab, so we might move to a cloud database instead                                                                                                         |  @mohamedt     |
+| **B** | Pipeline + model saved                          | D |         Created toy-model required for Assignment 1                                                                                                    |  @mohamedt, @eriknis, @nadman, @puram, @fnilsson, @marlidg     |
+| **C** | Pipeline and **data tests**                     | IP, NS |                      Currently implementing CI Pipeline                                                                                    |   @nadman    |
 | **D** | End‑user UI                                     | IP |                     Sign-up and login UI made                                                                                        |   @eriknis, @marlidg    |
-| **E** | Retraining mechanism + versioning               | NS |                                                                                                             |       |
-| **F** | Admin UI                                        | NS |                                                                                                             |       |
+| **E** | Retraining mechanism + versioning               | IP |                                                                                                             |       |
+| **F** | Admin UI                                        | IP |                                                                                                             |       |
 | **G** | Deployment (Docker + Kubernetes)                | IP |                    Currently implementing Docker + Kubernetes                                                                                         |    @nadman   |
 | **H** | Advanced AI functionality | **TBD**                    | NS |       |
 

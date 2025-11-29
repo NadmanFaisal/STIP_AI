@@ -3,13 +3,16 @@ from datetime import datetime, timedelta
 from dotenv import load_dotenv
 import os
 import requests
+from pathlib import Path 
 
 ## This script is for preparing static and real time data from Trafiklabs KoDa API to be downloaded in the future.
 ## Since data files are created on-demand, we run this script beforehand to save time waiting.
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
+load_dotenv(BASE_DIR / ".env")
 
-api_key = os.getenv("KODA_KEY")
+api_key = os.environ.get("KODA_API_KEY")
+
 operator = "sl"
 feed = "TripUpdates"
 
