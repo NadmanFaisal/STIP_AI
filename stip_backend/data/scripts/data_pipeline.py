@@ -29,7 +29,7 @@ from datetime import date, datetime, timedelta
 import subprocess
 from pathlib import Path
 
-BASE_DIR = Path(__file__).parent
+BASE_DIR = Path(__file__).resolve().parent
 
 def run_pipeline(date: date):
     print(f"Processing date: {date}")
@@ -43,7 +43,7 @@ def run_pipeline(date: date):
     ]
 
     # Run this script separately, since it requires a --start-date argument
-    subprocess.run(["python", str(BASE_DIR / "download_historical_rt_data.py"), "--start-date", str(date)], check=True)
+    subprocess.run([sys.executable, str(BASE_DIR / "download_historical_rt_data.py"), "--start-date", str(date)], check=True)
 
     # The rest just use the date argument directly
     for script in scripts:
