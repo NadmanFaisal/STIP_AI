@@ -68,20 +68,12 @@ def duration_iso_to_minutes(iso: str) -> int | None:
 
     return minutes or None
 
-# /api/travel-planner/stops/search/
-@require_GET
-def stop_search(request):
+
+def fetch_stops_by_name(query: str) -> list[dict]:
     """
-    GET request for stop search
-    Example: GET /api/travel-planner/stops/search/?q=Göteborg
-    :param request: Stop location
-    :return: JSON response from ResRobot API
+    Call ResRobot and return a simple list of stops
+
     """
-    # Get query string parameters ?q=...
-    query = request.GET.get("q", "").strip()
-    if not query:
-        # Return bad request status message
-        return JsonResponse({"error": "Missing query parameters"}, status=400)
 
     # Build ResRobot URL query parameters
     params = {
@@ -90,43 +82,26 @@ def stop_search(request):
         "accessId": get_api_key(),
     }
 
-    try:
-        # GET request with base url and parameters
-        response = requests.get(RESROBOT_STOP_SEARCH_URL, params=params, timeout=5)
-    except requests.RequestException as e:
-        return JsonResponse(
-            # Return bad gateway status message
-            {"error": "Failed to reach ResRobot API", "details": str(e)},
-            status=502,
-        )
+    # GET request with base url and parameters
+    response = requests.get(RESROBOT_STOP_SEARCH_URL, params=params, timeout=5)
+    # raise exception if status code is not 200
+    response.raise_for_status()
 
-    # If response was NOT successful (200)
-    if response.status_code != 200:
-        return JsonResponse( {
-            "error": "ResRobot API returned an error",
-            "status_code": response.status_code,
-            "body": response.text,
-        },
-        status=502,
-    )
-
-    # Return raw FULL JSON response from successful API GET request
+    # Raw JSON response
     data = response.json()
-
-    # Parse and select JSON data to return
-    # Initialize list of full JSON data
     full_data_list = data.get("stopLocationOrCoordLocation", [])
 
-    # Initialize empty list to store parsed information
-    stops = []
+    # Initialize empty stop list of dictionaries
+    stops: list[dict] = []
 
-    # Loop over all items in full_data_list
+    # Loop over each item in the full list
     for item in full_data_list:
         # Read only "StopLocation"
         stop = item.get("StopLocation")
         if not stop:
             continue
-        # Append extId and name for each stop
+
+        # Append "extId" and "name"
         stops.append(
             {
                 "extId": stop.get("extId"),
@@ -134,28 +109,36 @@ def stop_search(request):
             }
         )
 
-    # Return every stop in stops
-    return JsonResponse({"stops": stops})
+    return stops
 
-# /api/travel-planner/trips/search/
-@require_GET
-def trip_search(request):
 
+def find_best_stop(query: str) -> dict | None:
     """
-    GET request for trip search
-    Example: GET /api/travel-planner/trips/search/?originId=740000002&destId=740015578
-    :param request: Trip (origin and destination)
-    :return: JSON response from ResRobot API
+    Pick the best matching stop for the input naem, or None if none was found.
+    1. Try exact name match
+    2. Fallback: first result
     """
-    # Initialize and extract query parameters (origin id and destination id)
-    origin_id = request.GET.get("originId")
-    dest_id = request.GET.get("destId")
 
-    if not origin_id or not dest_id:
-        # Return bad request status message
-        return JsonResponse(
-            {"error": "Missing query parameters"},
-            status=400)
+    stops = fetch_stops_by_name(query)
+    if not stops:
+        return None
+
+    q_lower = query.lower()
+
+    # Loop over each stop and try to find exact match
+    for stop in stops:
+        name = (stop.get("name") or "").lower()
+        if name == q_lower:
+            return stop
+
+    # Pick the first result (fallback)
+    return stops[0]
+
+
+def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
+    """
+    Call ResRobot trip API for given origin/dest extIds and return simplified trips.
+    """
 
     # Build ResRobot URL query parameters
     params = {
@@ -167,38 +150,20 @@ def trip_search(request):
         "accessId": get_api_key(),
     }
 
-    try:
-        # GET request with base url and parameters
-        response = requests.get(RESROBOT_TRIP_SEARCH_URL, params=params, timeout=5)
-    # Return bad gateway status message
-    except request.RequestException as e:
-        return JsonResponse(
-            # Return bad gateway status message
-            {"error": "Failed to reach ResRobot API", "details": str(e)},
-            status=502,
-        )
+    # GET request with base url and parameters
+    response = requests.get(RESROBOT_TRIP_SEARCH_URL, params=params, timeout=5)
+    # Raise exception if status code is not 200
+    response.raise_for_status()
 
-    # If response was NOT successful (200)
-    if response.status_code != 200:
-        return JsonResponse(
-            {
-                "error": "ResRobot API returned an error",
-                "status_code": response.status_code,
-                "body": response.text,
-            },
-            status=502,
-        )
-
-    # Return JSON response from ResRobot API
-    # Extract raw data
+    # Raw  JSON response
     data = response.json()
 
-    # Parse and simplify the trips
+    # Get list of raw trips
     raw_trips = data.get("Trip", [])
-    # Initialize trips as an empty list of dictionaries
+    # Initialize empty list of trip dictionaries
     trips: list[dict] = []
 
-    # Loop over every trip and extracts values
+    # Loop over every trip and extract values
     for raw_trip in raw_trips:
         # Initialize and fetch the value for the key "Origin" and "Destination"
         origin = raw_trip.get("Origin", {}) or {}
@@ -209,14 +174,14 @@ def trip_search(request):
         # Initialize and convert to minutes in int
         duration_minutes = duration_iso_to_minutes(duration_iso)
 
-        # Initialize and fetch a list of all journeys (leg)
+        # Initialize and fetch a list of all journeys (legs)
         journeys = raw_trip.get("LegList", {}).get("Leg", [])
-        # Check if it is a dict --> if so, turn into list of dictionaries for easier looping
+        # If it is a single dict, wrap it in a list for easier looping
         if isinstance(journeys, dict):
             journeys = [journeys]
 
         # Pick the first vehicle journey (JNY) as the "main line" for this trip
-        # And skip all that is walk (WALK)
+        # And skip all that is walking (WALK)
         main_journey = None
         for journey in journeys:
             if journey.get("type") == "JNY":
@@ -242,11 +207,11 @@ def trip_search(request):
 
             if products:
                 p0 = products[0]
-                # Frontend line label
                 line_name = (
-                        p0.get("displayNumber")
-                        or p0.get("name")
-                        or p0.get("line")
+                # Frontend line label
+                    p0.get("displayNumber")
+                    or p0.get("name")
+                    or p0.get("line")
                 )
                 # Backend line id for ML joins
                 line_id = p0.get("lineId") or p0.get("num")
@@ -254,23 +219,124 @@ def trip_search(request):
         # Append all information to each trip in a dictionary
         trips.append(
             {
-                # Frontend fields
                 "originName": origin.get("name"),
                 "destinationName": destination.get("name"),
                 "totalDuration": duration_iso,
                 "totalDurationMinutes": duration_minutes,
                 "numStops": num_stops,
                 "lineName": line_name,
-
-                # Backend/ML fields
                 "lineId": line_id,
-
-                # Time and Date fields
                 "originTime": origin.get("time"),
                 "originDate": origin.get("date"),
                 "destinationTime": destination.get("time"),
                 "destinationDate": destination.get("date"),
             }
         )
-    # Return every trip in trips as a list of dictionaries
-    return JsonResponse({"trips": trips})
+
+    return trips
+
+
+
+# /api/travel-planner/stops/search/
+@require_GET
+def stop_search(request):
+    # Get query string parameters ?q=...
+    query = request.GET.get("q", "").strip()
+    if not query:
+        # Return bad request status message
+        return JsonResponse({"error": "Missing query parameters"}, status=400)
+
+    try:
+        # Invoke helper function
+        stops = fetch_stops_by_name(query)
+    except requests.RequestException as e:
+        # Return bad gateway error code
+        return JsonResponse(
+            {"error": "Failed to reach ResRobot", "details": str(e)},
+            status=502,
+        )
+
+    return JsonResponse({"stops": stops}, status=200)
+
+# /api/travel-planner/trips/search/
+@require_GET
+def trip_search(request):
+
+    # Initialize and extract query parameters (origin id and destination id)
+    origin_id = request.GET.get("originId")
+    dest_id = request.GET.get("destId")
+
+    if not origin_id or not dest_id:
+        # Return bad request status message
+        return JsonResponse({"error": "Missing query parameters"}, status=400)
+
+    try:
+        trips = get_trips_for_ids(origin_id, dest_id)
+    except requests.RequestException as e:
+        # Return bad gateway error code
+        return JsonResponse(
+            {"error": "Failed to reach ResRobot", "details": str(e)},
+            status=502,
+        )
+
+    return JsonResponse({"trips": trips}, status=200)
+
+
+# /api/travel-planner/full-trip/search/
+@require_GET
+def full_trip_search(request):
+    """
+        GET /api/travel-planner/full-trip/search/?origin=Göteborg+Centralstation&destination=Göteborg+Korsvägen
+
+        1. Look up origin and destination by NAME
+        2. Retrieve their extIds
+        3. Fetch trips between those extIds
+    """
+
+    # Read origin and destination names from query
+    origin_name = (request.GET.get("origin") or "").strip()
+    dest_name = (request.GET.get("destination") or "").strip()
+
+    if not origin_name or not dest_name:
+        return JsonResponse(
+            {"error": "Missing query parameters"}, status=400,
+        )
+
+    try:
+        # Find best matching origin stop
+        origin_stop = find_best_stop(origin_name)
+        if not origin_stop:
+            return JsonResponse(
+                {"error": f"No stop found for origin `{origin_name}`"},
+                status=404
+            )
+
+        # Find best matching destination stop
+        dest_stop = find_best_stop(dest_name)
+        if not dest_stop:
+            return JsonResponse(
+                {"error": f"No stop found for destination `{dest_name}`"},
+                status=404
+            )
+
+        # Extract extIds
+        origin_id = origin_stop["extId"]
+        dest_id = dest_stop["extId"]
+
+        # Fetch trips between these two extIds
+        trips = get_trips_for_ids(origin_id, dest_id)
+
+    except requests.RequestException as e:
+        return JsonResponse(
+            {"error": "Failed to reach ResRobot", "details": str(e)},
+            status=502,
+        )
+
+    # Return matched stops + trips
+    return JsonResponse(
+        {
+            "origin": origin_stop,
+            "destination": dest_stop,
+            "trips": trips,
+        }
+    )
