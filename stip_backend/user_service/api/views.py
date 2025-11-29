@@ -32,3 +32,9 @@ class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
 class CustomTokenObtainPairView(TokenObtainPairView):
     serializer_class = CustomTokenObtainPairSerializer
 
+def health_check(request):
+    return JsonResponse({
+        "status": "ok",
+        "service": "user-service",
+        "message": "User Service is healthy and running!"
+    }, status=200)
