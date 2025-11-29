@@ -22,12 +22,31 @@ build-user-service:
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest .
     - docker push registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest
 
+build-ml-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+  script:
+    - cd stip_backend/ml_service/
+    - echo "PWD - $PWD"
+    - ls
+    - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest .
+    - docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest
+
 test-job1:
   stage: test
   script:
     - echo "This job is used for tests"
 
-deploy-prod:
+deploy-user-service:
   stage: deploy
   tags:
     - docker-build
@@ -43,4 +62,22 @@ deploy-prod:
     
     - kubectl apply -f k8s/user-service-k8s.yaml
     - kubectl rollout restart deployment/user-service
+  environment: production
+
+deploy-ml-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - ls -a
+    - cat gcloud-service-key.json
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+    
+    - kubectl apply -f k8s/ml-service-k8s.yaml
+    - kubectl rollout restart deployment/ml-service
   environment: production
