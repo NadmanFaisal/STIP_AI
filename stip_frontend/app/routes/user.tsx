@@ -39,24 +39,33 @@ type Trip = {
 const API_BASE_URL = "http://127.0.0.1:8001/api/travel-planner";
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
 const TRIP_SEARCH_URL = `${API_BASE_URL}/trips/search/`;
+const FULL_TRIP_SEARCH_URL = `${API_BASE_URL}/full-trip/search/`;
 
 // Default export from this file --> Home page for logged in users
 export default function UserPage() {
   const { token, logout, isHydrated } = useAuth();
+  // Form state for single stop search
   const [stop, setStop] = useState("");
+  // Form state for trip search
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
+  // UI state
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Result state
   const [stops, setStops] = useState<Stop[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
+  const [matchedOrigin, setMatchedOrigin] = useState<Stop | null>(null);
+  const [matchedDestination, setMatchedDestination] = useState<Stop | null>(null);
 
 
+  // Function for stop search
   async function handleStopSearch(e: FormEvent<HTMLFormElement>) {
       // Prevent the browser from normal HTML page reload
       e.preventDefault();
       setError(null);
 
+      // If no stop was entered
       if (!stop) {
           setError("Please enter a stop to look up!")
           return
@@ -91,39 +100,62 @@ export default function UserPage() {
       }
   }
 
-  async function handleTripSearch(e: FormEvent<HTMLFormElement>){
-      // Prevent the browser from normal HTML page reload
-      e.preventDefault();
-      setError(null);
+    // Handle full trip search by stop names
+    async function handleFullTripSearch(e: FormEvent<HTMLFormElement>) {
+        // Prevent the browser from normal HTML page reload
+        e.preventDefault();
+        setError(null);
 
-      // set loading state
-      setLoading(true);
+        // Basic validation
+        if (!origin.trim() || !destination.trim()) {
+            setError("Please enter both origin and destination stop names.");
+            return;
+        }
 
+        // Set loading state
+        setLoading(true);
 
-      try {
+        try {
+            // Build URL with origin and destination names
+            const url = `${FULL_TRIP_SEARCH_URL}?origin=${encodeURIComponent(
+                origin.trim()
+            )}&destination=${encodeURIComponent(destination.trim())}`;
 
-          // Build URL with origin/destination extIds (will be reworked to work with input names)
-          const url = `${TRIP_SEARCH_URL}?originId=${encodeURIComponent(origin)}&destId=${encodeURIComponent(destination)}`;
+            // Send GET request to backend
+            const response = await fetch(url, {
+                method: "GET",
+            });
 
-          const response = await fetch(url, {
-              method: "GET",
-          });
+            // Check if response is OK
+            if (!response.ok) {
+                // Try to read error message from backend
+                const data = await response.json().catch(() => null);
+                const message =
+                    (data && data.error) ||
+                    `Full trip search failed with status ${response.status}`;
+                throw new Error(message);
+            }
 
-          if (!response.ok) {
-              const message = response.status === 401 ? "Invalid trip search" : "Search failed";
-              throw new Error(message);
-          }
+            // Parse JSON response
+            const data = await response.json();
 
-          const data = await response.json();
-          setTrips(data.trips ?? []);
-          console.log("Trip search result:", data);
-      } catch (err: any) {
-          console.error(err);
-          setError(err.message || "Failed to search for trip.");
-      } finally {
-          setLoading(false);
-      }
-  }
+            // Backend returns --> origin, destination, trips
+            setMatchedOrigin(data.origin ?? null);
+            setMatchedDestination(data.destination ?? null);
+            setTrips(data.trips ?? []);
+
+            console.log("Full trip search result:", data);
+        } catch (err: any) {
+            console.error(err);
+            setError(err.message || "Failed to search full trip.");
+            setMatchedOrigin(null);
+            setMatchedDestination(null);
+            setTrips([]);
+        } finally {
+            // Reset loading state
+            setLoading(false);
+        }
+    }
 
 
   // Wait for react hydration to asure safe logins
@@ -168,18 +200,19 @@ export default function UserPage() {
                     <ul>
                       {stops.map((s) => (
                         <li key={s.extId}>
-                          {s.name} (extId: {s.extId})
+                          {s.name}
                         </li>
                       ))}
                     </ul>
                 </div>
             )}
         </div>
+        {/* Trip search form */}
         <div>
-            <form onSubmit={handleTripSearch}>
+            <form onSubmit={handleFullTripSearch}>
                 <div>
                     <label>
-                        Enter your trip origin
+                        Enter trip origin
                         <input
                             type="text"
                             value={origin}
@@ -191,7 +224,7 @@ export default function UserPage() {
                 </div>
                 <div>
                     <label>
-                        Enter your trip destination
+                        Enter trip destination
                         <input
                             type="text"
                             value={destination}
@@ -208,40 +241,59 @@ export default function UserPage() {
                     Search trip
                 </button>
             </form>
-            {/* Trip search list  */}
-            {trips.length > 0 && (
-              <div>
-                <h3>Trips</h3>
-                <ul>
-                  {trips.map((t, index) => (
-                    <li key={index}>
-                      <strong>
-                        {t.originName} → {t.destinationName}
-                      </strong>
-                      <div>
-                        {t.totalDurationMinutes != null && (
-                          <span>{t.totalDurationMinutes} min</span>
+
+            {/* Matched origin/destination stops */}
+                {(matchedOrigin || matchedDestination) && (
+                    <div>
+                        <h3>Matched stops</h3>
+                        {matchedOrigin && (
+                            <p>
+                                <strong>Origin:</strong> {matchedOrigin.name}
+                            </p>
                         )}
-                        {t.numStops != null && <span> · {t.numStops} stops</span>}
-                        {t.lineName && <span> · Line {t.lineName}</span>}
-                      </div>
-                      {t.originTime && t.destinationTime && (
-                        <div>
-                          {t.originTime} → {t.destinationTime}
-                        </div>
-                      )}
-                      {t.originDate && t.destinationDate && (
-                        <div>
-                          {t.originDate} → {t.destinationDate}
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                        {matchedDestination && (
+                            <p>
+                                <strong>Destination:</strong> {matchedDestination.name}
+                            </p>
+                        )}
+                    </div>
+                )}
+            </div>
+
+            {/* Trip search list */}
+            {trips.length > 0 && (
+                <div>
+                    <h3>Trips</h3>
+                    <ul>
+                        {trips.map((t, index) => (
+                            <li key={index}>
+                                <strong>
+                                    {t.originName} → {t.destinationName}
+                                </strong>
+                                <div>
+                                    {t.totalDurationMinutes != null && (
+                                        <span>{t.totalDurationMinutes} min</span>
+                                    )}
+                                    {t.numStops != null && <span> · {t.numStops} stops</span>}
+                                    {t.lineName && <span> · Line {t.lineName}</span>}
+                                </div>
+                                {t.originTime && t.destinationTime && (
+                                    <div>
+                                        {t.originTime} → {t.destinationTime}
+                                    </div>
+                                )}
+                                {t.originDate && t.destinationDate && (
+                                    <div>
+                                        {t.originDate} → {t.destinationDate}
+                                    </div>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
+
+            <button onClick={logout}>Log out</button>
         </div>
-      <button onClick={logout}>Log out</button>
-    </div>
-  );
+    );
 }
