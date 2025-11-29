@@ -36,7 +36,7 @@ type Trip = {
 }
 
 // ResRobot URLs
-const API_BASE_URL = "http://127.0.0.1:8001/api/travel-planner";
+const API_BASE_URL = "http://127.0.0.1:8002/api/travel-planner";
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
 const TRIP_SEARCH_URL = `${API_BASE_URL}/trips/search/`;
 const FULL_TRIP_SEARCH_URL = `${API_BASE_URL}/full-trip/search/`;
