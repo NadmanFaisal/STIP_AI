@@ -8,8 +8,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
 
 DATA_FILE = "stip_backend/data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.csv"
-REPORT_OUTPUT_FILE = "stip_backend/ml/classification_report.csv"
-MODEL_OUTPUT_FILE = "stip_backend/ml/base_logistic_regression_model.joblib"
+VAL_REPORT_OUTPUT_FILE = "stip_backend/ml_service/api/ml/classification_report.csv"
+TEST_REPORT_OUTPUT_FILE = "stip_backend/ml_service/api/ml/test_classification_report.csv"
+MODEL_OUTPUT_FILE = "stip_backend/ml_service/api/ml/base_logistic_regression_model.joblib"
 
 RANDOM_SEED = 42
 
@@ -42,7 +43,7 @@ def load_and_split_data(data_path: str, target_col: str):
     print(f"Validation set: {len(X_val):,} samples ({len(X_val)/len(data):.0%})")
     print(f"Testing set: {len(X_test):,} samples ({len(X_test)/len(data):.0%})")
     
-    return X_train, X_test, X_val, y_train, y_test, y_val
+    return X_train, X_val, X_test, y_train, y_val, y_test
 
 
 def train_model(X_train: pd.DataFrame, y_train: pd.Series, model_path: str) -> LogisticRegression:
@@ -77,7 +78,11 @@ def evaluate_and_save_report(model: LogisticRegression, X_set: pd.DataFrame, y_s
 def pipeline():
     X_train, X_val, X_test, y_train, y_val, y_test = load_and_split_data(DATA_FILE, TARGET_COLUMN)
     model = train_model(X_train, y_train, MODEL_OUTPUT_FILE)
-    evaluate_and_save_report(model, X_val, y_val, REPORT_OUTPUT_FILE)
+    # Evaluate on the eval set
+    evaluate_and_save_report(model, X_val, y_val, VAL_REPORT_OUTPUT_FILE)
+    # Evaluate on the test set
+    evaluate_and_save_report(model, X_test, y_test, TEST_REPORT_OUTPUT_FILE)
+
 
 
 if __name__ == "__main__":

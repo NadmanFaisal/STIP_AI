@@ -22,7 +22,7 @@ KODA_API_KEY=<your_key>
 - Make sure you have downloaded python version 3.13 with anaconda
 - In a new terminal, navigate to stip_backend/data/scripts and create a new virtual environment as such:
 ```
-python3 -m venv .venv
+python3.12 -m venv .venv
 
 ```
 - Activate the virtual environment using the following command (adjust according to your OS):

@@ -42,7 +42,7 @@ To be further developed
 
 To create  the virtual environment, use the following command from the root of your project:
 ```
-python3 -m venv .venv
+python3.12 -m venv .venv
 
 ```
 
