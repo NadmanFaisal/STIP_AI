@@ -7,7 +7,7 @@ from rest_framework import status
 def health_check(request):
     return JsonResponse({
         "status": "ok",
-        "service": "user-service",
-        "message": "User Service is healthy and running!"
+        "service": "ml-service",
+        "message": "ML Service is healthy and running!"
     }, status=200)
 
