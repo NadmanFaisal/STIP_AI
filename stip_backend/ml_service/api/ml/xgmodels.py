@@ -17,6 +17,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 import os
+from pathlib import Path
 import joblib
 import sqlite3
 
@@ -27,8 +28,8 @@ RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
 # Path for storing both logistic and regression models within the project
-LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_logistic_model.joblib"
-REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_regression_model.joblib"
+# LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_logistic_model.joblib"
+# REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_regression_model.joblib"
 
 # Resolves the abosolute path
 def resolve_abs_path() -> str:
@@ -72,7 +73,7 @@ def load_and_split_data(df, target_col):
 
 # This function trains the XGboost model, and performs 50 boosting grounds. 
 # After training the model is saved into the model output file.
-def train_model(xgb_train, is_logistic: bool):
+def train_model(xgb_train, is_logistic: bool, output_path: str):
     if(is_logistic):
         # Objective of the logistic model is to perform binary classification (on-time, late)
         params = {
@@ -108,7 +109,12 @@ def train_model(xgb_train, is_logistic: bool):
 
     model = xgb.train(params=params, dtrain=xgb_train, num_boost_round= number_of_boosting_rounds)
 
-    if (is_logistic):
+    joblib.dump(model, output_path)
+    print(f"Model successfully saved to '{output_path}'")
+    return model
+
+    """
+        if (is_logistic):
         joblib.dump(model, LOGISTIC_OUTPUT_FILE)
         print(f"Model successfully saved to '{LOGISTIC_OUTPUT_FILE}'")
         return model
@@ -116,6 +122,8 @@ def train_model(xgb_train, is_logistic: bool):
         joblib.dump(model, REGRESSION_OUTPUT_FILE)
         print(f"Model successfully saved to '{REGRESSION_OUTPUT_FILE}'")
         return model
+    """
+
 
 # This function evaluates how accurate the models predictions are to the actual ground_truth values
 def predict_model(model, xgb_test, y_test, is_logistic : bool):
@@ -125,8 +133,8 @@ def predict_model(model, xgb_test, y_test, is_logistic : bool):
         preds = np.round(preds)
         accuracy= accuracy_score(y_test,preds)
         print("---LOGISTIC MODEL---")
-
         print('Accuracy of the model is:\n', accuracy*100)
+
         # Produces a confusion matrix for the logistic model
         matrix = confusion_matrix(y_test, preds)
         print("CONFUSION MATRIX: ")
@@ -134,7 +142,15 @@ def predict_model(model, xgb_test, y_test, is_logistic : bool):
 
         # Produces a classification report for the logistic model
         print("Classification Report: ")
+        report = classification_report(y_test, preds, output_dict=True)
         print(classification_report(y_test, preds))
+
+        # Return some metrics to visualize in Django
+        return {
+            "accuracy": float(accuracy),
+            "confusion_matrix": matrix.tolist(),
+            "classification_report": report,
+        }
 
     else:
         mse = mean_squared_error(y_test, preds)
@@ -149,6 +165,14 @@ def predict_model(model, xgb_test, y_test, is_logistic : bool):
         prediction_accuracy = prediction_accuracy * 100
         print(f"Model accuracy with a tolerance of {tolerance} seconds")
         print(f"REGRESSION MODEL ACCURACY: {prediction_accuracy:.2f}%\n")
+
+        # Return some metrics to visualize in Django
+        return {
+            "mse": float(mse),
+            "mae": float(mae),
+            "tolerance_seconds": tolerance,
+            "tolerance_accuracy": float(prediction_accuracy),
+        }
 
 def convert_ground_truth(dataframe):
     # Threshold to determine when a bus is "late" vs "on-time"
@@ -165,28 +189,45 @@ def convert_ground_truth(dataframe):
 
 
 # This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
-def pipeline():
+def train_xgb_models(output_dir: str) -> dict:
+
+    out_dir = Path(output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
     df = load_sqlite_into_dataframe()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
     
     # Train, Validate, and Test the Regression model
     is_logistic = False
-    regression_model = train_model(xgb_train, is_logistic)
+    regression_path = out_dir / "xgboost_regression_model.joblib"
+    regression_model = train_model(xgb_train, is_logistic, output_path=str(regression_path))
     print("Test Accuracy:")
-    predict_model(regression_model, xgb_test, y_test, is_logistic)
+    regression_metrics = predict_model(regression_model, xgb_test, y_test, is_logistic)
 
     # Convert the ground truth column into a bunch of zeros and ones for the binary classification model
     df = convert_ground_truth(df)
+    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
 
     # Train, Validate, and Test the Logistic model
-    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
     is_logistic = True
-    logistic_model = train_model(xgb_train, is_logistic)
+    logistic_path = out_dir / "xgboost_logistic_model.joblib"
+    logistic_model = train_model(xgb_train, is_logistic, output_path=str(logistic_path))
     print("Test Accuracy:")
-    predict_model(logistic_model, xgb_test, y_test,is_logistic)
+    logistic_metrics = predict_model(logistic_model, xgb_test, y_test,is_logistic)
+
+    return {
+        "regression_path": str(regression_path),
+        "classification_path": str(logistic_path),
+        "metrics": {
+            "regression": regression_metrics,
+            "classification": logistic_metrics
+        }
+    }
 
 if __name__ == "__main__":
-    pipeline()
+    result = train_xgb_models("stip_backend/ml_service/api/ml/models")
+    print("Training finished. Artifacts & metrics:")
+    print(result)
 
 
     
