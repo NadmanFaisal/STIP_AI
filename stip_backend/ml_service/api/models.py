@@ -17,7 +17,7 @@ class MLModel(models.Model):
         return self.name
     
 # this will be a specific trained version of a model
-class MlModelVersion(models.Model):
+class MLModelVersion(models.Model):
 
     STATUS_CHOICES = [
         ("training", "Training"),
