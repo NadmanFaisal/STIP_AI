@@ -7,12 +7,28 @@ from .models import MLModel, MLModelVersion
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .ml.training_wrapper import train_models_for_name
 
+
+"""
+Controller for ML models.
+
+This uses Django's REST Framework where:-
+
+GET /api/models/ → MLModelViewSet.list
+POST /api/models/ → MLModelViewSet.create
+GET /api/models/{pk}/ → MLModelViewSet.retrieve
+PUT /api/models/{pk}/ → MLModelViewSet.update
+PATCH /api/models/{pk}/ → MLModelViewSet.partial_update
+DELETE /api/models/{pk}/ → MLModelViewSet.destroy
+
+"""
+
+
 class MLModelViewSet(viewsets.ModelViewSet):
     queryset = MLModel.objects.all().order_by("id")
     seralizer_class = MLModelSerializer
 
     """
-    Create a new model alongside traiing a new version
+    Create a new model alongside training a new version
     POST /api/models
     """
 
@@ -26,7 +42,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         if not name:
             return Response({"detail": "Name is required"}, status=400)
         
-        if MLModel.objects.filter(name=name.exists()):
+        if MLModel.objects.filter(name=name).exists():
             return Response({"detail": "Model with this name already exists"}, status=400)
         
         # create a model
@@ -89,7 +105,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
 
     """
     Delete a model and all its trained versions (Note: joblib files remain)
-    Route: GET /api/models/{id}/versions/
+    Route: DELETE /api/models/{id}/
     """
     def destroy(self, request, *args, **kwargs):
         # get the model
@@ -98,3 +114,6 @@ class MLModelViewSet(viewsets.ModelViewSet):
         # delete it alongside its versions
         ml_model.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+# TO-DO model statistics

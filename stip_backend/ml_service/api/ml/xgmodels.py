@@ -113,17 +113,6 @@ def train_model(xgb_train, is_logistic: bool, output_path: str):
     print(f"Model successfully saved to '{output_path}'")
     return model
 
-    """
-        if (is_logistic):
-        joblib.dump(model, LOGISTIC_OUTPUT_FILE)
-        print(f"Model successfully saved to '{LOGISTIC_OUTPUT_FILE}'")
-        return model
-    else: 
-        joblib.dump(model, REGRESSION_OUTPUT_FILE)
-        print(f"Model successfully saved to '{REGRESSION_OUTPUT_FILE}'")
-        return model
-    """
-
 
 # This function evaluates how accurate the models predictions are to the actual ground_truth values
 def predict_model(model, xgb_test, y_test, is_logistic : bool):
@@ -215,6 +204,7 @@ def train_xgb_models(output_dir: str) -> dict:
     print("Test Accuracy:")
     logistic_metrics = predict_model(logistic_model, xgb_test, y_test,is_logistic)
 
+    # return the paths and the metrics for Django
     return {
         "regression_path": str(regression_path),
         "classification_path": str(logistic_path),
@@ -224,6 +214,7 @@ def train_xgb_models(output_dir: str) -> dict:
         }
     }
 
+# if needed to run in CMD
 if __name__ == "__main__":
     result = train_xgb_models("stip_backend/ml_service/api/ml/models")
     print("Training finished. Artifacts & metrics:")
