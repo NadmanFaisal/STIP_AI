@@ -69,3 +69,21 @@ class MLModelViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(ml_model)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
+
+    """
+    Get all trained versions of this model
+    Route: GET /api/models/{id}/versions/
+    
+    """
+    @action(detail=True, methods=["get"])
+    def versions(self, request, pk=None):
+
+        # get the object
+        ml_model = self.get_object()
+        # and all its models
+        versions = ml_model.versions.all()
+
+        # send back to response
+        serializer = MLModelVersionSerializer(versions, many=True)
+        return Response(serializer.data)
+
