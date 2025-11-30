@@ -87,3 +87,14 @@ class MLModelViewSet(viewsets.ModelViewSet):
         serializer = MLModelVersionSerializer(versions, many=True)
         return Response(serializer.data)
 
+    """
+    Delete a model and all its trained versions (Note: joblib files remain)
+    Route: GET /api/models/{id}/versions/
+    """
+    def destroy(self, request, *args, **kwargs):
+        # get the model
+        ml_model = self.get_object()
+
+        # delete it alongside its versions
+        ml_model.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
