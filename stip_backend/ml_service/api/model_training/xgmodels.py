@@ -38,7 +38,7 @@ def resolve_abs_path() -> str:
 # Locates the directory where the "db.sqlite3" is present and returns the path of the database as a string
 def locate_sqlite_db_path() : 
     script_dir = resolve_abs_path()
-    relative_data_path = f"stip_backend/data/"
+    relative_data_path = f"stip_backend/ml_service/api/data/"
     directory_path = os.path.join(script_dir, relative_data_path)
     return f'{directory_path}/db.sqlite3'
 
