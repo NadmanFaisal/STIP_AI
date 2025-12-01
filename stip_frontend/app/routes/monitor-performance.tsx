@@ -14,25 +14,29 @@ export default function MonitorPerformancePage() {
     const [modelStats, setModelStats] = useState<any[]>([]);
     // Initialising a variable for loading in order to show the user that frontend is waiting for a response
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState("");
 
     useEffect(()=> {
-        // Send a request to get all the ml models from the backend
-        async function fetchModelStats(){
-            try{
-                // Sending a request to the GET endpoint URL
+        // Function that sends a request to the GET all endpoint within backed to fetch all the pre-existing models within the database
+        async function fetchModels() {
+            // Show the user a loading statement while requesting the backend
+            setLoading(true);
+            setError("");
+
+            try {
+                // Send an asynchronous request to the backend
                 const res = await fetch("http://localhost:8000/api/models/");
-                // Waiting for a JSON response from the backend
+                // Store the JSON response within a const
                 const data = await res.json();
-                // Update the state of the models list with data received from the backend
                 setModelStats(data);
-            }catch(error){
-                console.error('Error Fetching', error);
-            }finally{
-                // Only if the models list receives data shall the loading display stop
-                    setLoading(false);
+            } catch (err: any) {
+                setError("Failed to fetch models");
+            } finally {
+                // Set the loading statement to false since the requested data has arrived
+                setLoading(false);
             }
         }
-        fetchModelStats();
+        fetchModels();
     }, []);
 
     return (
