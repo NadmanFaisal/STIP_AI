@@ -20,18 +20,16 @@ export default function AvailableModelsPage() {
         async function fetchModel(){
             try{
                 // Sending a request to the GET endpoint URL
-                const res = await fetch("http://localhost:8000/api/models/{id}/versions/");
+                const res = await fetch("http://localhost:8000/api/models/");
                 // Waiting for a JSON response from the backend
                 const data = await res.json();
                 // Update the state of the models list with data received from the backend
                 setModels(data);
+                console.log(data);
             }catch(error){
                 console.error('Error Fetching', error);
             }finally{
-                // Only if the models list receives data shall the loading display stop
-                if(models.length > 0){
                     setLoading(false);
-                }
             }
         }
         fetchModel();
@@ -42,7 +40,7 @@ export default function AvailableModelsPage() {
             <h1>Available Models</h1>
             {loading 
                 ?<p>Loading....</p> 
-                : <ListViewPattern />
+                : <ListViewPattern models={models}/>
             }
         </div>
     );

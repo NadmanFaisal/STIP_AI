@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react"
 import type { Route } from "../../.react-router/types/app/+types/root";
+import MetricsListView from "~/components/MetricsListView";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -19,7 +20,7 @@ export default function MonitorPerformancePage() {
         async function fetchModelStats(){
             try{
                 // Sending a request to the GET endpoint URL
-                const res = await fetch("http://localhost:8000/api/models");
+                const res = await fetch("http://localhost:8000/api/models/");
                 // Waiting for a JSON response from the backend
                 const data = await res.json();
                 // Update the state of the models list with data received from the backend
@@ -28,9 +29,7 @@ export default function MonitorPerformancePage() {
                 console.error('Error Fetching', error);
             }finally{
                 // Only if the models list receives data shall the loading display stop
-                if(modelStats.length > 0){
                     setLoading(false);
-                }
             }
         }
         fetchModelStats();
@@ -41,7 +40,7 @@ export default function MonitorPerformancePage() {
             <h1>Monitor Model Performance</h1>
             {loading 
                 ?<p>Loading....</p> 
-                : <p>Model Statistics</p>
+                : <MetricsListView modelStats={modelStats}/>
             }
         </div>
     );
