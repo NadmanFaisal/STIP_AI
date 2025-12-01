@@ -27,8 +27,8 @@ RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
 # Path for storing both logistic and regression models within the project
-LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_logistic_model.joblib"
-REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_regression_model.joblib"
+LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_logistic_model.joblib"
+REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_regression_model.joblib"
 
 # Resolves the abosolute path
 def resolve_abs_path() -> str:
