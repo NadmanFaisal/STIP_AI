@@ -110,10 +110,14 @@ class MLModelViewSet(viewsets.ModelViewSet):
     def destroy(self, request, *args, **kwargs):
         # get the model
         ml_model = self.get_object()
+        name = ml_model.name
 
         # delete it alongside its versions
         ml_model.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        return Response(
+            {"detail": f"Model '{name}' was deleted."},
+            status=status.HTTP_204_NO_CONTENT
+        )
 
 
 # TO-DO model statistics
