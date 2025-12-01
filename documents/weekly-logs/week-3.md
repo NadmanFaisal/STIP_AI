@@ -26,19 +26,24 @@ Friday's Notes: ([Link Here](https://docs.google.com/document/d/1TgDsDeEuxhKxPWm
 
 ## 2) Weekly Plan (tasks and owners)
 
-| Issue (Link) | Task summary | Owner(s) | Pairing (Solo/Pair) | Target date | Status                                 |
-|--------------| ------------ | -------- | ------------------- | ----------- | -------------------------------------- |
-|              |              |          |                     |             | ☐ Not started / ☐ In progress / ☐ Done |
+| Issue (Link)                                                                    | Task summary                                                         | Owner(s)       | Pairing (Solo/Pair) | Target date | Status |
+|---------------------------------------------------------------------------------|----------------------------------------------------------------------|----------------|---------------------|-------------|--------|
+| 17 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/17)  | Implement ResRobot API                                               | Fredrik        |                     | 30/11-25    | D      |
+| 16 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/16)) | Implement Kubernetes for Auto Scaling                                | Nadman         |                     | 30/11-25    | D      |
+| 19 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/19)) | Update feature selection to new format                               | Martin         |                     | 30/11-25    | D      |
+| 20 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/20)) | Construct large dataset                                              | Martin         |                     | 30/11-25    | D      |
+| 18 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/18)) | Add XGBoost regressor                                                | Vaibhav | Mohamed             | 30/11-25    | IP     |
+| 22 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/22)) | Add endpoint for downloading and processing new data                 | Erik           |                     | 30/11-25    | IP     |
+| 23 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/23)) | Create new way of calculating historical average delay               | Martin         |                     | 30/11-25    | D      |
+| 24 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/24)) | Remove normalization from feature selected data                      | Martin         |                     | 30/11-25    | D      |
+| 27 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/27)) | Connect Travel Planner with ML pipeline to show expected delay       | Fredrik        | Nadman              | 30/11-25    | IP     |
 
-(Weekly plan is in the linked notes)
 
-## **Carry‑overs from last week:**
-
-None, all tasks from previous week have been achieved.
+**Status Legend**: NS = Not started, IP = In progress, D = Done, B = Blocked
 
 ---
 
-## 4) Progress Tracker
+## 3) Progress Tracker
 
 | Key   | Requirement                                     | Status                     | Notes / Next step                                                                                           | Owner |
 | ----- |-------------------------------------------------| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ----- |
@@ -51,39 +56,23 @@ None, all tasks from previous week have been achieved.
 | **G** | Deployment (Docker + Kubernetes)                | IP |                    Currently implementing Docker + Kubernetes                                                                                         |    @nadman   |
 | **H** | Advanced AI functionality | **TBD**                    | NS |       |
 
-Legend: NS = Not started, IP = In progress.
-
-
----
-
-## 5) Decisions (max 3 per week)
-
-| Decision | Rationale | Link (Issue/MR/Doc) | Owner |
-| -------- | --------- | ------------------- | ----- |
-|          |           |                     |       |
+**Status Legend**: NS = Not started, IP = In progress, D = Done, B = Blocked
 
 ---
 
-## 6) Risks / Blocks
+## 4) Demo‑readiness Check
 
-| Risk / Blocker | Impact | Mitigation / Next step | Owner | Due |
-| -------------- | ------ | ---------------------- | ----- | --- |
-|                |        |                        |       |     |
+* **Demoable right now?** Partially (Not 100% connected for a good demo)
 
 ---
 
-## 7) Demo‑readiness Check
+## 5) Individual Contributions (1–2 lines each + links)
 
-* **Demoable right now?** ☐ Yes ☐ No
-* **Who can demo?**
-* **How to run (1 line):**
-* **Link to steps/script:**
+* **Erik:** Developed the new endpoint for downloading and processing fresh data. Strengthened backend data ingestion and processing reliability.
+* **Fredrik:** Implemented the ResRobot API and contributed to integrating the Travel Planner with the ML pipeline to surface expected delays. Supported collaborative work with Nadman on the integration task.
+* **Martin:** Updated the feature selection to the new format, constructed the large dataset, created a new method for calculating historical average delay, and removed normalization from the selected features. Delivered multiple core data-pipeline improvements.
+* **Mohamed:** Collaborated with Vaibhav on integrating the XGBoost regressor into the pipeline, supporting model development. Assisted with testing and implementation tasks.
+* **Nadman:** Set up Kubernetes for auto-scaling and collaborated with Fredrik on connecting the Travel Planner to the ML pipeline. Ensured system scalability and smooth deployment readiness.
+* **Vaibhav:** Added the XGBoost regressor to the ML pipeline and worked with Mohamed during implementation. Contributed to improving model capability and performance.
 
----
 
-## 8) Notes & Links
-
-*
-*
-
----
