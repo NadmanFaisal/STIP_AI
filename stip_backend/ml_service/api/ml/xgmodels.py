@@ -75,6 +75,7 @@ def load_and_split_data(df, target_col):
 # After training the model is saved into the model output file.
 def train_model(xgb_train, is_logistic: bool, output_path: str):
     if(is_logistic):
+        print("DEBUG: Specifying parameters for logistic model")
         # Objective of the logistic model is to perform binary classification (on-time, late)
         params = {
         'objective': 'binary:logistic',
@@ -89,9 +90,10 @@ def train_model(xgb_train, is_logistic: bool, output_path: str):
             "min_child_weight": 1,
             "tree_method": "hist"
         }
-        number_of_boosting_rounds = 500
+        number_of_boosting_rounds = 100
     else:    
         # Objective of the regression model is to predict a continuous value for the bus delay and minimise the MSE cost function
+        print("DEBUG: Specifying parameters for regression model")
         params = {
             'objective': 'reg:squarederror',
             # tree-depth: controls how complex a tree can be. The larger the value the more complex the tree
@@ -105,10 +107,12 @@ def train_model(xgb_train, is_logistic: bool, output_path: str):
             "min_child_weight": 1,
             "tree_method": "hist"
         }
-        number_of_boosting_rounds = 2000
+        number_of_boosting_rounds = 100
 
+    print("DEBUG: Training models")
     model = xgb.train(params=params, dtrain=xgb_train, num_boost_round= number_of_boosting_rounds)
 
+    print("DEBUG: Create joblib files")
     joblib.dump(model, output_path)
     print(f"Model successfully saved to '{output_path}'")
     return model
@@ -182,16 +186,20 @@ def train_xgb_models(output_dir: str) -> dict:
 
     out_dir = Path(output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    print("DEBUG: Done doing directory")
 
     df = load_sqlite_into_dataframe()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
-    
+    print("DEBUG: Done loading SQLite")
+
     # Train, Validate, and Test the Regression model
     is_logistic = False
     regression_path = out_dir / "xgboost_regression_model.joblib"
+    print("DEBUG: Enter training logistic model")
     regression_model = train_model(xgb_train, is_logistic, output_path=str(regression_path))
     print("Test Accuracy:")
     regression_metrics = predict_model(regression_model, xgb_test, y_test, is_logistic)
+
 
     # Convert the ground truth column into a bunch of zeros and ones for the binary classification model
     df = convert_ground_truth(df)

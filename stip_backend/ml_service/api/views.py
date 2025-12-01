@@ -68,9 +68,12 @@ class MLModelViewSet(viewsets.ModelViewSet):
             version_obj.metrics = result["metrics"]
             # passed the training
             version_obj.status = "ready"
-        
             # save to db
             version_obj.save()
+
+            # set current_version to the MLModel
+            ml_model.current_version = version_obj
+            ml_model.save(update_fields=["current_version"])
 
         except Exception as e:
             # failed the training
