@@ -4,6 +4,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from .models import MLModel, MLModelVersion
+from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .ml.training_wrapper import train_models_for_name
 
@@ -20,6 +21,9 @@ PUT /api/models/{pk}/ → MLModelViewSet.update
 PATCH /api/models/{pk}/ → MLModelViewSet.partial_update
 DELETE /api/models/{pk}/ → MLModelViewSet.destroy
 
+TO-DO:
+Add async calls
+Add implementation for deleting all models, as well as delete a models joblib files for both endpoints
 """
 
 
@@ -49,7 +53,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         ml_model = MLModel.objects.create(name=name)
 
         # creation version model in training
-        version_num = 1
+        version_num = Decimal("1.0")
         version_obj = MLModelVersion.objects.create(
             model = ml_model,
             version = version_num,
@@ -92,8 +96,6 @@ class MLModelViewSet(viewsets.ModelViewSet):
     """
     Creates a new version of this model and trains it.
     POST /api/models/{id}/retrain/
-
-    TO-DO: update versioning to .1, .2 and so on
     """
     @action(detail=True, methods=["post"])
     def retrain(self, request, pk=None):
@@ -103,7 +105,10 @@ class MLModelViewSet(viewsets.ModelViewSet):
 
         # newest version is first cuz we order by = ["-version"]
         last_version = ml_model.versions.first()
-        next_version = (last_version.version + 1) if last_version else 1
+        if last_version:
+            next_version = last_version.version + Decimal("0.1")
+        else:
+            next_version = Decimal("1.0")
 
         # create new version model for training
         version_obj = MLModelVersion.objects.create(
@@ -161,7 +166,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         return Response(serializer.data)
 
     """
-    Delete a model and all its trained versions (Note: joblib files remain)
+    Delete a model and all its trained versions as well as removing its respective joblib
     Route: DELETE /api/models/{id}/
     """
     def destroy(self, request, *args, **kwargs):
@@ -176,5 +181,9 @@ class MLModelViewSet(viewsets.ModelViewSet):
             status=status.HTTP_204_NO_CONTENT
         )
 
+    """
+    Delete all models and their trained versions as well as removing their respective joblib files
+    Route: DELETE /api/models/{id}/
+    """
 
-# TO-DO model statistics
+

@@ -1,4 +1,5 @@
 from django.db import models
+from decimal import Decimal
 
 # This is the ML model schema file 
 class MLModel(models.Model):
@@ -26,7 +27,10 @@ class MLModelVersion(models.Model):
     ]
 
     model = models.ForeignKey(MLModel, related_name="versions", on_delete=models.CASCADE)
-    version = models.PositiveIntegerField()
+    version = models.DecimalField(
+        max_digits=4,
+        decimal_places=1
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     # where the joblib files live
