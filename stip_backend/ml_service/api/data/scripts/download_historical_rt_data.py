@@ -13,12 +13,12 @@ What it does:
 How to run:
 - Single day:
 
-    python stip_backend/data/scripts/download_rt_data.py \
+    python stip_backend/ml_service/api/data/scripts/download_rt_data.py \
         --start-date 2024-01-01
 
 - Date range:
 
-    python stip_backend/data/scripts/download_rt_data.py \
+    python stip_backend/ml_service/api/data/scripts/download_rt_data.py \
         --start-date 2024-01-01 \
         --end-date 2024-01-07
 """
