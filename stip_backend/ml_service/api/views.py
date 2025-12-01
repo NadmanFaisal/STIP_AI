@@ -11,3 +11,6 @@ def health_check(request):
         "message": "ML Service is healthy and running!"
     }, status=200)
 
+
+def data_pipeline(request):
+    return JsonResponse({"status": "ok", "message": "pipeline works"})
