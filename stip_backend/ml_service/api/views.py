@@ -25,7 +25,7 @@ DELETE /api/models/{pk}/ → MLModelViewSet.destroy
 
 class MLModelViewSet(viewsets.ModelViewSet):
     queryset = MLModel.objects.all().order_by("id")
-    seralizer_class = MLModelSerializer
+    serializer_class = MLModelSerializer
 
     """
     Create a new model alongside training a new version
