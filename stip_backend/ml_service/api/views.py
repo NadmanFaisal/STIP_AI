@@ -87,9 +87,63 @@ class MLModelViewSet(viewsets.ModelViewSet):
 
 
     """
+    Creates a new version of this model and trains it.
+    POST /api/models/{id}/retrain/
+
+    TO-DO: update versioning to .1, .2 and so on
+    """
+    @action(detail=True, methods=["post"])
+    def retrain(self, request, pk=None):
+
+        # get the model
+        ml_model = self.get_object()
+
+        # newest version is first cuz we order by = ["-version"]
+        last_version = ml_model.versions.first()
+        next_version = (last_version.version + 1) if last_version else 1
+
+        # create new version model for training
+        version_obj = MLModelVersion.objects.create(
+            model=ml_model,
+            version=next_version,
+            regression_path="",
+            classification_path="",
+            status="training",
+        )
+
+        try:
+            # train the model
+            result = train_models_for_name(ml_model.name, next_version)
+
+            # fill in the results
+            version_obj.regression_path = result["regression_path"]
+            version_obj.classification_path = result["classification_path"]
+            version_obj.metrics = result["metrics"]
+            
+            # passed the training & save the version
+            version_obj.status = "ready"
+            version_obj.save()
+
+            # save model to db
+            ml_model.current_version = version_obj
+            ml_model.save()
+
+            serializer = MLModelVersionSerializer(version_obj)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            # failed the training
+            version_obj.status = "failed"
+            version_obj.save()
+
+            # Send back failed training the model
+            return Response(
+                {"detail": f"Retraining failed: {e}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    """
     Get all trained versions of this model
     Route: GET /api/models/{id}/versions/
-    
     """
     @action(detail=True, methods=["get"])
     def versions(self, request, pk=None):
