@@ -10,7 +10,7 @@ from rest_framework.response import Response
 from .models import MLModel, MLModelVersion
 from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
-from .ml.training_wrapper import train_models_for_name
+from .model_training.training_wrapper import train_models_for_name
 
 import os
 import shutil
