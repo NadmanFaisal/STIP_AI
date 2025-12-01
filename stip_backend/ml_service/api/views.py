@@ -8,6 +8,37 @@ from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .ml.training_wrapper import train_models_for_name
 
+import os
+import shutil
+from pathlib import Path
+
+from django.conf import settings
+
+
+"""
+Helper function for ML Controller:- 
+
+Functions that help implement certain side-logics for the main controller logic
+"""
+
+# ML_ARTIFACTS_ROOT: root to app folder then into ml_artifacts
+ML_ARTIFACTS_ROOT = Path(settings.BASE_DIR) / "ml_artifacts"
+
+# delete_model_artifacts: Delete folder of a specific model in ml_artifacts
+def delete_model_artifacts(model_name: str):
+    model_dir = ML_ARTIFACTS_ROOT / model_name
+
+    if model_dir.exists() and model_dir.is_dir():
+        shutil.rmtree(model_dir) # delete model directory 
+
+
+
+# Delete all contents inside ml_artifacts, and create root folder again.
+def clear_all_artifacts():
+    if ML_ARTIFACTS_ROOT.exists():
+        shutil.rmtree(ML_ARTIFACTS_ROOT)
+    
+    ML_ARTIFACTS_ROOT.mkdir(parents=True, exist_ok=True)
 
 """
 Controller for ML models.
@@ -23,7 +54,6 @@ DELETE /api/models/{pk}/ → MLModelViewSet.destroy
 
 TO-DO:
 Add async calls
-Add implementation for deleting all models, as well as delete a models joblib files for both endpoints
 """
 
 
@@ -97,6 +127,10 @@ class MLModelViewSet(viewsets.ModelViewSet):
     Creates a new version of this model and trains it.
     POST /api/models/{id}/retrain/
     """
+    
+    # actions here specify the url's parameters, 
+    # in this case detail=True means it will only affect for a single instance of an object
+    # detail=False means it will affect the whole collection
     @action(detail=True, methods=["post"])
     def retrain(self, request, pk=None):
 
@@ -175,15 +209,26 @@ class MLModelViewSet(viewsets.ModelViewSet):
         name = ml_model.name
 
         # delete it alongside its versions
+        delete_model_artifacts(name)
         ml_model.delete()
         return Response(
             {"detail": f"Model '{name}' was deleted."},
-            status=status.HTTP_204_NO_CONTENT
+            status=status.HTTP_200_OK
         )
 
     """
     Delete all models and their trained versions as well as removing their respective joblib files
-    Route: DELETE /api/models/{id}/
+    Route: DELETE /api/models/
     """
+    # here, we update the url_path to include /api/models/purge, since Django's REST Framework only come with the basic URLs
+    @action(detail=False, methods=["delete"], url_path="purge")
+    def delete_all(self, request):
+        # call the helper function to delete all models
+        clear_all_artifacts()
+        # since it gives deleted count and the breakdown per model, we dont really care much about the breakdown, so _ is throwaway variable by convention
+        deleted_count, _ = MLModel.objects.all().delete()
 
-
+        return Response(
+            {"detail": f"Deleted {deleted_count} models."},
+            status = status.HTTP_200_OK
+        )
