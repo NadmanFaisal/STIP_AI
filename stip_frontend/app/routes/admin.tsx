@@ -40,10 +40,10 @@ export default function AdminPage() {
       <h1>Admin page</h1>
       <p>You are logged in as an admin</p>
 
+      <button className="admin-button" onClick={() => navigate("/run-pipeline")}>Run data pipeline</button>
       <button className="admin-button" onClick={() => navigate("/retrain-model")}>Re-train model</button>
       <button className="admin-button" onClick={() => navigate("/available-models")}>Show all available models</button>
       <button className="admin-button" onClick={() => navigate("/monitor-performance")}>Monitor model performance</button>
-
       <button onClick={logout} className="admin-button logout-button">Log out</button>
     </div>
   );
