@@ -35,6 +35,29 @@ type Trip = {
     histAvgDelaySeconds: number | null;
 }
 
+// format a positive number of seconds into a user-readable string
+function formatDelaySeconds(seconds: number): string {
+  const total = Math.round(seconds); // 96.8 --> 97
+
+  const minutes = Math.floor(total / 60); // 97 --> 1
+  const secs = total % 60; // 97 --> 37
+
+  if (minutes === 0) {
+    // Only seconds
+    return `${secs} second${secs === 1 ? "" : "s"}`;
+  }
+
+  if (secs === 0) {
+    // Exact minutes
+    return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  }
+
+  // Minutes + seconds
+  return `${minutes} minute${minutes === 1 ? "" : "s"} and ${secs} second${
+    secs === 1 ? "" : "s"
+  }`;
+}
+
 // ResRobot URLs
 const API_BASE_URL = "http://127.0.0.1:8002/api/travel-planner";
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
@@ -278,34 +301,62 @@ export default function UserPage() {
                                     {t.lineName && <span> · Line {t.lineName}</span>}
                                 </div>
 
-                                {/* historical delay */}
+                                {/* historical delay with early/late/on-time */}
                                 {t.histAvgDelaySeconds != null ? (
-                                    <div style={{ color: "red" }}>
-                                        Expected historical delay: {Math.round(t.histAvgDelaySeconds)} seconds
-                                    </div>
+                                  (() => {
+                                    const raw = t.histAvgDelaySeconds;
+                                    const abs = Math.abs(raw);
+                                    const THRESHOLD_SECONDS = 5; // within 5 s -> "on time"
+
+                                    if (abs <= THRESHOLD_SECONDS) {
+                                      return (
+                                        <div style={{ color: "gray" }}>
+                                          Expected to arrive on time
+                                        </div>
+                                      );
+                                    }
+
+                                    const formatted = formatDelaySeconds(abs);
+
+                                    if (raw > 0) {
+                                      // Late
+                                      return (
+                                        <div style={{ color: "red" }}>
+                                          Expected delay: {formatted} late.
+                                        </div>
+                                      );
+                                    } else {
+                                      // Early
+                                      return (
+                                        <div style={{ color: "green" }}>
+                                          Expected to arrive {formatted} early.
+                                        </div>
+                                      );
+                                    }
+                                  })()
                                 ) : (
-                                    <div style={{ color: "green" }}>
-                                        Expected to arrive on time
-                                    </div>
+                                  <div style={{ color: "gray" }}>
+                                    Historical delay is not available for this trip
+                                  </div>
                                 )}
 
                                 {t.originTime && t.destinationTime && (
-                                    <div>
-                                        {t.originTime} → {t.destinationTime}
-                                    </div>
+                                  <div>
+                                    {t.originTime} → {t.destinationTime}
+                                  </div>
                                 )}
                                 {t.originDate && t.destinationDate && (
-                                    <div>
-                                        {t.originDate} → {t.destinationDate}
-                                    </div>
+                                  <div>
+                                    {t.originDate} → {t.destinationDate}
+                                  </div>
                                 )}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            )}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
 
-            <button onClick={logout}>Log out</button>
-        </div>
+      <button onClick={logout}>Log out</button>
+    </div>
   );
 }
