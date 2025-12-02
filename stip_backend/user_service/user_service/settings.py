@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+from decouple import config, Csv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,10 +21,15 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = "django-insecure-2((&uikeq6qo(a0j@&we0mr&3)qlt7h#8ose0b7u@woizr9#=3"
+SECRET_KEY = config('SECRET_KEY')
+
+# Secret key for services
+SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
+TRUSTED_SERVICES = config('TRUSTED_SERVICES', cast=Csv())
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=False, cast=bool)
 
 # Allow requests from these specific hosts ONLY.
 # Did not put "*" as that could pose a security threat.
@@ -47,6 +53,7 @@ INSTALLED_APPS = [
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'api.authentication.ServiceTokenAuthentication', # For service token
     ),
 }
 
