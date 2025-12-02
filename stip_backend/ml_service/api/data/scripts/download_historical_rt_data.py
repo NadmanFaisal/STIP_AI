@@ -41,7 +41,7 @@ import requests  # HTTP client library (GET, POST requests etc)
 # __file__  -> path to this file (download_rt_data.py)
 # resolve() -> absolute path
 # parents[3] -> go 3 levels up: .../team8/stip_backend/data/scripts -> .../team8
-BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
+BASE_DIR = Path(__file__).resolve().parents[5]  # .../team8
 load_dotenv(BASE_DIR / ".env")
 
 # Constant base URL for KoDa realtime API
