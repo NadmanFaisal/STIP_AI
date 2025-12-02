@@ -12,7 +12,7 @@ import requests
 import sys
 from datetime import datetime
 
-BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
+BASE_DIR = Path(__file__).resolve().parents[5]  # .../team8
 load_dotenv(BASE_DIR / ".env")
 
 operator = "sl"

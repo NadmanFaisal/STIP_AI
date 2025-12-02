@@ -2,8 +2,240 @@ from django.shortcuts import render
 from django.http import JsonResponse
 from rest_framework.response import Response
 from rest_framework import status
+from api.data.scripts.data_pipeline import run_full_pipeline
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
-# Create your views here.
+from .models import MLModel, MLModelVersion
+from decimal import Decimal
+from .serializers import MLModelSerializer, MLModelVersionSerializer
+from .model_training.training_wrapper import train_models_for_name
+
+import os
+import shutil
+from pathlib import Path
+
+from django.conf import settings
+
+
+"""
+Helper function for ML Controller:- 
+
+Functions that help implement certain side-logics for the main controller logic
+"""
+
+# ML_ARTIFACTS_ROOT: root to app folder then into ml_artifacts
+ML_ARTIFACTS_ROOT = Path(settings.BASE_DIR) / "ml_artifacts"
+
+# delete_model_artifacts: Delete folder of a specific model in ml_artifacts
+def delete_model_artifacts(model_name: str):
+    model_dir = ML_ARTIFACTS_ROOT / model_name
+
+    if model_dir.exists() and model_dir.is_dir():
+        shutil.rmtree(model_dir) # delete model directory 
+
+
+
+# Delete all contents inside ml_artifacts, and create root folder again.
+def clear_all_artifacts():
+    if ML_ARTIFACTS_ROOT.exists():
+        shutil.rmtree(ML_ARTIFACTS_ROOT)
+    
+    ML_ARTIFACTS_ROOT.mkdir(parents=True, exist_ok=True)
+
+"""
+Controller for ML models.
+
+This uses Django's REST Framework where:-
+
+GET /api/models/ → MLModelViewSet.list
+POST /api/models/ → MLModelViewSet.create
+GET /api/models/{pk}/ → MLModelViewSet.retrieve
+PUT /api/models/{pk}/ → MLModelViewSet.update
+PATCH /api/models/{pk}/ → MLModelViewSet.partial_update
+DELETE /api/models/{pk}/ → MLModelViewSet.destroy
+
+TO-DO:
+Add async calls
+"""
+
+
+class MLModelViewSet(viewsets.ModelViewSet):
+    queryset = MLModel.objects.all().order_by("id")
+    serializer_class = MLModelSerializer
+
+    """
+    Create a new model alongside training a new version
+    POST /api/models
+    """
+
+    # Accept any number of arguments, arbritary keyword arguments
+    def create(self, request, *args, **kwargs):
+
+        # set name
+        name = request.data.get("name")
+
+        # error handling
+        if not name:
+            return Response({"detail": "Name is required"}, status=400)
+        
+        if MLModel.objects.filter(name=name).exists():
+            return Response({"detail": "Model with this name already exists"}, status=400)
+        
+        # create a model
+        ml_model = MLModel.objects.create(name=name)
+
+        # creation version model in training
+        version_num = Decimal("1.0")
+        version_obj = MLModelVersion.objects.create(
+            model = ml_model,
+            version = version_num,
+            regression_path = "",
+            classification_path = "",
+            status = "training",
+        )
+
+        try:
+            # train the model
+            result = train_models_for_name(ml_model.name, version_num)
+
+            # fill in the results
+            version_obj.regression_path = result["regression_path"]
+            version_obj.classification_path = result["classification_path"]
+            version_obj.metrics = result["metrics"]
+            # passed the training
+            version_obj.status = "ready"
+            # save to db
+            version_obj.save()
+
+            # set current_version to the MLModel
+            ml_model.current_version = version_obj
+            ml_model.save(update_fields=["current_version"])
+
+        except Exception as e:
+            # failed the training
+            version_obj.status = "failed"
+            version_obj.save()
+            return Response(
+                {"detail": f"Training failed: {e}"},
+                status = status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+        
+        # Send back the created model
+        serializer = self.get_serializer(ml_model)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+    """
+    Creates a new version of this model and trains it.
+    POST /api/models/{id}/retrain/
+    """
+    
+    # actions here specify the url's parameters, 
+    # in this case detail=True means it will only affect for a single instance of an object
+    # detail=False means it will affect the whole collection
+    @action(detail=True, methods=["post"])
+    def retrain(self, request, pk=None):
+
+        # get the model
+        ml_model = self.get_object()
+
+        # newest version is first cuz we order by = ["-version"]
+        last_version = ml_model.versions.first()
+        if last_version:
+            next_version = last_version.version + Decimal("0.1")
+        else:
+            next_version = Decimal("1.0")
+
+        # create new version model for training
+        version_obj = MLModelVersion.objects.create(
+            model=ml_model,
+            version=next_version,
+            regression_path="",
+            classification_path="",
+            status="training",
+        )
+
+        try:
+            # train the model
+            result = train_models_for_name(ml_model.name, next_version)
+
+            # fill in the results
+            version_obj.regression_path = result["regression_path"]
+            version_obj.classification_path = result["classification_path"]
+            version_obj.metrics = result["metrics"]
+            
+            # passed the training & save the version
+            version_obj.status = "ready"
+            version_obj.save()
+
+            # save model to db
+            ml_model.current_version = version_obj
+            ml_model.save()
+
+            serializer = MLModelVersionSerializer(version_obj)
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            # failed the training
+            version_obj.status = "failed"
+            version_obj.save()
+
+            # Send back failed training the model
+            return Response(
+                {"detail": f"Retraining failed: {e}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
+
+    """
+    Get all trained versions of this model
+    Route: GET /api/models/{id}/versions/
+    """
+    @action(detail=True, methods=["get"])
+    def versions(self, request, pk=None):
+
+        # get the object
+        ml_model = self.get_object()
+        # and all its models
+        versions = ml_model.versions.all()
+
+        # send back to response
+        serializer = MLModelVersionSerializer(versions, many=True)
+        return Response(serializer.data)
+
+    """
+    Delete a model and all its trained versions as well as removing its respective joblib
+    Route: DELETE /api/models/{id}/
+    """
+    def destroy(self, request, *args, **kwargs):
+        # get the model
+        ml_model = self.get_object()
+        name = ml_model.name
+
+        # delete it alongside its versions
+        delete_model_artifacts(name)
+        ml_model.delete()
+        return Response(
+            {"detail": f"Model '{name}' was deleted."},
+            status=status.HTTP_200_OK
+        )
+
+    """
+    Delete all models and their trained versions as well as removing their respective joblib files
+    Route: DELETE /api/models/
+    """
+    # here, we update the url_path to include /api/models/purge, since Django's REST Framework only come with the basic URLs
+    @action(detail=False, methods=["delete"], url_path="purge")
+    def delete_all(self, request):
+        # call the helper function to delete all models
+        clear_all_artifacts()
+        # since it gives deleted count and the breakdown per model, we dont really care much about the breakdown, so _ is throwaway variable by convention
+        deleted_count, _ = MLModel.objects.all().delete()
+
+        return Response(
+            {"detail": f"Deleted {deleted_count} models."},
+            status = status.HTTP_200_OK
+        )
 def health_check(request):
     return JsonResponse({
         "status": "ok",
@@ -11,3 +243,11 @@ def health_check(request):
         "message": "ML Service is healthy and running!"
     }, status=200)
 
+def data_pipeline(request):
+    start = request.GET.get("start")
+    end = request.GET.get("end")
+    interval = int(request.GET.get("interval", 1))
+
+    run_full_pipeline(start, end, interval)
+
+    return JsonResponse({"status": "pipeline started"})

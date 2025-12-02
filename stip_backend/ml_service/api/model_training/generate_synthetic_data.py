@@ -3,7 +3,7 @@ import numpy as np
 
 NUM_SAMPLES = 10000
 DELAY_THRESHOLD = 3
-OUTPUT_FILE = 'stip_backend/ml/synthetic_logistic_regression_data.csv'
+OUTPUT_FILE = f'stip_backend/model_training/synthetic_logistic_regression_data.csv'
 
 def generate_raw_data():
     data = {}

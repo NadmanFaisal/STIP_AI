@@ -7,10 +7,10 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import accuracy_score, classification_report
 
-DATA_FILE = "stip_backend/data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.csv"
-VAL_REPORT_OUTPUT_FILE = "stip_backend/ml_service/api/ml/classification_report.csv"
-TEST_REPORT_OUTPUT_FILE = "stip_backend/ml_service/api/ml/test_classification_report.csv"
-MODEL_OUTPUT_FILE = "stip_backend/ml_service/api/ml/base_logistic_regression_model.joblib"
+DATA_FILE = "stip_backend/ml_service/api/data/raw/static/sl_gtfs/2024-01-01/feature_selected_bus_data.csv"
+VAL_REPORT_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/classification_report.csv"
+TEST_REPORT_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/test_classification_report.csv"
+MODEL_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/base_logistic_regression_model.joblib"
 
 RANDOM_SEED = 42
 
