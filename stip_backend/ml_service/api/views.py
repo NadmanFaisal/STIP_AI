@@ -2,6 +2,7 @@ from django.shortcuts import render
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from django.http import JsonResponse
 
 from .models import MLModel, MLModelVersion
 from decimal import Decimal
@@ -232,3 +233,11 @@ class MLModelViewSet(viewsets.ModelViewSet):
             {"detail": f"Deleted {deleted_count} models."},
             status = status.HTTP_200_OK
         )
+    
+    # health check for Kubernetes
+    def health_check(request):
+        return JsonResponse({
+            "status": "ok",
+            "service": "ml-service",
+            "message": "ML Service is healthy and running!"
+        }, status=200)
