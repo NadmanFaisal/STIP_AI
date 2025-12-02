@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -22,8 +23,22 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = "django-insecure-6wjqr2*ea(ps8#xteyrc0xwsn58xgo^&3^u_apj&539xk(!*f6"
 
+# Service token configuration (change me)
+SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
+USER_SERVICE_URL = config('USER_SERVICE_URL')
+
+# RabbitMQ configuration. Local only, change later
+RABBITMQ_HOST = config('RABBITMQ_HOST')
+RABBITMQ_PORT = config('RABBITMQ_PORT', cast=int)
+RABBITMQ_USER = config('RABBITMQ_USER')
+RABBITMQ_PASS = config('RABBITMQ_PASS')
+
+# Email configuration (prints to console for testing)
+# NOTE: For production, use real email (obviously):
+EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = []
 
@@ -37,6 +52,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "notifier"
 ]
 
 MIDDLEWARE = [
