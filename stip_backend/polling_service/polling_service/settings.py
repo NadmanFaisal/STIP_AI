@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+from decouple import config, Csv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -20,10 +21,39 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-&#1h&ko!8afj$p+jh+1zxvx-uc2_(7wzm&kil9w&))g5(e3+uv'
+SECRET_KEY = config('SECRET_KEY')
+
+# Service token stuff
+SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
+USER_SERVICE_URL = config('USER_SERVICE_URL')
+
+# RabbitMQ setup
+RABBITMQ_HOST = config('RABBITMQ_HOST')
+RABBITMQ_PORT = config('RABBITMQ_PORT', cast=int)
+RABBITMQ_USER = config('RABBITMQ_USER')
+RABBITMQ_PASS = config('RABBITMQ_PASS')
+
+# GTFS configuration
+GTFS_OPERATOR = config('GTFS_OPERATOR', default="sl")
+GTFS_API_RT_KEY = config('GTFS_API_RT_KEY')
+GTFS_API_STATIC_KEY = config('GTFS_API_STATIC_KEY')
+
+GTFS_REALTIME_URL = config('GTFS_REALTIME_URL').format(
+    operator=GTFS_OPERATOR,
+    key=GTFS_API_RT_KEY
+)
+GTFS_STATIC_URL = config('GTFS_STATIC_URL').format(
+    operator=GTFS_OPERATOR,
+    key=GTFS_API_STATIC_KEY
+)
+
+POLLING_INTERVAL = config('POLLING_INTERVAL', cast=int)
+
+TEST_MODE = config('TEST_MODE', default=False, cast=bool)
+TEST_DELAY_MINUTES = config('TEST_DELAY_MINUTES', default=7, cast=float)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = []
 
@@ -37,6 +67,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'poller'
 ]
 
 MIDDLEWARE = [
