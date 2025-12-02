@@ -32,7 +32,7 @@ type Trip = {
     lineName: string | null;
     originDate: string | null;
     destinationDate: string | null;
-
+    histAvgDelaySeconds: number | null;
 }
 
 // ResRobot URLs
@@ -277,6 +277,18 @@ export default function UserPage() {
                                     {t.numStops != null && <span> · {t.numStops} stops</span>}
                                     {t.lineName && <span> · Line {t.lineName}</span>}
                                 </div>
+
+                                {/* historical delay */}
+                                {t.histAvgDelaySeconds != null ? (
+                                    <div style={{ color: "red" }}>
+                                        Expected historical delay: {Math.round(t.histAvgDelaySeconds)} seconds
+                                    </div>
+                                ) : (
+                                    <div style={{ color: "green" }}>
+                                        Expected to arrive on time
+                                    </div>
+                                )}
+
                                 {t.originTime && t.destinationTime && (
                                     <div>
                                         {t.originTime} → {t.destinationTime}
@@ -295,5 +307,5 @@ export default function UserPage() {
 
             <button onClick={logout}>Log out</button>
         </div>
-    );
+  );
 }
