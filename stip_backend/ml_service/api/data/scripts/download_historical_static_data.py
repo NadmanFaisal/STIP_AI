@@ -4,29 +4,30 @@ For example: python download_historical_static_data.py 2025-01-01
 Output is placed in /data/raw/static/...
 """
 
-from dotenv import load_dotenv  
-import os
+
 from pathlib import Path
 import zipfile
 import requests
 import sys
 from datetime import datetime
+from decouple import config 
 
-BASE_DIR = Path(__file__).resolve().parents[5]  # .../team8
-load_dotenv(BASE_DIR / ".env")
-
-operator = "sl"
+def get_operator() -> str:
+    return config("GTFS_OPERATOR", default="sl") 
 
 def get_static_api_key() -> str:
-    key = os.environ.get("KODA_API_KEY")
+    key = config("KODA_API_KEY") 
     if not key:
         raise RuntimeError("Missing static GTFS API key (KODA_API_KEY).")
     return key
 
+def get_static_url_template() -> str:
+    return config("GTFS_KODA_STATIC_URL", default="https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}&key={key}") 
+
 # Send request to KoDA API
-def download_static_zip(operator: str, api_url: str, api_key: str, dest_zip: Path) -> Path | None:
+def download_static_zip(operator: str, api_url: str, dest_zip: Path) -> Path | None:
     print(f"Requesting historical static data: {api_url}")
-    resp = requests.get(api_url, params={"key": api_key}, stream=True)
+    resp = requests.get(api_url, stream=True)
     resp.raise_for_status()
 
     # Check that the response is ZIP
@@ -80,10 +81,19 @@ def main() -> None:
 
     print(f"Processing date: {date}")
 
-    # Build API URL
+    # Get config from environment
+    operator = get_operator()
     api_key = get_static_api_key()
-    api_url = f"https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}"
+    url_template = get_static_url_template()
 
+    # Build API URL from template
+    api_url = url_template.format(
+        operator=operator,
+        date=date,
+        key=api_key
+    )
+
+    print(f"Operator: {operator}")
     print(f"API URL: {api_url}")
 
     # Set paths
@@ -98,15 +108,13 @@ def main() -> None:
     if zip_path.exists():
         print(f"{zip_path} already exists, skipping download.")
     else:
-        result = download_static_zip(operator, api_url, api_key, zip_path)
+        result = download_static_zip(operator, api_url, dest_zip=zip_path)
         if result is None:
             print("Failed to download ZIP. Exiting.")
             return
 
-
     # Extract
     extract_zip(zip_path, dest_root)
-
     print("Done fetching static historical data.")
 
 
