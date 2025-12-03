@@ -15,7 +15,8 @@ build-user-service:
     - echo "PWD - $PWD"
     - ls
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest .
-    - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest; fi
+    #- if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest; fi
+    - docker push registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest
 
 build-notification-service:
   stage: build
@@ -34,8 +35,9 @@ build-notification-service:
     - echo "PWD - $PWD"
     - ls
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest .
-    # - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest; fi
+    #- if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest; fi
     - docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest
+
 
 build-polling-service:
   stage: build
@@ -52,7 +54,7 @@ build-polling-service:
   script:
     - cd stip_backend/polling_service/
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest .
-    # - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest; fi
+    #- if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest; fi
     - docker push registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest
 
 build-ml-service:
@@ -72,7 +74,8 @@ build-ml-service:
     - echo "PWD - $PWD"
     - ls
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest .
-    - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest; fi
+    #- if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest; fi
+    - docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest
 
 # test-job1:
 #   stage: test
@@ -92,11 +95,12 @@ deploy-user-service:
     - gcloud config set compute/region europe-north1
     - gcloud container clusters get-credentials autopilot-cluster-1
     
+    - kubectl apply -f k8s/service-config.yaml
     - kubectl apply -f k8s/user-service-k8s.yaml
     - kubectl rollout restart deployment/user-service
   environment: production
-  # rules:
-  #   - if: $CI_COMMIT_BRANCH == "main"
+  #rules:
+  #  - if: $CI_COMMIT_BRANCH == "main"
 
 deploy-ml-service:
   stage: deploy
@@ -111,11 +115,12 @@ deploy-ml-service:
     - gcloud config set compute/region europe-north1
     - gcloud container clusters get-credentials autopilot-cluster-1
     
+    - kubectl apply -f k8s/service-config.yaml
     - kubectl apply -f k8s/ml-service-k8s.yaml
     - kubectl rollout restart deployment/ml-service
   environment: production
-  # rules:
-  #   - if: $CI_COMMIT_BRANCH == "main"
+  #rules:
+  #  - if: $CI_COMMIT_BRANCH == "main"
 
 deploy-notification-service:
   stage: deploy
@@ -128,10 +133,13 @@ deploy-notification-service:
     - gcloud config set project dataintensiveai-479509
     - gcloud config set compute/region europe-north1
     - gcloud container clusters get-credentials autopilot-cluster-1
-    
+
+    - kubectl apply -f k8s/service-config.yaml
     - kubectl apply -f k8s/notification-service.yaml
     - kubectl rollout restart deployment/notification-service
   environment: production
+  #rules:
+  #  - if: $CI_COMMIT_BRANCH == "main"
 
 deploy-polling-service:
   stage: deploy
@@ -144,7 +152,10 @@ deploy-polling-service:
     - gcloud config set project dataintensiveai-479509
     - gcloud config set compute/region europe-north1
     - gcloud container clusters get-credentials autopilot-cluster-1
-    
+
+    - kubectl apply -f k8s/service-config.yaml
     - kubectl apply -f k8s/polling-service.yaml
     - kubectl rollout restart deployment/polling-service
   environment: production
+  #rules:
+  #  - if: $CI_COMMIT_BRANCH == "main"
