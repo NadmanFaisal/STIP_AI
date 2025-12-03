@@ -79,8 +79,6 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
     if not line_name:
         return None
 
-
-
     key = str(line_name).strip()
 
     # Validation that DB exists
@@ -119,6 +117,7 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
 def fetch_stops_by_name(query: str) -> list[dict]:
     """
     Call ResRobot and return a simple list of stops
+    Only keep stops which have BUS traffic (products bit 128).
     """
 
     # Build ResRobot URL query parameters
@@ -132,13 +131,34 @@ def fetch_stops_by_name(query: str) -> list[dict]:
     response.raise_for_status()
 
     data = response.json()
-    full_data_list = data.get("stopLocationOrCoordLocation", [])
+    full_data_list = data.get("stopLocationOrCoordLocation")
+    if full_data_list is None:
+        full_data_list = data.get("StopLocation", [])
+
+    if isinstance(full_data_list, dict):
+        full_data_list = [full_data_list]
 
     stops: list[dict] = []
+    BUS_BIT = 128  # from Trafiklab "common request products": buses
 
     for item in full_data_list:
-        stop = item.get("StopLocation")
+        # In stopLocationOrCoordLocation, actual data is under "StopLocation"
+        stop = item.get("StopLocation") if isinstance(item, dict) else None
         if not stop:
+            # Might already be a StopLocation object
+            stop = item if isinstance(item, dict) else None
+        if not stop:
+            continue
+
+        # Filter to only stops that have buses (products bit 128 set)
+        products_mask_raw = stop.get("products")
+        try:
+            products_mask = int(products_mask_raw)
+        except (TypeError, ValueError):
+            products_mask = 0
+
+        if products_mask & BUS_BIT == 0:
+            # This stop has no bus traffic, skip it
             continue
 
         stops.append(
@@ -156,6 +176,8 @@ def find_best_stop(query: str) -> dict | None:
     Pick the best matching stop for the input name, or None if none was found.
     1. Try exact name match
     2. Fallback: first result
+
+    fetch_stops_by_name already restricts this to bus stops.
     """
 
     stops = fetch_stops_by_name(query)
@@ -175,6 +197,10 @@ def find_best_stop(query: str) -> dict | None:
 def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
     """
     Call ResRobot trip API for given origin/dest extIds and return simplified trips.
+
+    Request only buses (products=128) from SL (operators=275).
+    From the returned trips, only keep trips that contain an SL BUS
+    (catCode == "7", operatorCode == "275").
     """
 
     params = {
@@ -184,6 +210,9 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         "passlist": "true",
         "showPassingPoints": "true",
         "accessId": get_api_key(),
+        # Request only bus products and SL as operator
+        "products": "128",
+        "operators": "275",
     }
 
     response = requests.get(RESROBOT_TRIP_SEARCH_URL, params=params, timeout=5)
@@ -205,37 +234,59 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         if isinstance(journeys, dict):
             journeys = [journeys]
 
+        # Identify the SL bus leg for this trip
         main_journey = None
+        main_product = None
+
         for journey in journeys:
-            if journey.get("type") == "JNY":
-                main_journey = journey
+            # Only consider public transport legs
+            if journey.get("type") != "JNY":
+                continue
+
+            products = journey.get("Product") or []
+            if isinstance(products, dict):
+                products = [products]
+
+            for p in products:
+                cat_code = str(p.get("catCode") or "")
+                operator_code = str(p.get("operatorCode") or "")
+
+                # catCode=7 => bus, operator 275 => SL
+                is_bus = cat_code == "7"
+                is_sl = operator_code == "275"
+
+                if is_bus and is_sl:
+                    main_journey = journey
+                    main_product = p
+                    break
+
+            if main_journey:
                 break
+
+        # If this trip has no SL bus leg at all, skip it
+        if not main_journey or not main_product:
+            continue
 
         num_stops = None
         line_name = None
         line_id = None
 
-        if main_journey:
-            # Count stops on this journey
-            stops_data = main_journey.get("Stops", {}).get("Stop")
-            if isinstance(stops_data, dict):
-                stops_data = [stops_data]
-            if isinstance(stops_data, list):
-                num_stops = len(stops_data)
+        # Count stops on this SL bus journey
+        stops_data = main_journey.get("Stops", {}).get("Stop")
+        if isinstance(stops_data, dict):
+            stops_data = [stops_data]
+        if isinstance(stops_data, list):
+            num_stops = len(stops_data)
 
-            # Extract line info from Product
-            products = main_journey.get("Product") or []
-            if isinstance(products, dict):
-                products = [products]
-
-            if products:
-                p0 = products[0]
-                line_name = (
-                    p0.get("displayNumber")
-                    or p0.get("name")
-                    or p0.get("line")
-                )
-                line_id = p0.get("lineId") or p0.get("num")
+        # Extract line info from the chosen Product.
+        # Prefer numeric line identifiers for DB lookup (e.g. "1").
+        line_name = (
+            main_product.get("displayNumber")
+            or main_product.get("line")
+            or main_product.get("num")
+            or main_product.get("name")
+        )
+        line_id = main_product.get("lineId") or main_product.get("num")
 
         # Look up expected historical delay for this line
         hist_delay_seconds: float | None = None
@@ -277,6 +328,13 @@ def stop_search(request):
             status=502,
         )
 
+    # If filtering to bus stops removed everything, return error
+    if not stops:
+        return JsonResponse(
+            {"error": "No bus stops found matching that query."},
+            status=404,
+        )
+
     return JsonResponse({"stops": stops}, status=200)
 
 
@@ -295,6 +353,13 @@ def trip_search(request):
         return JsonResponse(
             {"error": "Failed to reach ResRobot", "details": str(e)},
             status=502,
+        )
+
+    # return clear error when no SL bus trips were found
+    if not trips:
+        return JsonResponse(
+            {"error": "No SL bus trips found between the given stops."},
+            status=404,
         )
 
     return JsonResponse({"trips": trips}, status=200)
@@ -323,14 +388,14 @@ def full_trip_search(request):
         origin_stop = find_best_stop(origin_name)
         if not origin_stop:
             return JsonResponse(
-                {"error": f"No stop found for origin `{origin_name}`"},
+                {"error": f"No bus stop found for origin `{origin_name}`"},
                 status=404,
             )
 
         dest_stop = find_best_stop(dest_name)
         if not dest_stop:
             return JsonResponse(
-                {"error": f"No stop found for destination `{dest_name}`"},
+                {"error": f"No bus stop found for destination `{dest_name}`"},
                 status=404,
             )
 
@@ -338,6 +403,18 @@ def full_trip_search(request):
         dest_id = dest_stop["extId"]
 
         trips = get_trips_for_ids(origin_id, dest_id)
+
+        # error when no SL bus trips exist between these stops
+        if not trips:
+            return JsonResponse(
+                {
+                    "error": (
+                        "No SL bus trips found between the selected stops. "
+                        "Try a different time or nearby bus stops."
+                    )
+                },
+                status=404,
+            )
 
     except requests.RequestException as e:
         return JsonResponse(
