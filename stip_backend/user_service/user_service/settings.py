@@ -33,7 +33,7 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 
 # Allow requests from these specific hosts ONLY.
 # Did not put "*" as that could pose a security threat.
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "34.88.132.189", "34.88.184.246"]
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "34.88.132.189", "34.88.184.246", "user-service-loadbalancer"]
 
 
 # Application definition
