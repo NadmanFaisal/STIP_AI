@@ -96,6 +96,7 @@ deploy-user-service:
     - gcloud container clusters get-credentials autopilot-cluster-1
     
     - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
     - kubectl apply -f k8s/user-service-k8s.yaml
     - kubectl rollout restart deployment/user-service
   environment: production
@@ -116,6 +117,7 @@ deploy-ml-service:
     - gcloud container clusters get-credentials autopilot-cluster-1
     
     - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
     - kubectl apply -f k8s/ml-service-k8s.yaml
     - kubectl rollout restart deployment/ml-service
   environment: production
@@ -135,6 +137,7 @@ deploy-notification-service:
     - gcloud container clusters get-credentials autopilot-cluster-1
 
     - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
     - kubectl apply -f k8s/notification-service.yaml
     - kubectl rollout restart deployment/notification-service
   environment: production
@@ -154,6 +157,7 @@ deploy-polling-service:
     - gcloud container clusters get-credentials autopilot-cluster-1
 
     - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
     - kubectl apply -f k8s/polling-service.yaml
     - kubectl rollout restart deployment/polling-service
   environment: production
