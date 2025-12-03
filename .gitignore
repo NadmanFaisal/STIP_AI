@@ -169,3 +169,4 @@ stip_backend/data/static/sl_gtfs/**
 
 # macOS
 .DS_Store
+k8s/secret.yaml
