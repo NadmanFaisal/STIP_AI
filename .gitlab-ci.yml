@@ -22,6 +22,27 @@ build-user-service:
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest .
     - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest; fi
 
+build-notification-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+  script:
+    - cd stip_backend/notification_service/
+    - echo "PWD - $PWD"
+    - ls
+    - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest .
+    # - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest; fi
+    - docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest
+
+
 build-ml-service:
   stage: build
   tags:
