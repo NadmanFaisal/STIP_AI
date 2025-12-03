@@ -169,3 +169,6 @@ stip_backend/data/static/sl_gtfs/**
 
 # macOS
 .DS_Store
+
+# Bus data base - Travel_planner
+stip_backend/travel_planner/bus_table_information.db
