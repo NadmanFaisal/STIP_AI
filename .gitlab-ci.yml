@@ -1,8 +1,3 @@
-build-job:
-  stage: build
-  script:
-    - echo "Hello, $GITLAB_USER_LOGIN!"
-
 build-user-service:
   stage: build
   tags:
@@ -42,6 +37,23 @@ build-notification-service:
     # - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest; fi
     - docker push registry.git.chalmers.se/courses/dit826/2025/team8/notification-service:latest
 
+build-polling-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+  script:
+    - cd stip_backend/polling_service/
+    - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest .
+    # - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest; fi
+    - docker push registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest
 
 build-ml-service:
   stage: build
@@ -83,6 +95,8 @@ deploy-user-service:
     - kubectl apply -f k8s/user-service-k8s.yaml
     - kubectl rollout restart deployment/user-service
   environment: production
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
 
 deploy-ml-service:
   stage: deploy
