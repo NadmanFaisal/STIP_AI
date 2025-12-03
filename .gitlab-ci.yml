@@ -74,10 +74,10 @@ build-ml-service:
     - docker build -t registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest .
     - if [ "$CI_COMMIT_BRANCH" == "main" ]; then docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest; fi
 
-test-job1:
-  stage: test
-  script:
-    - echo "This job is used for tests"
+# test-job1:
+#   stage: test
+#   script:
+#     - echo "This job is used for tests"
 
 deploy-user-service:
   stage: deploy
@@ -95,8 +95,8 @@ deploy-user-service:
     - kubectl apply -f k8s/user-service-k8s.yaml
     - kubectl rollout restart deployment/user-service
   environment: production
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+  # rules:
+  #   - if: $CI_COMMIT_BRANCH == "main"
 
 deploy-ml-service:
   stage: deploy
@@ -106,7 +106,6 @@ deploy-ml-service:
   script:
     - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
     - ls -a
-    - cat gcloud-service-key.json
     - gcloud auth activate-service-account --key-file gcloud-service-key.json
     - gcloud config set project dataintensiveai-479509
     - gcloud config set compute/region europe-north1
@@ -115,5 +114,21 @@ deploy-ml-service:
     - kubectl apply -f k8s/ml-service-k8s.yaml
     - kubectl rollout restart deployment/ml-service
   environment: production
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
+  # rules:
+  #   - if: $CI_COMMIT_BRANCH == "main"
+
+deploy-notification-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+    
+    - kubectl apply -f k8s/notification-service.yaml
+    - kubectl rollout restart deployment/notification-service
+  environment: production
