@@ -18,6 +18,16 @@ spec:
       - name: polling-service
         image: registry.git.chalmers.se/courses/dit826/2025/team8/polling-service:latest
         env:
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: SECRET_KEY
+        - name: DATABASE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: DATABASE_URL
         - name: SERVICE_SECRET_KEY
           valueFrom:
             secretKeyRef:
