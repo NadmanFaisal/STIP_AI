@@ -33,6 +33,7 @@ type Trip = {
     originDate: string | null;
     destinationDate: string | null;
     histAvgDelaySeconds: number | null;
+    groundTruthDelay: number | null;
 }
 
 // format a positive number of seconds into a user-readable string
@@ -301,7 +302,7 @@ export default function UserPage() {
                                     {t.lineName && <span> · Line {t.lineName}</span>}
                                 </div>
 
-                                {/* historical delay with early/late/on-time */}
+                                {/* historical average delay with early/late/on-time */}
                                 {t.histAvgDelaySeconds != null ? (
                                   (() => {
                                     const raw = t.histAvgDelaySeconds;
@@ -322,14 +323,14 @@ export default function UserPage() {
                                       // Late
                                       return (
                                         <div style={{ color: "red" }}>
-                                          Expected delay: {formatted} late.
+                                          Expected delay (historical avg): {formatted} late.
                                         </div>
                                       );
                                     } else {
                                       // Early
                                       return (
                                         <div style={{ color: "green" }}>
-                                          Expected to arrive {formatted} early.
+                                          Expected to arrive {formatted} early (historical avg).
                                         </div>
                                       );
                                     }
@@ -338,6 +339,39 @@ export default function UserPage() {
                                   <div style={{ color: "gray" }}>
                                     Historical delay is not available for this trip
                                   </div>
+                                )}
+
+                                {/* ground_truth label/value for this hour */}
+                                {t.groundTruthDelay != null && (
+                                  (() => {
+                                    const raw = t.groundTruthDelay;
+                                    const abs = Math.abs(raw);
+                                    const THRESHOLD_SECONDS_GT = 5; // same threshold
+
+                                    if (abs <= THRESHOLD_SECONDS_GT) {
+                                      return (
+                                        <div style={{ color: "gray" }}>
+                                          Recorded delay for this hour: on time
+                                        </div>
+                                      );
+                                    }
+
+                                    const formatted = formatDelaySeconds(abs);
+
+                                    if (raw > 0) {
+                                      return (
+                                        <div style={{ color: "purple" }}>
+                                          Recorded delay for this hour: {formatted} late.
+                                        </div>
+                                      );
+                                    } else {
+                                      return (
+                                        <div style={{ color: "purple" }}>
+                                          Recorded delay for this hour: {formatted} early.
+                                        </div>
+                                      );
+                                    }
+                                  })()
                                 )}
 
                                 {t.originTime && t.destinationTime && (
