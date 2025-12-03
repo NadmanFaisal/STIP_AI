@@ -1,4 +1,5 @@
 from django.shortcuts import render
+from api.data.scripts.data_pipeline import run_full_pipeline
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -7,7 +8,7 @@ from django.http import JsonResponse
 from .models import MLModel, MLModelVersion
 from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
-from .ml.training_wrapper import train_models_for_name
+from .model_training.training_wrapper import train_models_for_name
 
 import os
 import shutil
@@ -234,10 +235,18 @@ class MLModelViewSet(viewsets.ModelViewSet):
             status = status.HTTP_200_OK
         )
     
-    # health check for Kubernetes
     def health_check(request):
         return JsonResponse({
             "status": "ok",
             "service": "ml-service",
             "message": "ML Service is healthy and running!"
         }, status=200)
+    
+    def data_pipeline(request):
+        start = request.GET.get("start")
+        end = request.GET.get("end")
+        interval = int(request.GET.get("interval", 1))
+    
+        run_full_pipeline(start, end, interval)
+    
+        return JsonResponse({"status": "pipeline started"})

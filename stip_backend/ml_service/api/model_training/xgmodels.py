@@ -28,8 +28,8 @@ RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
 # Path for storing both logistic and regression models within the project
-# LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_logistic_model.joblib"
-# REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/ml/xgboost_regression_model.joblib"
+LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_logistic_model.joblib"
+REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_regression_model.joblib"
 
 # Resolves the abosolute path
 def resolve_abs_path() -> str:
@@ -39,7 +39,7 @@ def resolve_abs_path() -> str:
 # Locates the directory where the "db.sqlite3" is present and returns the path of the database as a string
 def locate_sqlite_db_path() : 
     script_dir = resolve_abs_path()
-    relative_data_path = f"stip_backend/data/"
+    relative_data_path = f"stip_backend/ml_service/api/data/"
     directory_path = os.path.join(script_dir, relative_data_path)
     return f'{directory_path}/db.sqlite3'
 
