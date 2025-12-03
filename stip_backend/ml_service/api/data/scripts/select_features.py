@@ -43,6 +43,13 @@ def transform_csv(input_csv: str, output_csv: str, date_str: str):
     print(f"Loading data from: {input_csv}")
     df = pd.read_csv(input_csv)
 
+    if "route_short_name" in df.columns:
+        df["line_name"] = df["route_short_name"].astype(str).str.strip()
+    else:
+        # Fallback: keep the column but it will be empty if route_short_name is missing.
+        df["line_name"] = None
+
+
     # Extract ground_truth (i.e. final_delay)
     df["ground_truth"] = df["final_delay"]
 
@@ -62,7 +69,6 @@ def transform_csv(input_csv: str, output_csv: str, date_str: str):
     df["season"] = season
     df["date"] = dt
 
-    # Final output
     out = df[
         [
             "date",
@@ -73,7 +79,8 @@ def transform_csv(input_csv: str, output_csv: str, date_str: str):
             "day_of_week",
             "stop_sequence",
             "season",
-            "ground_truth"
+            "ground_truth",
+            "line_name",
         ]
     ]
 
@@ -87,11 +94,11 @@ if __name__ == "__main__":
         sys.exit(1)
 
     service_date = sys.argv[1]
-    
+
     # Build paths from date
     input_csv, output_csv = build_paths_from_date(service_date)
-    
+
     print(f"Input CSV: {input_csv}")
     print(f"Output CSV: {output_csv}\n")
-    
+
     transform_csv(input_csv, output_csv, service_date)

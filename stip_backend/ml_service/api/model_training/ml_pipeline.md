@@ -1,6 +1,6 @@
 just run the following command after following PIPELINE_USAGE.md:
 ```
-python stip_backend/ml/ml.py
+python stip_backend/model_training/ml.py
 ```
 
 Running the script will create a "base_logistic_regression_model.joblib" in the ml directory. That can be used to load, and retrain the model.

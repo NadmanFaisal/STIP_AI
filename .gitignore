@@ -153,9 +153,9 @@ GitHub.sublime-settings
 .history
 
 # Data - Raw GTFS + archives (real time data) + output
-stip_backend/data/raw/
-stip_backend/data/raw/**
-stip_backend/data/output
+stip_backend/ml_service/api/data/raw/
+stip_backend/ml_service/api/data/raw/**
+stip_backend/ml_service/api/data/output
 
 # Data - Static GTFS text files
 stip_backend/data/static/sl_gtfs/

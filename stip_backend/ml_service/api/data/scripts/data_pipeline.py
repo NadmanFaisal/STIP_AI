@@ -63,11 +63,7 @@ def delete_old_data():
         else:
             print(f"Folder does not exist: {folder_path}")
 
-def main():
-    
-    startDateStr, endDateStr = sys.argv[1], sys.argv[2]
-    weekInterval = int(sys.argv[3])
-    
+def run_full_pipeline(startDateStr: str, endDateStr: str, weekInterval: int):
     print(f"Starting data pipeline for dates: {startDateStr} - {endDateStr}...")
 
     startDate = datetime.strptime(startDateStr, "%Y-%m-%d").date()
@@ -76,10 +72,9 @@ def main():
     currentDate = startDate
     
     while currentDate <= endDate:
-        # Find the next Sunday from the current date (which is where to stop)
         days_until_sunday = 6 - currentDate.weekday()
         week_end = min(currentDate + timedelta(days=days_until_sunday), endDate)
-        
+
         # Generate all dates for this week
         week = [currentDate + timedelta(days=i) for i in range((week_end - currentDate).days + 1)]
         
@@ -87,13 +82,13 @@ def main():
             run_pipeline(day)
             delete_old_data()
 
-        # Move to the start of the next interval
-        currentDate = week_end + timedelta(days=1) # Go to Monday from Sunday
-        currentDate += timedelta(weeks=weekInterval - 1) # Jump to next week to process
+        currentDate = week_end + timedelta(days=1)
+        currentDate += timedelta(weeks=weekInterval - 1)
     
-    subprocess.run(["python", str(BASE_DIR / "calc_avg_hist_delay.py")])
+    subprocess.run(["python", str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
 
-    
 
 if __name__ == "__main__":
-    main()
+    startDateStr, endDateStr = sys.argv[1], sys.argv[2]
+    weekInterval = int(sys.argv[3])
+    run_full_pipeline(startDateStr, endDateStr, weekInterval)
