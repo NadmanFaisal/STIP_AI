@@ -17,6 +17,7 @@ from django.http import JsonResponse  # to return JSON back to client
 from django.views.decorators.http import require_GET  # ensure this view only accepts GET requests
 from dotenv import load_dotenv  # Load env file and read API key
 import sqlite3  # SQLite access
+from datetime import datetime  # to calculate hour and day_of_week
 
 # Load .env from the project root (team8/.env)
 # __file__ variable set to the path of current py file
@@ -113,6 +114,89 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
 
     return float(hist_value)
 
+
+def get_delays_for_line_time(
+    line_name: str,
+    origin_date: str | None,
+    origin_time: str | None,
+) -> tuple[float | None, float | None]:
+    """
+    Look up both:
+    1. ground_truth (actual delay label in seconds)
+    2. hist_avg_delay (already calculated average historical delay)
+
+    for a specific line at the given hour and day_of_week.
+
+    We get hour + day_of_week from the origin date/time of the trip.
+    hour: 0-23
+    day_of_week: --> 0 = mon 6 = sun
+    """
+    # If no line_name or origin date/time was found
+    if not line_name or not origin_date or not origin_time:
+        return (None, None)
+
+    # Parse date+time from the ResRobot strings
+    try:
+        # Most responses are "YYYY-MM-DD" and "HH:MM:SS"
+        dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        try:
+            # Fallback if time is "HH:MM"
+            dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M")
+        except ValueError as e:
+            print("[delay_lookup_time] Failed to parse datetime:", e)
+            return None, None
+
+    hour = dt.hour               # 0-23
+    day_of_week = dt.weekday()   # 0=Mon ... 6=Sun
+
+    key_line = str(line_name).strip()
+
+    if not DB_PATH.exists():
+        print("DB file does not exist:", DB_PATH)
+        return None, None
+
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cur = conn.cursor()
+            # ONE row for this line/hour/day_of_week.
+            # We order by stop_sequence ASC so we always pick
+            # the first stop in the route (Will be updated)
+            cur.execute(
+                """
+                SELECT ground_truth, hist_avg_delay
+                FROM bus_data
+                WHERE TRIM(line_name) = ?
+                  AND hour = ?
+                  AND day_of_week = ?
+                ORDER BY stop_sequence ASC 
+                LIMIT 1
+                """,
+                (key_line, hour, day_of_week),
+            )
+            row = cur.fetchone()
+    except Exception as e:
+        print("ERROR when querying DB:", e)
+        return None, None
+
+    if not row:
+        print(
+            f"No row for line='{key_line}', "
+            f"hour={hour}, day_of_week={day_of_week}"
+        )
+        return None, None
+
+    ground_truth, hist_delay = row
+
+    gt_val = float(ground_truth) if ground_truth is not None else None
+    hist_val = float(hist_delay) if hist_delay is not None else None
+
+    print(
+        f"line='{key_line}', hour={hour}, dow={day_of_week} "
+        f"-> ground_truth={gt_val}, hist_avg_delay={hist_val}"
+    )
+
+    return gt_val, hist_val
 
 def fetch_stops_by_name(query: str) -> list[dict]:
     """
@@ -279,7 +363,7 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
             num_stops = len(stops_data)
 
         # Extract line info from the chosen Product.
-        # Prefer numeric line identifiers for DB lookup (e.g. "1").
+        # Prefer numeric line identifiers for DB lookup (I.e. "1").
         line_name = (
             main_product.get("displayNumber")
             or main_product.get("line")
@@ -288,9 +372,20 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         )
         line_id = main_product.get("lineId") or main_product.get("num")
 
-        # Look up expected historical delay for this line
+        ground_truth_delay: float | None = None
         hist_delay_seconds: float | None = None
-        if line_name:
+
+        origin_date = origin.get("date")
+        origin_time = origin.get("time")
+
+        if line_name and origin_date and origin_time:
+            gt_val, hist_val = get_delays_for_line_time(
+                line_name, origin_date, origin_time
+            )
+            ground_truth_delay = gt_val
+            hist_delay_seconds = hist_val
+
+        if hist_delay_seconds is None and line_name:
             hist_delay_seconds = get_hist_delay_for_line(line_name)
 
         trips.append(
@@ -302,10 +397,11 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
                 "numStops": num_stops,
                 "lineName": line_name,
                 "lineId": line_id,
-                "originTime": origin.get("time"),
-                "originDate": origin.get("date"),
+                "originTime": origin_time,
+                "originDate": origin_date,
                 "destinationTime": destination.get("time"),
                 "destinationDate": destination.get("date"),
+                "groundTruthDelay": ground_truth_delay,
                 "histAvgDelaySeconds": hist_delay_seconds,
             }
         )
