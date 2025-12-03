@@ -132,3 +132,19 @@ deploy-notification-service:
     - kubectl apply -f k8s/notification-service.yaml
     - kubectl rollout restart deployment/notification-service
   environment: production
+
+deploy-polling-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+    
+    - kubectl apply -f k8s/polling-service.yaml
+    - kubectl rollout restart deployment/polling-service
+  environment: production
