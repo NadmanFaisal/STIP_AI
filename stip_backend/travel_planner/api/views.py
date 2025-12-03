@@ -8,16 +8,15 @@ A view is a python function (or class) that:
     * Reads/writes to the database
     * processes data
 3. Returns a response
-
 """
 
-import requests # to make HTTP calls
-import os # to read environment variables
-from django.shortcuts import render
-from django.http import JsonResponse # to return JSON back to client
-from django.views.decorators.http import require_GET # ensure this view only accepts GET requests
-from dotenv import load_dotenv # Load env file and read API key
-from pathlib import Path # Path manipulation library
+import os
+from pathlib import Path
+import requests  # to make HTTP calls
+from django.http import JsonResponse  # to return JSON back to client
+from django.views.decorators.http import require_GET  # ensure this view only accepts GET requests
+from dotenv import load_dotenv  # Load env file and read API key
+import sqlite3  # SQLite access
 
 # Load .env from the project root (team8/.env)
 # __file__ variable set to the path of current py file
@@ -27,6 +26,8 @@ from pathlib import Path # Path manipulation library
 BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
 load_dotenv(BASE_DIR / ".env")
 
+# Path to the ML SQLite DB
+DB_PATH = BASE_DIR / "stip_backend" / "data" / "db.sqlite3"
 # Initialize base url for ResRobot API
 RESROBOT_STOP_SEARCH_URL = "https://api.resrobot.se/v2.1/location.name"
 RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
@@ -44,7 +45,6 @@ def get_api_key():
 # Helper function to convert ISO duration to total minutes in int
 # From PT11M/PT1H5M into total minutes as integer
 def duration_iso_to_minutes(iso: str) -> int | None:
-    # If no ISO found, return none
     if not iso or not iso.startswith("PT"):
         return None
 
@@ -69,10 +69,56 @@ def duration_iso_to_minutes(iso: str) -> int | None:
     return minutes or None
 
 
+def get_hist_delay_for_line(line_name: str) -> float | None:
+    """
+    Look up the precomputed historical delay for a given line_name
+    (Like "1" or "13") from the bus_data table.
+
+    """
+    # Validate that line_name is found or existing
+    if not line_name:
+        return None
+
+
+
+    key = str(line_name).strip()
+
+    # Validation that DB exists
+    if not DB_PATH.exists():
+        print("[delay_lookup] DB file does not exist:", DB_PATH)
+        return None
+
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cur = conn.cursor()
+            # Just grab ONE example value for this line_name
+            cur.execute(
+                """
+                SELECT hist_avg_delay
+                FROM bus_data
+                WHERE TRIM(line_name) = ?
+                LIMIT 1
+                """,
+                (key,),
+            )
+            row = cur.fetchone()
+    except Exception as e:
+        print("[delay_lookup] ERROR when querying DB:", e)
+        return None
+
+    if not row:
+        print(f"[delay_lookup] No hist_avg_delay found for line_name='{key}'")
+        return None
+
+    hist_value = row[0]
+    print(f"[delay_lookup] line_name='{key}' -> hist_avg_delay={hist_value}")
+
+    return float(hist_value)
+
+
 def fetch_stops_by_name(query: str) -> list[dict]:
     """
     Call ResRobot and return a simple list of stops
-
     """
 
     # Build ResRobot URL query parameters
@@ -82,26 +128,19 @@ def fetch_stops_by_name(query: str) -> list[dict]:
         "accessId": get_api_key(),
     }
 
-    # GET request with base url and parameters
     response = requests.get(RESROBOT_STOP_SEARCH_URL, params=params, timeout=5)
-    # raise exception if status code is not 200
     response.raise_for_status()
 
-    # Raw JSON response
     data = response.json()
     full_data_list = data.get("stopLocationOrCoordLocation", [])
 
-    # Initialize empty stop list of dictionaries
     stops: list[dict] = []
 
-    # Loop over each item in the full list
     for item in full_data_list:
-        # Read only "StopLocation"
         stop = item.get("StopLocation")
         if not stop:
             continue
 
-        # Append "extId" and "name"
         stops.append(
             {
                 "extId": stop.get("extId"),
@@ -114,7 +153,7 @@ def fetch_stops_by_name(query: str) -> list[dict]:
 
 def find_best_stop(query: str) -> dict | None:
     """
-    Pick the best matching stop for the input naem, or None if none was found.
+    Pick the best matching stop for the input name, or None if none was found.
     1. Try exact name match
     2. Fallback: first result
     """
@@ -125,13 +164,11 @@ def find_best_stop(query: str) -> dict | None:
 
     q_lower = query.lower()
 
-    # Loop over each stop and try to find exact match
     for stop in stops:
         name = (stop.get("name") or "").lower()
         if name == q_lower:
             return stop
 
-    # Pick the first result (fallback)
     return stops[0]
 
 
@@ -140,7 +177,6 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
     Call ResRobot trip API for given origin/dest extIds and return simplified trips.
     """
 
-    # Build ResRobot URL query parameters
     params = {
         "format": "json",
         "originId": origin_id,
@@ -150,38 +186,25 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         "accessId": get_api_key(),
     }
 
-    # GET request with base url and parameters
     response = requests.get(RESROBOT_TRIP_SEARCH_URL, params=params, timeout=5)
-    # Raise exception if status code is not 200
     response.raise_for_status()
 
-    # Raw  JSON response
     data = response.json()
-
-    # Get list of raw trips
     raw_trips = data.get("Trip", [])
-    # Initialize empty list of trip dictionaries
+
     trips: list[dict] = []
 
-    # Loop over every trip and extract values
     for raw_trip in raw_trips:
-        # Initialize and fetch the value for the key "Origin" and "Destination"
         origin = raw_trip.get("Origin", {}) or {}
         destination = raw_trip.get("Destination", {}) or {}
 
-        # Initialize and fetch the values for the key "duration" or "rtDuration"
         duration_iso = raw_trip.get("duration") or raw_trip.get("rtDuration")
-        # Initialize and convert to minutes in int
         duration_minutes = duration_iso_to_minutes(duration_iso)
 
-        # Initialize and fetch a list of all journeys (legs)
         journeys = raw_trip.get("LegList", {}).get("Leg", [])
-        # If it is a single dict, wrap it in a list for easier looping
         if isinstance(journeys, dict):
             journeys = [journeys]
 
-        # Pick the first vehicle journey (JNY) as the "main line" for this trip
-        # And skip all that is walking (WALK)
         main_journey = None
         for journey in journeys:
             if journey.get("type") == "JNY":
@@ -208,15 +231,17 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
             if products:
                 p0 = products[0]
                 line_name = (
-                # Frontend line label
                     p0.get("displayNumber")
                     or p0.get("name")
                     or p0.get("line")
                 )
-                # Backend line id for ML joins
                 line_id = p0.get("lineId") or p0.get("num")
 
-        # Append all information to each trip in a dictionary
+        # Look up expected historical delay for this line
+        hist_delay_seconds: float | None = None
+        if line_name:
+            hist_delay_seconds = get_hist_delay_for_line(line_name)
+
         trips.append(
             {
                 "originName": origin.get("name"),
@@ -230,27 +255,23 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
                 "originDate": origin.get("date"),
                 "destinationTime": destination.get("time"),
                 "destinationDate": destination.get("date"),
+                "histAvgDelaySeconds": hist_delay_seconds,
             }
         )
 
     return trips
 
 
-
 # /api/travel-planner/stops/search/
 @require_GET
 def stop_search(request):
-    # Get query string parameters ?q=...
     query = request.GET.get("q", "").strip()
     if not query:
-        # Return bad request status message
         return JsonResponse({"error": "Missing query parameters"}, status=400)
 
     try:
-        # Invoke helper function
         stops = fetch_stops_by_name(query)
     except requests.RequestException as e:
-        # Return bad gateway error code
         return JsonResponse(
             {"error": "Failed to reach ResRobot", "details": str(e)},
             status=502,
@@ -258,22 +279,19 @@ def stop_search(request):
 
     return JsonResponse({"stops": stops}, status=200)
 
+
 # /api/travel-planner/trips/search/
 @require_GET
 def trip_search(request):
-
-    # Initialize and extract query parameters (origin id and destination id)
     origin_id = request.GET.get("originId")
     dest_id = request.GET.get("destId")
 
     if not origin_id or not dest_id:
-        # Return bad request status message
         return JsonResponse({"error": "Missing query parameters"}, status=400)
 
     try:
         trips = get_trips_for_ids(origin_id, dest_id)
     except requests.RequestException as e:
-        # Return bad gateway error code
         return JsonResponse(
             {"error": "Failed to reach ResRobot", "details": str(e)},
             status=502,
@@ -286,14 +304,13 @@ def trip_search(request):
 @require_GET
 def full_trip_search(request):
     """
-        GET /api/travel-planner/full-trip/search/?origin=Göteborg+Centralstation&destination=Göteborg+Korsvägen
+    GET /api/travel-planner/full-trip/search/?origin=Bropacken&destination=Celsiusgatan
 
-        1. Look up origin and destination by NAME
-        2. Retrieve their extIds
-        3. Fetch trips between those extIds
+    1. Look up origin and destination by NAME
+    2. Retrieve their extIds
+    3. Fetch trips between those extIds
     """
 
-    # Read origin and destination names from query
     origin_name = (request.GET.get("origin") or "").strip()
     dest_name = (request.GET.get("destination") or "").strip()
 
@@ -303,27 +320,23 @@ def full_trip_search(request):
         )
 
     try:
-        # Find best matching origin stop
         origin_stop = find_best_stop(origin_name)
         if not origin_stop:
             return JsonResponse(
                 {"error": f"No stop found for origin `{origin_name}`"},
-                status=404
+                status=404,
             )
 
-        # Find best matching destination stop
         dest_stop = find_best_stop(dest_name)
         if not dest_stop:
             return JsonResponse(
                 {"error": f"No stop found for destination `{dest_name}`"},
-                status=404
+                status=404,
             )
 
-        # Extract extIds
         origin_id = origin_stop["extId"]
         dest_id = dest_stop["extId"]
 
-        # Fetch trips between these two extIds
         trips = get_trips_for_ids(origin_id, dest_id)
 
     except requests.RequestException as e:
@@ -332,7 +345,6 @@ def full_trip_search(request):
             status=502,
         )
 
-    # Return matched stops + trips
     return JsonResponse(
         {
             "origin": origin_stop,
