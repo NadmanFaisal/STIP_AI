@@ -23,4 +23,11 @@ data:
   EMAIL_USE_TLS: "True"
   EMAIL_HOST_USER: "stipdelay@gmail.com" 
 
-  DATABASE_URL: "sqlite:///db.sqlite3"
+  DB_ENGINE: "django.db.backends.postgresql"
+  DB_HOST: "postgres-service"
+  DB_PORT: "5432"
+  USER_DB_NAME: "stip_users"
+  POLLING_DB_NAME: "stip_polling"
+  NOTIFICATION_DB_NAME: "stip_notification"
+  TRAVEL_PLANNER_DB_NAME: "stip_travel_planner"
+  ML_DB_NAME: "stip_ml"
