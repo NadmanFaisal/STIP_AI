@@ -34,6 +34,13 @@ type Trip = {
     destinationDate: string | null;
     histAvgDelaySeconds: number | null;
     groundTruthDelay: number | null;
+    // Debug fields
+    originHour: number | null;
+    originDayOfWeek: number | null;
+    originStopSequence: number | null;
+    routeDirection: number | null;
+    routeId: string | null;
+    delayLookupDate: string | null;
 }
 
 // format a positive number of seconds into a user-readable string

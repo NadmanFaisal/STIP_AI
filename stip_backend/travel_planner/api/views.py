@@ -29,6 +29,8 @@ load_dotenv(BASE_DIR / ".env")
 
 # Path to the ML SQLite DB
 DB_PATH = BASE_DIR / "stip_backend" / "ml_service" / "api" / "data" / "db.sqlite3"
+# Path to the static bus table DB
+BUS_INFO_DB_PATH = BASE_DIR / "stip_backend" / "travel_planner" / "bus_table_information.db"
 # Initialize base url for ResRobot API
 RESROBOT_STOP_SEARCH_URL = "https://api.resrobot.se/v2.1/location.name"
 RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
@@ -115,25 +117,160 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
     return float(hist_value)
 
 
+def normalize_stop_name(name: str | None) -> str:
+    """
+    Normalize stop names so we can match ResRobot names like
+    "Broparken (Stockholm kn)" with static names "Broparken".
+
+    - lowercases
+    - trims whitespace
+    - strips trailing ' ( ... )' parts
+    """
+    if not name:
+        return ""
+    s = name.strip().lower()
+    idx = s.find(" (")
+    if idx != -1:
+        s = s[:idx]
+    return s
+
+
+def get_stop_context_for_leg(
+    line_name: str | None,
+    origin_stop_name: str | None,
+    destination_stop_name: str | None,
+) -> tuple[str | None, int | None, int | None]:
+    """
+    Use the static bus_stop_sequence table to figure out:
+
+      * which route_id
+      * which route_direction (direction_id 0/1)
+      * which stop_sequence the ORIGIN stop has on that line/direction
+
+    We:
+    - pull all rows for the given route_short_name (= line_name)
+    - normalise stop names
+    - match origin and destination
+    - pick the direction where origin comes before destination, if possible
+    """
+    if not line_name or not origin_stop_name:
+        return None, None, None
+
+    if not BUS_INFO_DB_PATH.exists():
+        print("[stop_seq_lookup] bus info DB does not exist:", BUS_INFO_DB_PATH)
+        return None, None, None
+
+    norm_origin = normalize_stop_name(origin_stop_name)
+    norm_dest = normalize_stop_name(destination_stop_name)
+
+    try:
+        with sqlite3.connect(BUS_INFO_DB_PATH) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                SELECT route_id, direction_id, stop_sequence, stop_name
+                FROM bus_stop_sequence
+                WHERE route_short_name = ?
+                """,
+                (line_name,),
+            )
+            rows = cur.fetchall()
+    except Exception as e:
+        print("ERROR querying bus_stop_sequence:", e)
+        return None, None, None
+
+    if not rows:
+        print(f"No rows in bus_stop_sequence for line '{line_name}'")
+        return None, None, None
+
+    # Build mapping: direction_id --> {normalized_stop_name: stop_sequence}
+    # and track one route_id per direction
+    by_dir: dict[str, dict[str, int]] = {}
+    route_id_by_dir: dict[str, str] = {}
+
+    for route_id, direction_id, stop_seq, stop_name in rows:
+        dir_key = str(direction_id)
+        route_id_by_dir.setdefault(dir_key, route_id)
+
+        norm_name = normalize_stop_name(stop_name)
+        if not norm_name:
+            continue
+        dmap = by_dir.setdefault(dir_key, {})
+        # if the same stop appears several times, keep the smallest sequence
+        if norm_name not in dmap or stop_seq < dmap[norm_name]:
+            dmap[norm_name] = int(stop_seq)
+
+    candidates: list[tuple[str, str, int, int | None]] = []
+    for dir_key, stops_map in by_dir.items():
+        o_seq = stops_map.get(norm_origin)
+        if o_seq is None:
+            continue
+        d_seq = stops_map.get(norm_dest) if norm_dest else None
+        route_id = route_id_by_dir.get(dir_key)
+        if not route_id:
+            continue
+        candidates.append((route_id, dir_key, o_seq, d_seq))
+
+    if not candidates:
+        print(
+            f"No matching origin stop '{origin_stop_name}' "
+            f"for line '{line_name}'"
+        )
+        return None, None, None
+
+    # Choose best candidate
+    if norm_dest:
+        # Prefer candidate where origin comes before destination
+        with_order = [c for c in candidates if c[3] is not None and c[2] < c[3]]
+        if with_order:
+            # choose the one with the largest distance between stops
+            route_id, dir_key, o_seq, _ = max(
+                with_order,
+                key=lambda x: x[3] - x[2],  # type: ignore[index]
+            )
+        else:
+            route_id, dir_key, o_seq, _ = candidates[0]
+    else:
+        route_id, dir_key, o_seq, _ = candidates[0]
+
+    try:
+        dir_int = int(dir_key)
+    except ValueError:
+        dir_int = None
+
+    print(
+        f"line='{line_name}', origin='{origin_stop_name}', "
+        f"dest='{destination_stop_name}' -> route_id={route_id}, "
+        f"direction={dir_int}, stop_sequence={o_seq}"
+    )
+
+    return route_id, dir_int, o_seq
+
 def get_delays_for_line_time(
     line_name: str,
     origin_date: str | None,
     origin_time: str | None,
-) -> tuple[float | None, float | None]:
+    route_id: str | None = None,
+    route_direction: int | None = None,
+    stop_sequence: int | None = None,
+) -> tuple[float | None, float | None, str | None]:
     """
     Look up both:
     1. ground_truth (actual delay label in seconds)
     2. hist_avg_delay (already calculated average historical delay)
 
-    for a specific line at the given hour and day_of_week.
+    for a specific line at the given hour and day_of_week, and if available
+    also for a specific route_id, stop_sequence and route_direction.
 
     We get hour + day_of_week from the origin date/time of the trip.
     hour: 0-23
-    day_of_week: --> 0 = mon 6 = sun
+    day_of_week: 0 = Monday ... 6 = Sunday
+
+    Returns: (ground_truth, hist_avg_delay, matched_date)
     """
     # If no line_name or origin date/time was found
     if not line_name or not origin_date or not origin_time:
-        return (None, None)
+        return (None, None, None)
 
     # Parse date+time from the ResRobot strings
     try:
@@ -144,8 +281,8 @@ def get_delays_for_line_time(
             # Fallback if time is "HH:MM"
             dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M")
         except ValueError as e:
-            print("[delay_lookup_time] Failed to parse datetime:", e)
-            return None, None
+            print("Failed to parse datetime:", e)
+            return None, None, None
 
     hour = dt.hour               # 0-23
     day_of_week = dt.weekday()   # 0=Mon ... 6=Sun
@@ -154,49 +291,64 @@ def get_delays_for_line_time(
 
     if not DB_PATH.exists():
         print("DB file does not exist:", DB_PATH)
-        return None, None
+        return None, None, None
+
+    # Build SQL dynamically so we can optionally filter on route_id,
+    # stop_sequence and route_direction.
+    sql = """
+        SELECT date, ground_truth, hist_avg_delay
+        FROM bus_data
+        WHERE TRIM(line_name) = ?
+          AND hour = ?
+          AND day_of_week = ?
+    """
+    params: list[object] = [key_line, hour, day_of_week]
+
+    if route_id is not None:
+        sql += " AND route_id = ?"
+        params.append(route_id)
+
+    if route_direction is not None:
+        sql += " AND route_direction = ?"
+        params.append(route_direction)
+
+    if stop_sequence is not None:
+        sql += " AND stop_sequence = ?"
+        params.append(stop_sequence)
+
+    # If multiple days exist, take the most recent one
+    sql += " ORDER BY date DESC LIMIT 1"
 
     try:
         with sqlite3.connect(DB_PATH) as conn:
             cur = conn.cursor()
-            # ONE row for this line/hour/day_of_week.
-            # We order by stop_sequence ASC so we always pick
-            # the first stop in the route (Will be updated)
-            cur.execute(
-                """
-                SELECT ground_truth, hist_avg_delay
-                FROM bus_data
-                WHERE TRIM(line_name) = ?
-                  AND hour = ?
-                  AND day_of_week = ?
-                ORDER BY stop_sequence ASC 
-                LIMIT 1
-                """,
-                (key_line, hour, day_of_week),
-            )
+            cur.execute(sql, params)
             row = cur.fetchone()
     except Exception as e:
         print("ERROR when querying DB:", e)
-        return None, None
+        return None, None, None
 
     if not row:
         print(
-            f"No row for line='{key_line}', "
-            f"hour={hour}, day_of_week={day_of_week}"
+            "No row for "
+            f"line='{key_line}', hour={hour}, dow={day_of_week}, "
+            f"route_id={route_id}, stop_seq={stop_sequence}, dir={route_direction}"
         )
-        return None, None
+        return None, None, None
 
-    ground_truth, hist_delay = row
+    row_date, ground_truth, hist_delay = row
 
     gt_val = float(ground_truth) if ground_truth is not None else None
     hist_val = float(hist_delay) if hist_delay is not None else None
+    date_str = str(row_date) if row_date is not None else None
 
     print(
-        f"line='{key_line}', hour={hour}, dow={day_of_week} "
-        f"-> ground_truth={gt_val}, hist_avg_delay={hist_val}"
+        f"line='{key_line}', hour={hour}, dow={day_of_week}, "
+        f"route_id={route_id}, stop_seq={stop_sequence}, dir={route_direction} "
+        f"-> date={date_str}, ground_truth={gt_val}, hist_avg_delay={hist_val}"
     )
 
-    return gt_val, hist_val
+    return gt_val, hist_val, date_str
 
 def fetch_stops_by_name(query: str) -> list[dict]:
     """
@@ -372,18 +524,61 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         )
         line_id = main_product.get("lineId") or main_product.get("num")
 
+        # Origin & destination **for this bus jorney**, used for stop_sequence lookup
+        leg_origin = (main_journey.get("Origin") or {}) if main_journey else {}
+        leg_destination = (main_journey.get("Destination") or {}) if main_journey else {}
+
+        leg_origin_name = leg_origin.get("name")
+        leg_destination_name = leg_destination.get("name")
+
+        # Use the bus-leg origin time if available, otherwise fall back
+        origin_date = leg_origin.get("date") or origin.get("date")
+        origin_time = leg_origin.get("time") or origin.get("time")
+
+        # Calculate hour and day_of_week for debug (independent of DB query)
+        origin_hour: int | None = None
+        origin_day_of_week: int | None = None
+        if origin_date and origin_time:
+            try:
+                dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                try:
+                    dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M")
+                except ValueError:
+                    dt = None
+            if dt is not None:
+                origin_hour = dt.hour
+                origin_day_of_week = dt.weekday()
+
+        # First try to get a very specific delay:
+        # line + hour + day_of_week + route_id + stop_sequence + direction
+        route_id_for_leg: str | None = None
+        route_direction: int | None = None
+        origin_stop_sequence: int | None = None
+
+        if line_name and leg_origin_name:
+            route_id_for_leg, route_direction, origin_stop_sequence = get_stop_context_for_leg(
+                line_name,
+                leg_origin_name,
+                leg_destination_name,
+            )
+
         ground_truth_delay: float | None = None
         hist_delay_seconds: float | None = None
-
-        origin_date = origin.get("date")
-        origin_time = origin.get("time")
+        delay_lookup_date: str | None = None
 
         if line_name and origin_date and origin_time:
-            gt_val, hist_val = get_delays_for_line_time(
-                line_name, origin_date, origin_time
+            gt_val, hist_val, date_str = get_delays_for_line_time(
+                line_name,
+                origin_date,
+                origin_time,
+                route_id=route_id_for_leg,
+                route_direction=route_direction,
+                stop_sequence=origin_stop_sequence,
             )
             ground_truth_delay = gt_val
             hist_delay_seconds = hist_val
+            delay_lookup_date = date_str
 
         if hist_delay_seconds is None and line_name:
             hist_delay_seconds = get_hist_delay_for_line(line_name)
@@ -403,6 +598,13 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
                 "destinationDate": destination.get("date"),
                 "groundTruthDelay": ground_truth_delay,
                 "histAvgDelaySeconds": hist_delay_seconds,
+                # Debug fields
+                "originHour": origin_hour,
+                "originDayOfWeek": origin_day_of_week,
+                "originStopSequence": origin_stop_sequence,
+                "routeDirection": route_direction,
+                "routeId": route_id_for_leg,
+                "delayLookupDate": delay_lookup_date,
             }
         )
 
