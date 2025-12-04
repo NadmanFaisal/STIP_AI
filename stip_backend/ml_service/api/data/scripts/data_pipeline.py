@@ -9,11 +9,12 @@ Takes a start and an end date as argument, as well as a week interval
 Then - For each date in the interval:
 1. Runs download_historical_static_data.py to download the static data
 2. Runs download_historical_rt_data.py to download the real-time data
-3. Runs clean_data.py to join all the parts needed from the static data into once csv file
-4. Runs final_delay_extract.py to derive the final delay from the real-time data for each trip featured in the static data
-5. Runs select_features.py to extract only the features we want to keep for model training
-6. Runs db_interaction.py to upload the feature selected data to an SQLite database
-7. Deletes the downloaded data and generated output csv files and moves to the next date
+3. Runs build_bus_db.py to build the travel planner bus stop sequence DB from the static GTFS
+4. Runs clean_data.py to join all the parts needed from the static data into once csv file
+5. Runs final_delay_extract.py to derive the final delay from the real-time data for each trip featured in the static data
+6. Runs select_features.py to extract only the features we want to keep for model training
+7. Runs db_interaction.py to upload the feature selected data to an SQLite database
+8. Deletes the downloaded data and generated output csv files and moves to the next date
 
 Usage:
 python data_pipeline.py <YYYY-MM-DD> <YYYY-MM-DD> <week-interval-integer>
@@ -36,6 +37,7 @@ def run_pipeline(date: date):
 
     scripts = [
         "download_historical_static_data.py",
+        "build_bus_db.py",
         "clean_data.py",
         "final_delay_extract.py",
         "select_features.py",
@@ -70,21 +72,21 @@ def run_full_pipeline(startDateStr: str, endDateStr: str, weekInterval: int):
     endDate = datetime.strptime(endDateStr, "%Y-%m-%d").date()
 
     currentDate = startDate
-    
+
     while currentDate <= endDate:
         days_until_sunday = 6 - currentDate.weekday()
         week_end = min(currentDate + timedelta(days=days_until_sunday), endDate)
 
         # Generate all dates for this week
         week = [currentDate + timedelta(days=i) for i in range((week_end - currentDate).days + 1)]
-        
+
         for day in week:
             run_pipeline(day)
             delete_old_data()
 
         currentDate = week_end + timedelta(days=1)
         currentDate += timedelta(weeks=weekInterval - 1)
-    
+
     subprocess.run(["python", str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
 
 
