@@ -36,6 +36,17 @@ def check_date_exists(day: date):
     db_path = BASE_DIR.parent / "db.sqlite3"
     with sqlite3.connect(db_path) as conn:
         cursor = conn.cursor()
+        cursor.execute("""
+            SELECT name 
+            FROM sqlite_master 
+            WHERE type='table' AND name='bus_data'
+        """)
+        table_exists = cursor.fetchone() is not None
+
+        if not table_exists:
+            print("Table 'bus_data' does not exist.")
+            return False
+        
         cursor.execute(
             "SELECT EXISTS(SELECT 1 FROM bus_data WHERE date = ?)",
             (str(day),)
