@@ -10,3 +10,4 @@ urlpatterns = [
     path("data-pipeline", data_pipeline, name="data_pipeline"),
     path("", include(router.urls)),
 ]
+
