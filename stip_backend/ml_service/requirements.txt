@@ -129,3 +129,6 @@ texttable==1.7.0
 threadpoolctl==3.6.0
 tzdata==2025.2
 urllib3==2.5.0
+psycopg2-binary==2.9.9
+python-decouple==3.8
+
