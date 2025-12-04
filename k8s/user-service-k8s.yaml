@@ -26,6 +26,19 @@ spec:
         ports:
         - containerPort: 8000
         # Requests the minimum hardware for the pods
+        env:
+        - name: SERVICE_SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: SERVICE_SECRET_KEY
+        - name: USER_SERVICE_URL
+          valueFrom:
+            configMapKeyRef:
+              name: service-config
+              key: USER_SERVICE_URL
+        - name: TRUSTED_SERVICES
+          value: "polling-service,notification-service"
         resources:
           requests:
             memory: "256Mi"
