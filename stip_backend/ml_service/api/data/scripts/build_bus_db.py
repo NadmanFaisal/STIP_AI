@@ -13,7 +13,7 @@ DATA_DIR = SCRIPT_DIR.parent                 # /data
 STIP_BACKEND_DIR = SCRIPT_DIR.parents[3] # /stip_backend
 
 # GTFS base directory
-GTFS_DATE = "2025-01-01"
+GTFS_DATE = "2025-10-09"
 GTFS_DIR = DATA_DIR / "raw" / "static" / "sl_gtfs" / GTFS_DATE
 
 # Where the SQLite DB should be stored
@@ -58,7 +58,6 @@ if "direction_id" not in bus_trips.columns:
 
 bus_trips["n_stops"] = bus_trips["n_stops"].astype(int)
 
-
 # Select one "representative" trip per route + direction
 # strategy: choose the trip with the highest number of stops.
 # that should correspond to the full-length pattern.
@@ -67,11 +66,16 @@ bus_trips["rank"] = bus_trips.groupby(
 )["n_stops"].rank(method="first", ascending=False)
 
 selected_trips = bus_trips[bus_trips["rank"] == 1][
-    ["route_id", "route_short_name", "trip_id", "direction_id"]
+    [
+        "route_id",
+        "route_short_name",
+        "trip_id",
+        "direction_id",
+        "trip_headsign",
+    ]
 ]
 
 print(f"Selected trips (one per route+direction): {len(selected_trips)}")
-
 
 # Get ordered stops for the selected trips
 # use stop_sequence as the stop number (1,2,3,...)
@@ -102,6 +106,7 @@ final_output = ordered_stops[
         "route_short_name",  # "1", "55", "670", etc
         "route_id",          # GTFS route_id
         "direction_id",      # '0' or '1'
+        "trip_headsign",
         "stop_sequence",     # 1,2,3,... within that direction
         "stop_id",           # GTFS stop_id
         "stop_name",         # Human-readable stop name

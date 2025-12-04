@@ -28,7 +28,7 @@ BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
 load_dotenv(BASE_DIR / ".env")
 
 # Path to the ML SQLite DB
-DB_PATH = BASE_DIR / "stip_backend" / "data" / "db.sqlite3"
+DB_PATH = BASE_DIR / "stip_backend" / "ml_service" / "api" / "data" / "db.sqlite3"
 # Initialize base url for ResRobot API
 RESROBOT_STOP_SEARCH_URL = "https://api.resrobot.se/v2.1/location.name"
 RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
