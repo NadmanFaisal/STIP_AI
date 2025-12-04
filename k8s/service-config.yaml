@@ -5,11 +5,11 @@ metadata:
 data:
   USER_SERVICE_URL: "http://user-service-loadbalancer"
   
-  RABBITMQ_HOST: "rabbitmq"
+  RABBITMQ_HOST: "rabbitmq-service"
   RABBITMQ_PORT: "5672"
 
   POLLING_INTERVAL: "60"
-  TEST_MODE: "False"
+  TEST_MODE: "True"
 
   GTFS_OPERATOR: "sl"
   GTFS_KODA_REALTIME_URL: "https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-rt/{operator}/{feed}?date={date}&key={key}"
