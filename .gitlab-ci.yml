@@ -138,6 +138,7 @@ deploy-notification-service:
 
     - kubectl apply -f k8s/service-config.yaml
     - kubectl apply -f $K8S_SECRET_YAML
+    - kubectl apply -f k8s/rabbitmq.yaml
     - kubectl apply -f k8s/notification-service.yaml
     - kubectl rollout restart deployment/notification-service
   environment: production
