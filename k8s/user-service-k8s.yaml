@@ -27,6 +27,11 @@ spec:
         - containerPort: 8000
         # Requests the minimum hardware for the pods
         env:
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: service-secrets
+              key: SECRET_KEY
         - name: SERVICE_SECRET_KEY
           valueFrom:
             secretKeyRef:

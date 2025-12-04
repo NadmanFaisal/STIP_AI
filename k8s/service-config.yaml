@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: service-config
+data:
+  USER_SERVICE_URL: "http://user-service-loadbalancer"
+  
+  RABBITMQ_HOST: "rabbitmq-service"
+  RABBITMQ_PORT: "5672"
+
+  POLLING_INTERVAL: "60"
+  TEST_MODE: "True"
+
+  GTFS_OPERATOR: "sl"
+  GTFS_KODA_REALTIME_URL: "https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-rt/{operator}/{feed}?date={date}&key={key}"
+  GTFS_KODA_STATIC_URL: "https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}&key={key}"
+  GTFS_REALTIME_URL: "https://opendata.samtrafiken.se/gtfs-rt/{operator}/TripUpdates.pb?key={key}"
+  GTFS_STATIC_URL: "https://opendata.samtrafiken.se/gtfs/{operator}/{operator}.zip?key={key}"
+
+  EMAIL_BACKEND: "django.core.mail.backends.smtp.EmailBackend"
+  EMAIL_HOST: "smtp.gmail.com"
+  EMAIL_PORT: "587"
+  EMAIL_USE_TLS: "True"
+  EMAIL_HOST_USER: "stipdelay@gmail.com" 
+
+  DATABASE_URL: "sqlite:///db.sqlite3"
