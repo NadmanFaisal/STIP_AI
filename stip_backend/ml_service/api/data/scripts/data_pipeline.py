@@ -102,7 +102,7 @@ def run_full_pipeline(startDateStr: str, endDateStr: str, weekInterval: int):
         currentDate = week_end + timedelta(days=1)
         currentDate += timedelta(weeks=weekInterval - 1)
     
-    subprocess.run(["python", str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
+    subprocess.run([sys.executable, str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
 
 
 if __name__ == "__main__":
