@@ -25,7 +25,6 @@ SECRET_KEY = config('SECRET_KEY')
 
 # Secret key for services
 SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
-TRUSTED_SERVICES = config('TRUSTED_SERVICES', cast=Csv())
 
 
 # SECURITY WARNING: don't run with debug turned on in production!
