@@ -10,7 +10,7 @@ from .models import MLModel, MLModelVersion
 from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .model_training.training_wrapper import train_models_for_name
-from .model_training.prediction import load_models, predict_multiple
+from .model_training.prediction import load_models, predict_multiple, predict_bus_delay
 import json
 import os
 import shutil
@@ -52,6 +52,7 @@ def load_models_by_name(model_name: str = "default"):
     except Exception as e:
         print(f"[MODEL LOADER] Error loading model '{model_name}': {e}")   
 
+    print("FINISH LOADING MODELS")
 load_models_by_name("Vaibhav's STIP Model")
 
 @csrf_exempt
@@ -61,20 +62,40 @@ def predict_trip(request):
 
     try:
         data = json.loads(request.body)
-    except:
+    except json.JSONDecodeError:
         return JsonResponse({"error": "Invalid JSON"}, status=400)
 
-    # Case 1 — Single dictionary
+    # Case 1 — Single dictionary (what travel_planner sends right now)
     if isinstance(data, dict):
-        route_id = str(data["route_id"])
-        result = {route_id: predict_multiple(data)}
-        return JsonResponse(result, safe=True)
+        route_id = data.get("route_id")
+        if route_id is None:
+            return JsonResponse({"error": "Missing 'route_id' in payload"}, status=400)
+
+        try:
+            # Single-row prediction
+            result = predict_bus_delay(data)
+        except Exception as e:
+            print("[predict_trip] Error in predict_bus_delay(single):", e)
+            return JsonResponse({"error": "Prediction failed"}, status=500)
+
+        # Shape matches travel_planner.call_ml_service expectations:
+        # { "is_late": ..., "confidence_score": ..., "predicted_delay_seconds": ... }
+        print("THIS IS THE CONTINUOUS DELAY", result)
+        return JsonResponse(result, status=200)
 
     # Case 2 — List of dictionaries (batch mode)
     if isinstance(data, list):
-        result = predict_multiple(data)
-        return JsonResponse(result, safe=True)
+        try:
+            # {route_id: {is_late, confidence_score, predicted_delay_seconds}, ...}
+            result = predict_multiple(data)
+        except Exception as e:
+            print("[predict_trip] Error in predict_multiple(batch):", e)
+            return JsonResponse({"error": "Prediction failed"}, status=500)
 
+        # result is a dict, safe=True is fine (and default anyway)
+        return JsonResponse(result, safe=True, status=200)
+
+    # Anything else → error
     return JsonResponse({"error": "Input must be a dict or list of dicts"}, status=400)
 
 # delete_model_artifacts: Delete folder of a specific model in ml_artifacts

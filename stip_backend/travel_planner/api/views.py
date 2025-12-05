@@ -38,7 +38,7 @@ RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
 # ML prediction service URL
 ML_SERVICE_URL = os.getenv(
     "ML_SERVICE_URL",
-    "http://127.0.0.1:8001/api/xxxxxx/",
+    "http://127.0.0.1:8001/api/predict/",
 )
 
 # Function to get API KEY
@@ -145,7 +145,7 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
 
     # Validation that DB exists
     if not DB_PATH.exists():
-        print("[delay_lookup] DB file does not exist:", DB_PATH)
+        print("DB file does not exist:", DB_PATH)
         return None
 
     try:
@@ -514,8 +514,9 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
                 "day_of_week": day_of_week,
                 "stop_sequence": stop_sequence,
                 "season": season,
+                "line_name": line_name,
+                "hist_avg_delay": hist_delay_seconds,
             }
-            # from the ml_service
             (
                 ml_is_late,
                 ml_confidence_score,
