@@ -13,4 +13,5 @@ urlpatterns = [
     path("stops/search/", views.stop_search, name="stop-search"),
     path("trips/search/", views.trip_search, name="trip-search"),
     path("full-trip/search/", views.full_trip_search, name="full_trip_search"),
+    path("bus-lines/", views.bus_lines, name="bus-lines"),
 ]
