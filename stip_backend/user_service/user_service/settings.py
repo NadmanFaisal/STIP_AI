@@ -26,7 +26,6 @@ SECRET_KEY = config('SECRET_KEY')
 # Secret key for services
 SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
 
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
 
@@ -34,6 +33,17 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 # Did not put "*" as that could pose a security threat.
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "34.88.132.189", "34.88.184.246", "user-service-loadbalancer"]
 
+# Database setup
+DATABASES = {
+    'default': {
+        'ENGINE': config('DB_ENGINE', default='django.db.backends.sqlite3'),
+        'NAME': config('USER_DB_NAME', default=BASE_DIR / 'db.sqlite3'),
+        'USER': config('DB_USER', default=''),
+        'PASSWORD': config('DB_PASSWORD', default=''),
+        'HOST': config('DB_HOST', default=''),
+        'PORT': config('DB_PORT', default=''),
+    }
+}
 
 # Application definition
 
