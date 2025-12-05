@@ -4,12 +4,14 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 
 from .models import MLModel, MLModelVersion
 from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .model_training.training_wrapper import train_models_for_name
-
+from .model_training.prediction import load_models, predict_multiple
+import json
 import os
 import shutil
 from pathlib import Path
@@ -23,8 +25,47 @@ Helper function for ML Controller:-
 Functions that help implement certain side-logics for the main controller logic
 """
 
+
 # ML_ARTIFACTS_ROOT: root to app folder then into ml_artifacts
 ML_ARTIFACTS_ROOT = Path(settings.BASE_DIR) / "ml_artifacts"
+
+def load_models_by_name(model_name: str = "default"):
+    try:
+        model_obj = MLModel.objects.get(name=model_name)
+        version = model_obj.current_version
+        if not version:
+            print(f"[MODEL LOADER] No current_version set for model '{model_name}'.")
+            return
+        regression_path = version.regression_path
+        logistic_path = version.classification_path
+        regression_path = Path(regression_path)
+        logistic_path = Path(logistic_path)
+        
+        if not regression_path or not logistic_path:
+            print(f"[MODEL LOADER] Model '{model_name}' has missing artifact paths.")
+            return
+        
+        load_models(regression_path, logistic_path)
+        print(f"[MODEL LOADER] Successfully loaded models for '{model_name}'.")
+    except MLModel.DoesNotExist:
+        print(f"[MODEL LOADER] No MLModel with name '{model_name}' found.")
+    except Exception as e:
+        print(f"[MODEL LOADER] Error loading model '{model_name}': {e}")   
+
+load_models_by_name("Vaibhav's STIP Model")
+
+@csrf_exempt
+def predict_trip(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST only"}, status=405)
+    
+    data = json.loads(request.body)
+    
+    if not isinstance(data, list):
+        return JsonResponse({"error": "Expected a JSON list of rows"}, status=400)
+
+    results = predict_multiple(data)
+    return JsonResponse(results, safe=True)
 
 # delete_model_artifacts: Delete folder of a specific model in ml_artifacts
 def delete_model_artifacts(model_name: str):
@@ -32,7 +73,6 @@ def delete_model_artifacts(model_name: str):
 
     if model_dir.exists() and model_dir.is_dir():
         shutil.rmtree(model_dir) # delete model directory 
-
 
 
 # Delete all contents inside ml_artifacts, and create root folder again.
@@ -96,7 +136,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
 
         try:
             # train the model
-            result = train_models_for_name(ml_model.name, version_num)
+            result = train_models_for_name(ml_model.name, version_num) 
 
             # fill in the results
             version_obj.regression_path = result["regression_path"]
