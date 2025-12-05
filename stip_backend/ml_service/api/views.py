@@ -58,14 +58,24 @@ load_models_by_name("Vaibhav's STIP Model")
 def predict_trip(request):
     if request.method != "POST":
         return JsonResponse({"error": "POST only"}, status=405)
-    
-    data = json.loads(request.body)
-    
-    if not isinstance(data, list):
-        return JsonResponse({"error": "Expected a JSON list of rows"}, status=400)
 
-    results = predict_multiple(data)
-    return JsonResponse(results, safe=True)
+    try:
+        data = json.loads(request.body)
+    except:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    # Case 1 — Single dictionary
+    if isinstance(data, dict):
+        route_id = str(data["route_id"])
+        result = {route_id: predict_multiple(data)}
+        return JsonResponse(result, safe=True)
+
+    # Case 2 — List of dictionaries (batch mode)
+    if isinstance(data, list):
+        result = predict_multiple(data)
+        return JsonResponse(result, safe=True)
+
+    return JsonResponse({"error": "Input must be a dict or list of dicts"}, status=400)
 
 # delete_model_artifacts: Delete folder of a specific model in ml_artifacts
 def delete_model_artifacts(model_name: str):
