@@ -170,5 +170,11 @@ stip_backend/data/static/sl_gtfs/**
 # macOS
 .DS_Store
 
+# k8s
+k8s/secret.yaml
+
+# dev databases
+stip_backend/user_service/db.sqlite3
+
 # Bus data base - Travel_planner
 stip_backend/travel_planner/bus_table_information.db
