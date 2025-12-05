@@ -35,6 +35,12 @@ BUS_INFO_DB_PATH = BASE_DIR / "stip_backend" / "travel_planner" / "bus_table_inf
 RESROBOT_STOP_SEARCH_URL = "https://api.resrobot.se/v2.1/location.name"
 RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
 
+# ML prediction service URL
+ML_SERVICE_URL = os.getenv(
+    "ML_SERVICE_URL",
+    "http://127.0.0.1:8001/api/xxxxxx/",
+)
+
 # Function to get API KEY
 def get_api_key():
     # Initialize API key from env file
@@ -71,6 +77,59 @@ def duration_iso_to_minutes(iso: str) -> int | None:
 
     return minutes or None
 
+
+# Calculate the season number for date in search
+def compute_season(dt: datetime) -> int:
+    """
+    Map month -> season code used by the ML pipeline.
+    0. winter (Dec–Feb), 1: spring (Mar–May), 2: summer (Jun–Aug), 3: autumn (Sep–Nov)
+    """
+    m = dt.month
+    if m in (12, 1, 2):
+        return 0
+    if m in (3, 4, 5):
+        return 1
+    if m in (6, 7, 8):
+        return 2
+    return 3
+
+
+# Function to call ml_service and return json response
+def call_ml_service(features: dict) -> tuple[int | None, str | None, float | None]:
+    """
+    Call the ml_service with feature payload and
+    returns is_late, confidence_score, predicted_delay_seconds
+
+    features contain:
+      - date
+      - route_id
+      - route_type
+      - route_direction
+      - hour
+      - day_of_week
+      - stop_sequence
+      - season
+    """
+
+    if not ML_SERVICE_URL:
+        print("Error: ML_SERVICE_URL not found")
+        return None, None, None
+
+    try:
+        resp = requests.post(ML_SERVICE_URL, json=features, timeout=5)
+        resp.raise_for_status()
+        data = resp.json()
+
+        # Extract fields
+        is_late = data.get("is_late")
+        confidence_score = data.get("confidence_score")
+        predicted_delay = data.get("predicted_delay_seconds")
+
+        return is_late, confidence_score, predicted_delay
+
+    except Exception as e:
+        print("Error calling ML prediction API:", e)
+        return None, None, None
 
 def get_hist_delay_for_line(line_name: str) -> float | None:
     """
@@ -380,9 +439,15 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         ground_truth_delay: float | None = None
         hist_delay_seconds: float | None = None
 
+        # placeholders for ML result
+        ml_is_late: int | None = None
+        ml_confidence_score: str | None = None
+        ml_predicted_delay_seconds: float | None = None
+
         origin_date = origin.get("date")
         origin_time = origin.get("time")
 
+        # Historical label & avg
         if line_name and origin_date and origin_time:
             gt_val, hist_val = get_delays_for_line_time(
                 line_name, origin_date, origin_time
@@ -392,6 +457,70 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
 
         if hist_delay_seconds is None and line_name:
             hist_delay_seconds = get_hist_delay_for_line(line_name)
+
+        # Build features for ML and call ml_service
+        dt: datetime | None = None
+        if origin_date and origin_time:
+            for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+                try:
+                    dt = datetime.strptime(f"{origin_date} {origin_time}", fmt)
+                    break
+                except ValueError:
+                    continue
+
+        hour: int | None = dt.hour if dt else None
+        day_of_week: int | None = dt.weekday() if dt else None
+        season: int | None = compute_season(dt) if dt else None
+
+        # route_type is always 700 for buses
+        route_type: int | None = 700
+
+        # stop_sequence for the origin stop within this Leg
+        stop_sequence: int | None = None
+        if isinstance(stops_data, list):
+            origin_ext = origin.get("id") or origin.get("extId")
+            origin_name = origin.get("name")
+            for idx, s in enumerate(stops_data, start=1):
+                s_ext = s.get("id") or s.get("extId")
+                s_name = s.get("name")
+                if (origin_ext and s_ext == origin_ext) or (
+                    origin_name and s_name == origin_name
+                ):
+                    stop_sequence = idx
+                    break
+            if stop_sequence is None and stops_data:
+                # treat origin as first stop
+                stop_sequence = 1
+
+        # route_direction from journey metadata
+        route_direction_raw = (
+            main_journey.get("directionId")
+            or main_journey.get("dir")
+            or main_journey.get("direction")
+        )
+        try:
+            route_direction: int | None = int(route_direction_raw)
+        except (TypeError, ValueError):
+            route_direction = 0  # safe default
+
+        # Only call ML if we have the key features
+        if dt and line_id and stop_sequence is not None:
+            ml_features = {
+                "date": origin_date,
+                "route_id": line_id,
+                "route_type": route_type,
+                "route_direction": route_direction,
+                "hour": hour,
+                "day_of_week": day_of_week,
+                "stop_sequence": stop_sequence,
+                "season": season,
+            }
+            # from the ml_service
+            (
+                ml_is_late,
+                ml_confidence_score,
+                ml_predicted_delay_seconds,
+            ) = call_ml_service(ml_features)
 
         trips.append(
             {
@@ -408,6 +537,10 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
                 "destinationDate": destination.get("date"),
                 "groundTruthDelay": ground_truth_delay,
                 "histAvgDelaySeconds": hist_delay_seconds,
+                # ML prediction fields in response
+                "mlIsLate": ml_is_late,
+                "mlConfidenceScore": ml_confidence_score,
+                "mlPredictedDelaySeconds": ml_predicted_delay_seconds,
             }
         )
 

@@ -34,6 +34,9 @@ type Trip = {
   destinationDate: string | null;
   histAvgDelaySeconds: number | null;
   groundTruthDelay: number | null;
+  mlIsLate: number | null;
+  mlConfidenceScore: string | null;
+  mlPredictedDelaySeconds: number | null;
 };
 
 type BusStop = {
@@ -424,6 +427,43 @@ export default function UserPage() {
                     }
                   })()}
 
+                {/* ML predicted delay */}
+                {t.mlPredictedDelaySeconds != null &&
+                  (() => {
+                    const raw = t.mlPredictedDelaySeconds;
+                    const abs = Math.abs(raw);
+                    const THRESHOLD_SECONDS_ML = 5;
+
+                    let text: string;
+                    if (abs <= THRESHOLD_SECONDS_ML) {
+                      text = "on time";
+                    } else {
+                      const formatted = formatDelaySeconds(abs);
+                      if (raw > 0) {
+                        text = `${formatted} late`;
+                      } else {
+                        text = `${formatted} early`;
+                      }
+                    }
+
+                    const labelPrefix =
+                      t.mlIsLate === 1
+                        ? "ML prediction: likely late – "
+                        : t.mlIsLate === 0
+                        ? "ML prediction: likely on time – "
+                        : "ML predicted delay: ";
+
+                    return (
+                      <div style={{ color: "#0066cc" }}>
+                        {labelPrefix}
+                        {text}
+                        {t.mlConfidenceScore && (
+                          <span> · confidence: {t.mlConfidenceScore}</span>
+                        )}
+                      </div>
+                    );
+                  })()}
+
                 {t.originTime && t.destinationTime && (
                   <div>
                     {t.originTime} → {t.destinationTime}
@@ -440,7 +480,7 @@ export default function UserPage() {
         </div>
       )}
 
-            {/* Bus lines table */}
+      {/* Bus lines table */}
       <div style={{ marginTop: "2rem" }}>
         <h3>SL bus lines overview</h3>
         {busLinesError && (
