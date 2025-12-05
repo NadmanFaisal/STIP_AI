@@ -42,7 +42,7 @@ def main(gtfs_date: str) -> None:
     bus_trips = trips.merge(
         bus_routes[["route_id", "route_short_name"]],
         on="route_id",
-        how="inner"
+        how="inner",
     )
 
     # Count how many stops each trip has in stop_times
@@ -81,17 +81,27 @@ def main(gtfs_date: str) -> None:
     ordered_stops = selected_trips.merge(
         stop_times,
         on="trip_id",
-        how="inner"
+        how="inner",
     )
 
     # Convert stop_sequence to integer for sorting
     ordered_stops["stop_sequence"] = ordered_stops["stop_sequence"].astype(int)
 
+    # If stop_headsign is missing fall back to trip_headsign
+    if "stop_headsign" in ordered_stops.columns:
+        ordered_stops["stop_headsign"] = ordered_stops["stop_headsign"].fillna(
+            ordered_stops["trip_headsign"]
+        )
+    else:
+        # if the feed for some reason has no stop_headsign column,
+        # create it from trip_headsign so the rest of the code still works.
+        ordered_stops["stop_headsign"] = ordered_stops["trip_headsign"]
+
     # Join stop names from stops.txt
     ordered_stops = ordered_stops.merge(
         stops[["stop_id", "stop_name"]],
         on="stop_id",
-        how="left"
+        how="left",
     )
 
     # Sort stops in the correct order
@@ -105,7 +115,7 @@ def main(gtfs_date: str) -> None:
             "route_short_name",  # "1", "55", "670", etc
             "route_id",          # GTFS route_id
             "direction_id",      # '0' or '1'
-            "trip_headsign",
+            "stop_headsign",     # per-stop headsign from stop_times
             "stop_sequence",     # 1,2,3,... within that direction
             "stop_id",           # GTFS stop_id
             "stop_name",         # Human-readable stop name
@@ -119,7 +129,6 @@ def main(gtfs_date: str) -> None:
 
     # Main derived table: ordered bus stops per route + direction
     final_output.to_sql("bus_stop_sequence", conn, if_exists="replace", index=False)
-
     # Also store the raw GTFS tables (filtered routes only for buses)
     bus_routes.to_sql("routes", conn, if_exists="replace", index=False)
     trips.to_sql("trips", conn, if_exists="replace", index=False)
