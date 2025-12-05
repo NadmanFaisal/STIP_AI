@@ -30,18 +30,12 @@ TARGET_COLUMN = 'ground_truth'
 # Path for storing both logistic and regression models within the project
 LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_logistic_model.joblib"
 REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_regression_model.joblib"
-
+CURRENT_DIR = Path(__file__).resolve().parent
 # Resolves the abosolute path
-def resolve_abs_path() -> str:
-    current = os.path.abspath(__file__)
-    return os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(current)))))
-
-# Locates the directory where the "db.sqlite3" is present and returns the path of the database as a string
-def locate_sqlite_db_path() : 
-    script_dir = resolve_abs_path()
-    relative_data_path = f"stip_backend/ml_service/api/data/"
-    directory_path = os.path.join(script_dir, relative_data_path)
-    return f'{directory_path}/db.sqlite3'
+def locate_sqlite_db_path():
+    # Go to parent folder (api), then into data/
+    data_dir = CURRENT_DIR.parent / "data"
+    return str(data_dir / "db.sqlite3")
 
 # Establishes an sqlite connection and then reads the data into the dataframe
 # This function returns the dataframe
@@ -50,6 +44,8 @@ def load_sqlite_into_dataframe():
     connection = sqlite3.connect(db_path)
     dataframe = pd.read_sql_query("SELECT * FROM bus_data", connection)
     dataframe = dataframe.drop(columns=["date"])
+    for col in dataframe.select_dtypes(include=["object"]).columns:
+        dataframe[col] = dataframe[col].astype("category").cat.codes
     return dataframe
 
 # Takes the training data and removes the ground_truth column from the X dataframe.
@@ -182,37 +178,39 @@ def convert_ground_truth(dataframe):
 
 
 # This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
-def train_xgb_models(output_dir: str) -> dict:
-
-    out_dir = Path(output_dir)
+def train_xgb_models(out_dir: Path) -> dict:
+    
     out_dir.mkdir(parents=True, exist_ok=True)
-    print("DEBUG: Done doing directory")
+    print("DEBUG: Base output directory created")
+
+    # Create a models folder to store the model joblib files
+    models_dir = out_dir / "models"
+    models_dir.mkdir(parents=True, exist_ok=True)
+    print("DEBUG: Models directory created")
 
     df = load_sqlite_into_dataframe()
-    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
+    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df, TARGET_COLUMN)
     print("DEBUG: Done loading SQLite")
 
     # Train, Validate, and Test the Regression model
     is_logistic = False
-    regression_path = out_dir / "xgboost_regression_model.joblib"
-    print("DEBUG: Enter training logistic model")
+    regression_path = models_dir / "xgboost_regression_model.joblib"   # << UPDATED
+    print("DEBUG: Enter training regression model")
     regression_model = train_model(xgb_train, is_logistic, output_path=str(regression_path))
     print("Test Accuracy:")
     regression_metrics = predict_model(regression_model, xgb_test, y_test, is_logistic)
 
-
-    # Convert the ground truth column into a bunch of zeros and ones for the binary classification model
+    # Convert the dataset for logistic model
     df = convert_ground_truth(df)
-    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df,TARGET_COLUMN)
+    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df, TARGET_COLUMN)
 
     # Train, Validate, and Test the Logistic model
     is_logistic = True
-    logistic_path = out_dir / "xgboost_logistic_model.joblib"
+    logistic_path = models_dir / "xgboost_logistic_model.joblib"       # << UPDATED
     logistic_model = train_model(xgb_train, is_logistic, output_path=str(logistic_path))
     print("Test Accuracy:")
-    logistic_metrics = predict_model(logistic_model, xgb_test, y_test,is_logistic)
+    logistic_metrics = predict_model(logistic_model, xgb_test, y_test, is_logistic)
 
-    # return the paths and the metrics for Django
     return {
         "regression_path": str(regression_path),
         "classification_path": str(logistic_path),
@@ -224,7 +222,7 @@ def train_xgb_models(output_dir: str) -> dict:
 
 # if needed to run in CMD
 if __name__ == "__main__":
-    result = train_xgb_models("stip_backend/ml_service/api/ml/models")
+    result = train_xgb_models(CURRENT_DIR)
     print("Training finished. Artifacts & metrics:")
     print(result)
 
