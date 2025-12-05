@@ -21,5 +21,7 @@ spec:
           psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_users;" || true
           psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_polling;" || true
           psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_notification;" || true
+          psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_ml;" || true
+          psql -h postgres-service -U stipadmin -d postgres -c "CREATE DATABASE stip_travel_planner;" || true
       restartPolicy: Never
   backoffLimit: 3
