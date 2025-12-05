@@ -24,12 +24,38 @@ This would run from start to end and jump 3 weeks between, i.e. process every th
 
 
 import shutil
+import sqlite3
 import sys
 from datetime import date, datetime, timedelta
 import subprocess
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
+
+def check_date_exists(day: date):
+    db_path = BASE_DIR.parent / "db.sqlite3"
+    with sqlite3.connect(db_path) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT name 
+            FROM sqlite_master 
+            WHERE type='table' AND name='bus_data'
+        """)
+        table_exists = cursor.fetchone() is not None
+
+        if not table_exists:
+            print("Table 'bus_data' does not exist.")
+            return False
+        
+        cursor.execute(
+            "SELECT EXISTS(SELECT 1 FROM bus_data WHERE date = ?)",
+            (str(day),)
+        )
+        (exists,) = cursor.fetchone()
+
+    if exists:
+        print(f"Date {day} already exists, skipping...")
+    return bool(exists)
 
 def run_pipeline(date: date):
     print(f"Processing date: {date}")
@@ -79,13 +105,15 @@ def run_full_pipeline(startDateStr: str, endDateStr: str, weekInterval: int):
         week = [currentDate + timedelta(days=i) for i in range((week_end - currentDate).days + 1)]
         
         for day in week:
+            if check_date_exists(day):
+                continue
             run_pipeline(day)
             delete_old_data()
 
         currentDate = week_end + timedelta(days=1)
         currentDate += timedelta(weeks=weekInterval - 1)
     
-    subprocess.run(["python", str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
+    subprocess.run([sys.executable, str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
 
 
 if __name__ == "__main__":
