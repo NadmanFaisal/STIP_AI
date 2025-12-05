@@ -66,7 +66,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    # Does travel planner have endpoints? Add here...
+    'api'
 ]
 
 MIDDLEWARE = [
