@@ -9,22 +9,22 @@ Takes a start and an end date as argument, as well as a week interval
 Then - For each date in the interval:
 1. Runs download_historical_static_data.py to download the static data
 2. Runs download_historical_rt_data.py to download the real-time data
-3. Runs build_bus_db.py to build the travel planner bus stop sequence DB from the static GTFS
-4. Runs clean_data.py to join all the parts needed from the static data into once csv file
-5. Runs final_delay_extract.py to derive the final delay from the real-time data for each trip featured in the static data
-6. Runs select_features.py to extract only the features we want to keep for model training
-7. Runs db_interaction.py to upload the feature selected data to an SQLite database
-8. Deletes the downloaded data and generated output csv files and moves to the next date
+3. Runs clean_data.py to join all the parts needed from the static data into once csv file
+4. Runs final_delay_extract.py to derive the final delay from the real-time data for each trip featured in the static data
+5. Runs select_features.py to extract only the features we want to keep for model training
+6. Runs db_interaction.py to upload the feature selected data to an SQLite database
+7. Deletes the downloaded data and generated output csv files and moves to the next date
 
 Usage:
 python data_pipeline.py <YYYY-MM-DD> <YYYY-MM-DD> <week-interval-integer>
-Example: data_pipeline.py 2025-01-01 2025-03-30 3 
+Example: data_pipeline.py 2025-01-01 2025-03-30 3
 This would run from start to end and jump 3 weeks between, i.e. process every third week in the given interval
 
 """
 
 
 import shutil
+import sqlite3
 import sys
 from datetime import date, datetime, timedelta
 import subprocess
@@ -32,12 +32,36 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 
+def check_date_exists(day: date):
+    db_path = BASE_DIR.parent / "db.sqlite3"
+    with sqlite3.connect(db_path) as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT name 
+            FROM sqlite_master 
+            WHERE type='table' AND name='bus_data'
+        """)
+        table_exists = cursor.fetchone() is not None
+
+        if not table_exists:
+            print("Table 'bus_data' does not exist.")
+            return False
+
+        cursor.execute(
+            "SELECT EXISTS(SELECT 1 FROM bus_data WHERE date = ?)",
+            (str(day),)
+        )
+        (exists,) = cursor.fetchone()
+
+    if exists:
+        print(f"Date {day} already exists, skipping...")
+    return bool(exists)
+
 def run_pipeline(date: date):
     print(f"Processing date: {date}")
 
     scripts = [
         "download_historical_static_data.py",
-        "build_bus_db.py",
         "clean_data.py",
         "final_delay_extract.py",
         "select_features.py",
@@ -81,13 +105,15 @@ def run_full_pipeline(startDateStr: str, endDateStr: str, weekInterval: int):
         week = [currentDate + timedelta(days=i) for i in range((week_end - currentDate).days + 1)]
 
         for day in week:
+            if check_date_exists(day):
+                continue
             run_pipeline(day)
             delete_old_data()
 
         currentDate = week_end + timedelta(days=1)
         currentDate += timedelta(weeks=weekInterval - 1)
 
-    subprocess.run(["python", str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
+    subprocess.run([sys.executable, str(BASE_DIR / "calc_avg_hist_delay.py")], check=True)
 
 
 if __name__ == "__main__":
