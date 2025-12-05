@@ -440,7 +440,7 @@ export default function UserPage() {
         </div>
       )}
 
-      {/* Bus lines table */}
+            {/* Bus lines table */}
       <div style={{ marginTop: "2rem" }}>
         <h3>SL bus lines overview</h3>
         {busLinesError && (
@@ -457,16 +457,24 @@ export default function UserPage() {
           >
             <thead>
               <tr>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
                   Line
                 </th>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
+                  Headsign
+                </th>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
                   Origin → Destination
                 </th>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
-                  Stops
-                </th>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
                   Hist. avg delay
                 </th>
               </tr>
@@ -490,6 +498,12 @@ export default function UserPage() {
                   }
                 }
 
+                // headsign text, if headsign is not found --> destinationStopName
+                const headsignText =
+                  (line.headsign && line.headsign.trim().length > 0
+                    ? line.headsign
+                    : line.destinationStopName) ?? "—";
+
                 return (
                   <tr
                     key={key}
@@ -499,23 +513,22 @@ export default function UserPage() {
                       backgroundColor: isExpanded ? "#f5f5f5" : "transparent",
                     }}
                   >
+                    {/* Line */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>
                       {line.lineName}
                     </td>
+
+                    {/* Headsign */}
+                    <td style={{ padding: "0.25rem 0.5rem" }}>{headsignText}</td>
+
+                    {/* Origin → Destination + expandable stop list */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>
                       {line.originStopName} → {line.destinationStopName}
-                      {line.headsign &&
-                        line.headsign !== line.destinationStopName && (
-                          <div
-                            style={{
-                              fontSize: "0.85rem",
-                              color: "#555",
-                              marginTop: "0.15rem",
-                            }}
-                          >
-                            Headsign: {line.headsign}
-                          </div>
-                        )}
+                      {/* show number of stops as inline info */}
+                      <span style={{ marginLeft: "0.3rem", color: "#555" }}>
+                        · {line.numStops} stops
+                      </span>
+
                       {isExpanded && line.stops.length > 0 && (
                         <div
                           style={{
@@ -546,9 +559,8 @@ export default function UserPage() {
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: "0.25rem 0.5rem" }}>
-                      {line.numStops}
-                    </td>
+
+                    {/* Hist. avg delay */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>{histLabel}</td>
                   </tr>
                 );

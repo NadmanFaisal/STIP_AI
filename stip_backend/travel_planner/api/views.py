@@ -559,7 +559,7 @@ def bus_lines(request):
                 """
                 SELECT route_short_name,
                        direction_id,
-                       trip_headsign,
+                       stop_headsign,
                        stop_sequence,
                        stop_id,
                        stop_name
