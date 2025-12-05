@@ -5,21 +5,18 @@ import sys
 
 def main(gtfs_date: str) -> None:
     # Initialize base folders
-    SCRIPT_DIR = Path(__file__).resolve().parent # /data/scripts
-    DATA_DIR = SCRIPT_DIR.parent                 # /data
-    # Parent chain:
-    #   parents[0] -> .../data
-    #   parents[1] -> .../api
-    #   parents[2] -> .../ml_service
-    #   parents[3] -> .../stip_backend
-    STIP_BACKEND_DIR = SCRIPT_DIR.parents[3] # /stip_backend
+    SCRIPT_DIR = Path(__file__).resolve().parent          # /stip_backend/travel_planner/scripts
+    TRAVEL_PLANNER_DIR = SCRIPT_DIR.parent                # /stip_backend/travel_planner
+    STIP_BACKEND_DIR = TRAVEL_PLANNER_DIR.parent          # /stip_backend
+
+    # ML service data directory (where GTFS is stored)
+    ML_SERVICE_DATA_DIR = STIP_BACKEND_DIR / "ml_service" / "api" / "data"  # /stip_backend/ml_service/api/data
 
     # GTFS base directory
     GTFS_DATE = gtfs_date
-    GTFS_DIR = DATA_DIR / "raw" / "static" / "sl_gtfs" / GTFS_DATE
+    GTFS_DIR = ML_SERVICE_DATA_DIR / "raw" / "static" / "sl_gtfs" / GTFS_DATE
 
     # Where the SQLite DB should be stored
-    TRAVEL_PLANNER_DIR = STIP_BACKEND_DIR / "travel_planner"
     TRAVEL_PLANNER_DIR.mkdir(parents=True, exist_ok=True)
     DB_PATH = TRAVEL_PLANNER_DIR / "bus_table_information.db"
 
