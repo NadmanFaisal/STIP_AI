@@ -356,102 +356,33 @@ export default function UserPage() {
                   {t.lineName && <span> · Line {t.lineName}</span>}
                 </div>
 
-                {/* historical average delay with early/late/on-time */}
-                {t.histAvgDelaySeconds != null ? (
-                  (() => {
-                    const raw = t.histAvgDelaySeconds;
-                    const abs = Math.abs(raw);
-                    const THRESHOLD_SECONDS = 5; // within 5 s -> "on time"
-
-                    if (abs <= THRESHOLD_SECONDS) {
-                      return (
-                        <div style={{ color: "gray" }}>
-                          Expected to arrive on time
-                        </div>
-                      );
-                    }
-
-                    const formatted = formatDelaySeconds(abs);
-
-                    if (raw > 0) {
-                      // Late
-                      return (
-                        <div style={{ color: "red" }}>
-                          Expected delay (historical avg): {formatted} late.
-                        </div>
-                      );
-                    } else {
-                      // Early
-                      return (
-                        <div style={{ color: "green" }}>
-                          Expected to arrive {formatted} early (historical avg).
-                        </div>
-                      );
-                    }
-                  })()
-                ) : (
-                  <div style={{ color: "gray" }}>
-                    Historical delay is not available for this trip
-                  </div>
-                )}
-
-                {/* ground_truth label/value for this hour */}
-                {t.groundTruthDelay != null &&
-                  (() => {
-                    const raw = t.groundTruthDelay;
-                    const abs = Math.abs(raw);
-                    const THRESHOLD_SECONDS_GT = 5; // same threshold
-
-                    if (abs <= THRESHOLD_SECONDS_GT) {
-                      return (
-                        <div style={{ color: "gray" }}>
-                          Recorded delay for this hour: on time
-                        </div>
-                      );
-                    }
-
-                    const formatted = formatDelaySeconds(abs);
-
-                    if (raw > 0) {
-                      return (
-                        <div style={{ color: "purple" }}>
-                          Recorded delay for this hour: {formatted} late.
-                        </div>
-                      );
-                    } else {
-                      return (
-                        <div style={{ color: "purple" }}>
-                          Recorded delay for this hour: {formatted} early.
-                        </div>
-                      );
-                    }
-                  })()}
-
                 {/* ML predicted delay */}
                 {t.mlPredictedDelaySeconds != null &&
                   (() => {
                     const raw = t.mlPredictedDelaySeconds;
-                    const abs = Math.abs(raw);
+                    const absSeconds = Math.round(Math.abs(raw));
                     const THRESHOLD_SECONDS_ML = 5;
 
                     let text: string;
-                    if (abs <= THRESHOLD_SECONDS_ML) {
-                      text = "on time";
+
+                    if (absSeconds <= THRESHOLD_SECONDS_ML) {
+                      text =
+                        "on time";
                     } else {
-                      const formatted = formatDelaySeconds(abs);
+                      const formatted = formatDelaySeconds(absSeconds);
                       if (raw > 0) {
-                        text = `${formatted} late`;
+                        text = `${formatted} late (${absSeconds} seconds late)`;
                       } else {
-                        text = `${formatted} early`;
+                        text = `${formatted} early (${absSeconds} seconds early)`;
                       }
                     }
 
                     const labelPrefix =
                       t.mlIsLate === 1
-                        ? "ML prediction: likely late – "
+                        ? "Prediction: likely late – "
                         : t.mlIsLate === 0
-                        ? "ML prediction: likely on time – "
-                        : "ML predicted delay: ";
+                        ? "Prediction: likely on time – "
+                        : "Predicted delay: ";
 
                     return (
                       <div style={{ color: "#0066cc" }}>
