@@ -34,6 +34,9 @@ type Trip = {
   destinationDate: string | null;
   histAvgDelaySeconds: number | null;
   groundTruthDelay: number | null;
+  mlIsLate: number | null;
+  mlConfidenceScore: string | null;
+  mlPredictedDelaySeconds: number | null;
 };
 
 type BusStop = {
@@ -353,75 +356,43 @@ export default function UserPage() {
                   {t.lineName && <span> · Line {t.lineName}</span>}
                 </div>
 
-                {/* historical average delay with early/late/on-time */}
-                {t.histAvgDelaySeconds != null ? (
+                {/* ML predicted delay */}
+                {t.mlPredictedDelaySeconds != null &&
                   (() => {
-                    const raw = t.histAvgDelaySeconds;
-                    const abs = Math.abs(raw);
-                    const THRESHOLD_SECONDS = 5; // within 5 s -> "on time"
+                    const raw = t.mlPredictedDelaySeconds;
+                    const absSeconds = Math.round(Math.abs(raw));
+                    const THRESHOLD_SECONDS_ML = 5;
 
-                    if (abs <= THRESHOLD_SECONDS) {
-                      return (
-                        <div style={{ color: "gray" }}>
-                          Expected to arrive on time
-                        </div>
-                      );
-                    }
+                    let text: string;
 
-                    const formatted = formatDelaySeconds(abs);
-
-                    if (raw > 0) {
-                      // Late
-                      return (
-                        <div style={{ color: "red" }}>
-                          Expected delay (historical avg): {formatted} late.
-                        </div>
-                      );
+                    if (absSeconds <= THRESHOLD_SECONDS_ML) {
+                      text =
+                        "on time";
                     } else {
-                      // Early
-                      return (
-                        <div style={{ color: "green" }}>
-                          Expected to arrive {formatted} early (historical avg).
-                        </div>
-                      );
-                    }
-                  })()
-                ) : (
-                  <div style={{ color: "gray" }}>
-                    Historical delay is not available for this trip
-                  </div>
-                )}
-
-                {/* ground_truth label/value for this hour */}
-                {t.groundTruthDelay != null &&
-                  (() => {
-                    const raw = t.groundTruthDelay;
-                    const abs = Math.abs(raw);
-                    const THRESHOLD_SECONDS_GT = 5; // same threshold
-
-                    if (abs <= THRESHOLD_SECONDS_GT) {
-                      return (
-                        <div style={{ color: "gray" }}>
-                          Recorded delay for this hour: on time
-                        </div>
-                      );
+                      const formatted = formatDelaySeconds(absSeconds);
+                      if (raw > 0) {
+                        text = `${formatted} late (${absSeconds} seconds late)`;
+                      } else {
+                        text = `${formatted} early (${absSeconds} seconds early)`;
+                      }
                     }
 
-                    const formatted = formatDelaySeconds(abs);
+                    const labelPrefix =
+                      t.mlIsLate === 1
+                        ? "Prediction: likely late – "
+                        : t.mlIsLate === 0
+                        ? "Prediction: likely on time – "
+                        : "Predicted delay: ";
 
-                    if (raw > 0) {
-                      return (
-                        <div style={{ color: "purple" }}>
-                          Recorded delay for this hour: {formatted} late.
-                        </div>
-                      );
-                    } else {
-                      return (
-                        <div style={{ color: "purple" }}>
-                          Recorded delay for this hour: {formatted} early.
-                        </div>
-                      );
-                    }
+                    return (
+                      <div style={{ color: "#0066cc" }}>
+                        {labelPrefix}
+                        {text}
+                        {t.mlConfidenceScore && (
+                          <span> · confidence: {t.mlConfidenceScore}</span>
+                        )}
+                      </div>
+                    );
                   })()}
 
                 {t.originTime && t.destinationTime && (
@@ -457,16 +428,24 @@ export default function UserPage() {
           >
             <thead>
               <tr>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
                   Line
                 </th>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
+                  Headsign
+                </th>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
                   Origin → Destination
                 </th>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
-                  Stops
-                </th>
-                <th style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
                   Hist. avg delay
                 </th>
               </tr>
@@ -490,6 +469,12 @@ export default function UserPage() {
                   }
                 }
 
+                // headsign text, if headsign is not found --> destinationStopName
+                const headsignText =
+                  (line.headsign && line.headsign.trim().length > 0
+                    ? line.headsign
+                    : line.destinationStopName) ?? "—";
+
                 return (
                   <tr
                     key={key}
@@ -499,23 +484,22 @@ export default function UserPage() {
                       backgroundColor: isExpanded ? "#f5f5f5" : "transparent",
                     }}
                   >
+                    {/* Line */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>
                       {line.lineName}
                     </td>
+
+                    {/* Headsign */}
+                    <td style={{ padding: "0.25rem 0.5rem" }}>{headsignText}</td>
+
+                    {/* Origin → Destination + expandable stop list */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>
                       {line.originStopName} → {line.destinationStopName}
-                      {line.headsign &&
-                        line.headsign !== line.destinationStopName && (
-                          <div
-                            style={{
-                              fontSize: "0.85rem",
-                              color: "#555",
-                              marginTop: "0.15rem",
-                            }}
-                          >
-                            Headsign: {line.headsign}
-                          </div>
-                        )}
+                      {/* show number of stops as inline info */}
+                      <span style={{ marginLeft: "0.3rem", color: "#555" }}>
+                        · {line.numStops} stops
+                      </span>
+
                       {isExpanded && line.stops.length > 0 && (
                         <div
                           style={{
@@ -546,9 +530,8 @@ export default function UserPage() {
                         </div>
                       )}
                     </td>
-                    <td style={{ padding: "0.25rem 0.5rem" }}>
-                      {line.numStops}
-                    </td>
+
+                    {/* Hist. avg delay */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>{histLabel}</td>
                   </tr>
                 );
