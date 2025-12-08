@@ -52,8 +52,13 @@ def get_api_key():
     return key
 
 # Helper function to convert ISO duration to total minutes in int
-# From PT11M/PT1H5M into total minutes as integer
 def duration_iso_to_minutes(iso: str) -> int | None:
+    """
+    Turn a duration string from ResRobot (like "PT11M" OR "PT1H5M")
+    into a total minutes as an integer
+    Returns None if the input is missing or invalid
+    """
+
     if not iso or not iso.startswith("PT"):
         return None
 
@@ -64,8 +69,10 @@ def duration_iso_to_minutes(iso: str) -> int | None:
     # Example --> iso = "PT1H5M"
     for char in iso[2:]:
         if char.isdigit():
+            # Build up the number until we hit a unit (H or M)
             number += char
         else:
+            # When we hit a letter, we know the unit of the number we collected
             if not number:
                 continue
             value = int(number)
@@ -73,8 +80,10 @@ def duration_iso_to_minutes(iso: str) -> int | None:
                 minutes += value * 60
             elif char == "M":
                 minutes += value
+            # Reset the number buffer for the next part
             number = ""
 
+    # If we never added anything, return None
     return minutes or None
 
 
@@ -111,11 +120,13 @@ def call_ml_service(features: dict) -> tuple[int | None, str | None, float | Non
       - season
     """
 
+    # If the ML URL is missing
     if not ML_SERVICE_URL:
         print("Error: ML_SERVICE_URL not found")
         return None, None, None
 
     try:
+        # Send JSON payload with features to ML service
         resp = requests.post(ML_SERVICE_URL, json=features, timeout=5)
         resp.raise_for_status()
         data = resp.json()
@@ -128,8 +139,10 @@ def call_ml_service(features: dict) -> tuple[int | None, str | None, float | Non
         return is_late, confidence_score, predicted_delay
 
     except Exception as e:
+        # For now we jsut log and return None values
         print("Error calling ML prediction API:", e)
         return None, None, None
+
 
 def get_hist_delay_for_line(line_name: str) -> float | None:
     """
@@ -233,10 +246,12 @@ def get_delays_for_line_time(
             """
             params: list[object] = [key_line, hour, day_of_week]
 
+            # If we know the stop_sequence, we also filter on it
             if stop_sequence is not None:
                 base_query += " AND stop_sequence = ?"
                 params.append(stop_sequence)
 
+            # Order by stop and take the first match
             base_query += " ORDER BY stop_sequence ASC LIMIT 1"
 
             cur.execute(base_query, params)
@@ -268,14 +283,19 @@ def build_trip_legs(journeys: list[dict]) -> list[dict]:
     """
     Build a list of legs (walk + bus) with delay information
     for each SL bus leg (arrival at the leg's destination stop).
+
+    The result is a list of dictionaries that the frontend can render step by step:
+    walk parts and bus parts with delay predictions
     """
     legs: list[dict] = []
 
+    # Loop over each "Leg" in the ResRobot API response
     for journey in journeys:
         j_type = journey.get("type")
         origin = journey.get("Origin", {}) or {}
         destination = journey.get("Destination", {}) or {}
 
+        # Basic info that all legs share
         leg_base = {
             "type": j_type,
             "originName": origin.get("name"),
@@ -515,6 +535,7 @@ def find_best_stop(query: str) -> dict | None:
 
     q_lower = query.lower()
 
+    # Try to find an exact (case-insensitive) match on the name
     for stop in stops:
         name = (stop.get("name") or "").lower()
         if name == q_lower:
@@ -532,6 +553,7 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
     (catCode == "7", operatorCode == "275").
     """
 
+    # Query parameters for ResRobot trip search
     params = {
         "format": "json",
         "originId": origin_id,
@@ -552,10 +574,12 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
 
     trips: list[dict] = []
 
+    # Process each trip returned by ResRobot
     for raw_trip in raw_trips:
         origin = raw_trip.get("Origin", {}) or {}
         destination = raw_trip.get("Destination", {}) or {}
 
+        # Use real-time duration
         duration_iso = raw_trip.get("duration") or raw_trip.get("rtDuration")
         duration_minutes = duration_iso_to_minutes(duration_iso)
 
@@ -563,10 +587,10 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         if isinstance(journeys, dict):
             journeys = [journeys]
 
-        # Build detailed step-by-step legs (walk + bus)
+        # Build detailed step-by-step legs (walk + bus) for this trip
         legs = build_trip_legs(journeys)
 
-        # Identify the SL bus leg for this trip
+        # Identify the main SL bus leg for this trip (first JNY leg that is SL bus)
         main_journey = None
         main_product = None
 
@@ -751,6 +775,12 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
 
 # /api/travel-planner/stops/search/
 @require_GET
+"""
+API endpoint: /api/travel-planner/stops/search/?q=<stop name>
+
+Simplre wrapper around "fetch_stops_by_name"
+Returns stops that support bus traffic
+"""
 def stop_search(request):
     query = request.GET.get("q", "").strip()
     if not query:
@@ -777,6 +807,11 @@ def stop_search(request):
 # /api/travel-planner/trips/search/
 @require_GET
 def trip_search(request):
+    """
+    API endpoint: /api/travel-planner/trips/search/?originId=<id>&destId=<id>
+    Uses ResRobot extIds directly and returns a list of simplified trips.
+
+    """
     origin_id = request.GET.get("originId")
     dest_id = request.GET.get("destId")
 
