@@ -29,33 +29,43 @@ Functions that help implement certain side-logics for the main controller logic
 # ML_ARTIFACTS_ROOT: root to app folder then into ml_artifacts
 ML_ARTIFACTS_ROOT = Path(settings.BASE_DIR) / "ml_artifacts"
 
+# Load the ML model joblib files, in order for them to be used to predict delays
 def load_models_by_name(model_name: str = "default"):
+    print(f"CURRENT MODEL BEING USED: {model_name}")
     try:
+        # Get the ml_model object by name
         model_obj = MLModel.objects.get(name=model_name)
         version = model_obj.current_version
         if not version:
             print(f"[MODEL LOADER] No current_version set for model '{model_name}'.")
             return
+        # Isolate the paths of the regression joblib file and the logistic joblib file
         regression_path = version.regression_path
         logistic_path = version.classification_path
         regression_path = Path(regression_path)
         logistic_path = Path(logistic_path)
         
+        # Error checking in case the model paths are empty
         if not regression_path or not logistic_path:
             print(f"[MODEL LOADER] Model '{model_name}' has missing artifact paths.")
             return
-        
+        # Call the load_models function from "prediction.py" to load the regression and logistic model
         load_models(regression_path, logistic_path)
+        # DEBUGGING STATEMENT
         print(f"[MODEL LOADER] Successfully loaded models for '{model_name}'.")
     except MLModel.DoesNotExist:
+        # DEBUGGING STATEMENT
         print(f"[MODEL LOADER] No MLModel with name '{model_name}' found.")
     except Exception as e:
+        # DEBUGGING STATEMENT
         print(f"[MODEL LOADER] Error loading model '{model_name}': {e}")   
 
+    # DEBUGGING STATEMENT
     print("FINISH LOADING MODELS")
-load_models_by_name("Vaibhav's STIP Model")
 
+# Exempt from "Cross-Site Request Forgery"
 @csrf_exempt
+# This method calls the predict_bus_delay method from the "prediction.py" file in-order to predict the delay of a bus with one rows worth of data
 def predict_trip(request):
     if request.method != "POST":
         return JsonResponse({"error": "POST only"}, status=405)
@@ -193,6 +203,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         
         # Send back the created model
         serializer = self.get_serializer(ml_model)
+        load_models_by_name(ml_model)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
