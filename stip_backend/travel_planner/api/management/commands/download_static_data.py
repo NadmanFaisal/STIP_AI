@@ -1,38 +1,29 @@
 """
 This script downloads the latest GTFS static dataset and extracts it
-into a folder next to this script.
+into a temporary folder that can be used by build_bus_db command.
 
 Usage:
     python download_static_data.py
 
 Output:
-    team8/stip_backend/travel_planner/scripts/gtfs_sverige_2/...
+    /tmp/gtfs/ (or system temp directory)
 """
 
 from pathlib import Path
 import zipfile
 import requests
 from decouple import config
+import tempfile
+import os
 
 
 def get_operator() -> str:
-    """
-    Operator/region abbreviation used in the GTFS URL.
-    Example: 'sl', 'vasttrafik', etc.
-
-    Env var:
-        GTFS_OPERATOR (defaults to 'sl' if not set)
-    """
+    """Operator/region abbreviation used in the GTFS URL."""
     return config("GTFS_OPERATOR", default="sl")
 
 
 def get_static_api_key() -> str:
-    """
-    Read the GTFS static API key from the environment.
-
-    Env var:
-        GTFS_API_STATIC_KEY
-    """
+    """Read the GTFS static API key from the environment."""
     key = config("GTFS_API_STATIC_KEY", default="")
     if not key:
         raise RuntimeError(
@@ -43,13 +34,7 @@ def get_static_api_key() -> str:
 
 
 def get_static_url_template() -> str:
-    """
-    Read the GTFS static URL template from the environment.
-
-    Env var:
-        GTFS_STATIC_URL, e.g.
-        https://opendata.samtrafiken.se/gtfs/{operator}/{operator}.zip?key={key}
-    """
+    """Read the GTFS static URL template from the environment."""
     url = config("GTFS_STATIC_URL", default="")
     if not url:
         raise RuntimeError(
@@ -59,15 +44,23 @@ def get_static_url_template() -> str:
     return url
 
 
+def get_gtfs_directory() -> Path:
+    """
+    Get the directory where GTFS data should be extracted.
+    Uses /tmp/gtfs in production, or a temp directory.
+    """
+    # Use environment variable if set, otherwise use temp directory
+    gtfs_path = os.getenv("GTFS_EXTRACT_PATH", "/tmp/gtfs")
+    return Path(gtfs_path)
+
+
 def download_static_zip(api_url: str, dest_zip: Path) -> Path | None:
-    """
-    Download the GTFS ZIP file to dest_zip.
-    """
+    """Download the GTFS ZIP file to dest_zip."""
     print(f"Requesting GTFS static data: {api_url}")
-    resp = requests.get(api_url, stream=True)
+    resp = requests.get(api_url, stream=True, timeout=30)
     resp.raise_for_status()
 
-    # If we somehow got JSON/text instead of a ZIP, bail out with a helpful message.
+    # Check if we got JSON/text instead of a ZIP
     content_type = resp.headers.get("Content-Type", "")
     if "application/json" in content_type or "text" in content_type:
         print("  -> got JSON/text instead of ZIP:")
@@ -85,10 +78,10 @@ def download_static_zip(api_url: str, dest_zip: Path) -> Path | None:
 
 
 def extract_zip(zip_path: Path, dest_root: Path) -> None:
-    """
-    Extract zip_path into dest_root and then delete the ZIP.
-    """
+    """Extract zip_path into dest_root and then delete the ZIP."""
     print(f"Extracting {zip_path} into {dest_root}")
+    dest_root.mkdir(parents=True, exist_ok=True)
+    
     with zipfile.ZipFile(zip_path, "r") as zf:
         zf.extractall(dest_root)
 
@@ -97,17 +90,17 @@ def extract_zip(zip_path: Path, dest_root: Path) -> None:
     print(f"Removed ZIP {zip_path.name}")
 
 
-def main() -> None:
-    # Resolve paths relative to this script:
-    # .../team8/stip_backend/travel_planner/scripts
-    script_dir = Path(__file__).resolve().parent
-
-    # Extract into: scripts/gtfs_sverige_2/
-    dest_root = script_dir / "gtfs"
+def main() -> Path:
+    """
+    Download and extract GTFS data.
+    Returns the path to the extracted GTFS directory.
+    """
+    # Use temp directory or /tmp/gtfs
+    dest_root = get_gtfs_directory()
     dest_root.mkdir(parents=True, exist_ok=True)
 
-    # Store ZIP as: scripts/gtfs_sverige_2/gtfs_sverige_2.zip
-    zip_path = dest_root / "gtfs_sverige_2.zip"
+    # Store ZIP temporarily
+    zip_path = dest_root / "gtfs_data.zip"
 
     # Build API URL from .env config
     operator = get_operator()
@@ -118,9 +111,8 @@ def main() -> None:
 
     print(f"Operator: {operator}")
     print(f"Download destination folder: {dest_root}")
-    print(f"API URL: {api_url}")
 
-    # Always re-download to get the latest data
+    # Remove old data if exists
     if zip_path.exists():
         print(f"{zip_path} already exists, removing before download.")
         zip_path.unlink()
@@ -128,11 +120,14 @@ def main() -> None:
     result = download_static_zip(api_url, dest_zip=zip_path)
     if result is None:
         print("Failed to download ZIP. Exiting.")
-        return
+        raise RuntimeError("Failed to download GTFS data")
 
     # Extract
     extract_zip(zip_path, dest_root)
     print("Done fetching GTFS static data.")
+    print(f"Data available at: {dest_root}")
+    
+    return dest_root
 
 
 if __name__ == "__main__":
