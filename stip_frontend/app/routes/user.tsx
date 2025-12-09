@@ -168,6 +168,10 @@ function formatTimeForApi(d: Date): string {
   return `${hours}:${minutes}`; // HH:mm
 }
 
+// Helper function to get current time/date
+const today = new Date();
+today.setHours(0,0,0,0);
+
 // ResRobot URLs
 const API_BASE_URL = "http://127.0.0.1:8002/api/travel-planner";
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
@@ -405,6 +409,7 @@ export default function UserPage() {
             }}
             timeFormat="HH:mm"
             dateFormat="yyyy-MM-dd HH:mm"
+            minDate={today}
           />
         </label>
       </div>
