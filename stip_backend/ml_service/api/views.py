@@ -198,7 +198,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         
         # Send back the created model
         serializer = self.get_serializer(ml_model)
-        load_models_by_name(ml_model)
+        load_models_by_name(ml_model.name)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -327,3 +327,25 @@ def data_pipeline(request):
         "instructions": "Connect to cloud database and run: python manage.py data_pipeline <start> <end> <interval>",
         "reason": "Pipeline requires significant memory resources (4-8GB)"
     }, status=200)
+
+@csrf_exempt
+def load_model(request):
+    """Manually load a model by name"""
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+            model_name = data.get("name")
+            
+            if not model_name:
+                return JsonResponse({"error": "Model name required"}, status=400)
+            
+            load_models_by_name(model_name)
+            
+            return JsonResponse({
+                "status": "success",
+                "message": f"Model '{model_name}' loaded successfully"
+            })
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=500)
+    
+    return JsonResponse({"error": "POST only"}, status=405)
