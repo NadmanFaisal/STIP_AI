@@ -23,6 +23,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config('SECRET_KEY')
 
+TRUSTED_SERVICES = [ "polling_service", "notification_service", "travel_planner" ]
+
 # Secret key for services
 SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
 
