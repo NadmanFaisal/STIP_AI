@@ -35,3 +35,15 @@ class TestServiceAuthentication:
         with pytest.raises(AuthenticationFailed):
             auth.authenticate(request)
 
+    def test_untrusted_service(self):
+        token = jwt.encode({"service": "untrusted_service"}, settings.SERVICE_SECRET_KEY, algorithm='HS256')
+        
+        factory = APIRequestFactory()
+        request = factory.get('/')
+        request.headers = {'X-Service-Token': token}
+
+        auth = ServiceTokenAuthentication()
+        
+        with pytest.raises(AuthenticationFailed) as reply:
+            auth.authenticate(request)
+        assert "Unknown service" in str(reply.value)
