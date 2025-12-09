@@ -17,6 +17,7 @@ from django.http import JsonResponse  # to return JSON back to client
 from django.views.decorators.http import require_GET  # ensure this view only accepts GET requests
 from dotenv import load_dotenv  # Load env file and read API key
 import sqlite3  # SQLite access
+from datetime import datetime  # to calculate hour and day_of_week
 
 # Load .env from the project root (team8/.env)
 # __file__ variable set to the path of current py file
@@ -26,11 +27,19 @@ import sqlite3  # SQLite access
 BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
 load_dotenv(BASE_DIR / ".env")
 
-# Path to the ML SQLite DB
-DB_PATH = BASE_DIR / "stip_backend" / "data" / "db.sqlite3"
+# Path to the ML SQLite DB (bus_data)
+DB_PATH = BASE_DIR / "stip_backend" / "ml_service" / "api" / "data" / "db.sqlite3"
+# Path to the static bus table DB (bus_table_information)
+BUS_INFO_DB_PATH = BASE_DIR / "stip_backend" / "travel_planner" / "bus_table_information.db"
 # Initialize base url for ResRobot API
 RESROBOT_STOP_SEARCH_URL = "https://api.resrobot.se/v2.1/location.name"
 RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
+
+# ML prediction service URL
+ML_SERVICE_URL = os.getenv(
+    "ML_SERVICE_URL",
+    "http://127.0.0.1:8001/api/predict/",
+)
 
 # Function to get API KEY
 def get_api_key():
@@ -43,8 +52,13 @@ def get_api_key():
     return key
 
 # Helper function to convert ISO duration to total minutes in int
-# From PT11M/PT1H5M into total minutes as integer
 def duration_iso_to_minutes(iso: str) -> int | None:
+    """
+    Turn a duration string from ResRobot (like "PT11M" OR "PT1H5M")
+    into a total minutes as an integer
+    Returns None if the input is missing or invalid
+    """
+
     if not iso or not iso.startswith("PT"):
         return None
 
@@ -55,8 +69,10 @@ def duration_iso_to_minutes(iso: str) -> int | None:
     # Example --> iso = "PT1H5M"
     for char in iso[2:]:
         if char.isdigit():
+            # Build up the number until we hit a unit (H or M)
             number += char
         else:
+            # When we hit a letter, we know the unit of the number we collected
             if not number:
                 continue
             value = int(number)
@@ -64,9 +80,68 @@ def duration_iso_to_minutes(iso: str) -> int | None:
                 minutes += value * 60
             elif char == "M":
                 minutes += value
+            # Reset the number buffer for the next part
             number = ""
 
+    # If we never added anything, return None
     return minutes or None
+
+
+# Calculate the season number for date in search
+def compute_season(dt: datetime) -> int:
+    """
+    Map month -> season code used by the ML pipeline.
+    0. winter (Dec–Feb), 1: spring (Mar–May), 2: summer (Jun–Aug), 3: autumn (Sep–Nov)
+    """
+    m = dt.month
+    if m in (12, 1, 2):
+        return 0
+    if m in (3, 4, 5):
+        return 1
+    if m in (6, 7, 8):
+        return 2
+    return 3
+
+
+# Function to call ml_service and return json response
+def call_ml_service(features: dict) -> tuple[int | None, str | None, float | None]:
+    """
+    Call the ml_service with feature payload and
+    returns is_late, confidence_score, predicted_delay_seconds
+
+    features contain:
+      - date
+      - route_id
+      - route_type
+      - route_direction
+      - hour
+      - day_of_week
+      - stop_sequence
+      - season
+    """
+
+    # If the ML URL is missing
+    if not ML_SERVICE_URL:
+        print("Error: ML_SERVICE_URL not found")
+        return None, None, None
+
+    try:
+        # Send JSON payload with features to ML service
+        resp = requests.post(ML_SERVICE_URL, json=features, timeout=5)
+        resp.raise_for_status()
+        data = resp.json()
+
+        # Extract fields
+        is_late = data.get("is_late")
+        confidence_score = data.get("confidence_score")
+        predicted_delay = data.get("predicted_delay_seconds")
+
+        return is_late, confidence_score, predicted_delay
+
+    except Exception as e:
+        # For now we jsut log and return None values
+        print("Error calling ML prediction API:", e)
+        return None, None, None
 
 
 def get_hist_delay_for_line(line_name: str) -> float | None:
@@ -79,13 +154,11 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
     if not line_name:
         return None
 
-
-
     key = str(line_name).strip()
 
     # Validation that DB exists
     if not DB_PATH.exists():
-        print("[delay_lookup] DB file does not exist:", DB_PATH)
+        print("DB file does not exist:", DB_PATH)
         return None
 
     try:
@@ -116,9 +189,284 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
     return float(hist_value)
 
 
+def get_delays_for_line_time(
+    line_name: str,
+    origin_date: str | None,
+    origin_time: str | None,
+    stop_sequence: int | None = None,
+) -> tuple[float | None, float | None]:
+    """
+    Look up both:
+    1. ground_truth (actual delay label in seconds)
+    2. hist_avg_delay (already calculated average historical delay)
+
+    for a specific line at the given hour and day_of_week, and if available
+    also for a specific stop_sequence.
+
+    We get hour + day_of_week from the origin date/time of the trip.
+    hour: 0-23
+    day_of_week: 0 = Monday ... 6 = Sunday
+
+    """
+    # If no line_name or origin date/time was found
+    if not line_name or not origin_date or not origin_time:
+        return (None, None)
+
+    # Parse date+time from the ResRobot strings
+    try:
+        # Most responses are "YYYY-MM-DD" and "HH:MM:SS"
+        dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M:%S")
+    except ValueError:
+        try:
+            # Fallback if time is "HH:MM"
+            dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M")
+        except ValueError as e:
+            print("Failed to parse datetime:", e)
+            return None, None
+
+    hour = dt.hour               # 0-23
+    day_of_week = dt.weekday()   # 0=Mon ... 6=Sun
+
+    key_line = str(line_name).strip()
+
+    if not DB_PATH.exists():
+        print("DB file does not exist:", DB_PATH)
+        return None, None
+
+    try:
+        with sqlite3.connect(DB_PATH) as conn:
+            cur = conn.cursor()
+            # ONE row for this line/hour/day_of_week.
+            base_query = """
+                SELECT ground_truth, hist_avg_delay
+                FROM bus_data
+                WHERE TRIM(line_name) = ?
+                  AND hour = ?
+                  AND day_of_week = ?
+            """
+            params: list[object] = [key_line, hour, day_of_week]
+
+            # If we know the stop_sequence, we also filter on it
+            if stop_sequence is not None:
+                base_query += " AND stop_sequence = ?"
+                params.append(stop_sequence)
+
+            # Order by stop and take the first match
+            base_query += " ORDER BY stop_sequence ASC LIMIT 1"
+
+            cur.execute(base_query, params)
+            row = cur.fetchone()
+    except Exception as e:
+        print("ERROR when querying DB:", e)
+        return None, None
+
+    if not row:
+        print(
+            f"No row for line='{key_line}', "
+            f"hour={hour}, day_of_week={day_of_week}, stop_sequence={stop_sequence}"
+        )
+        return None, None
+
+    ground_truth, hist_delay = row
+
+    gt_val = float(ground_truth) if ground_truth is not None else None
+    hist_val = float(hist_delay) if hist_delay is not None else None
+
+    print(
+        f"line='{key_line}', hour={hour}, dow={day_of_week}, stop_seq={stop_sequence} "
+        f"-> ground_truth={gt_val}, hist_avg_delay={hist_val}"
+    )
+
+    return gt_val, hist_val
+
+def build_trip_legs(journeys: list[dict]) -> list[dict]:
+    """
+    Build a list of legs (walk + bus) with delay information
+    for each SL bus leg (arrival at the leg's destination stop).
+
+    The result is a list of dictionaries that the frontend can render step by step:
+    walk parts and bus parts with delay predictions
+    """
+    legs: list[dict] = []
+
+    # Loop over each "Leg" in the ResRobot API response
+    for journey in journeys:
+        j_type = journey.get("type")
+        origin = journey.get("Origin", {}) or {}
+        destination = journey.get("Destination", {}) or {}
+
+        # Basic info that all legs share
+        leg_base = {
+            "type": j_type,
+            "originName": origin.get("name"),
+            "destinationName": destination.get("name"),
+            "originTime": origin.get("time"),
+            "originDate": origin.get("date"),
+            "destinationTime": destination.get("time"),
+            "destinationDate": destination.get("date"),
+        }
+
+        # Non-public-transport legs (I.e WALK) – no delay info
+        if j_type != "JNY":
+            mode = "walk" if j_type == "WALK" else "other"
+
+            leg = {
+                **leg_base,
+                "mode": mode,
+                "lineName": None,
+                "lineId": None,
+                "groundTruthDelay": None,
+                "histAvgDelaySeconds": None,
+                "mlIsLate": None,
+                "mlConfidenceScore": None,
+                "mlPredictedDelaySeconds": None,
+            }
+            legs.append(leg)
+            continue
+
+        products = journey.get("Product") or []
+        if isinstance(products, dict):
+            products = [products]
+
+        bus_product = None
+        for p in products:
+            cat_code = str(p.get("catCode") or "")
+            operator_code = str(p.get("operatorCode") or "")
+            if cat_code == "7" and operator_code == "275":
+                bus_product = p
+                break
+
+        line_name = None
+        line_id = None
+        if bus_product:
+            line_name = (
+                bus_product.get("displayNumber")
+                or bus_product.get("line")
+                or bus_product.get("num")
+                or bus_product.get("name")
+            )
+            line_id = bus_product.get("lineId") or bus_product.get("num")
+
+        # Stops along this leg
+        stops_data = journey.get("Stops", {}).get("Stop")
+        if isinstance(stops_data, dict):
+            stops_data = [stops_data]
+
+        # If we cannot resolve this as an SL bus leg, still add a generic JNY leg
+        if not line_name or not line_id or not isinstance(stops_data, list) or not stops_data:
+            leg = {
+                **leg_base,
+                "mode": "bus" if bus_product else "other",
+                "lineName": line_name,
+                "lineId": line_id,
+                "groundTruthDelay": None,
+                "histAvgDelaySeconds": None,
+                "mlIsLate": None,
+                "mlConfidenceScore": None,
+                "mlPredictedDelaySeconds": None,
+            }
+            legs.append(leg)
+            continue
+
+        # Find the destination stop within the stop list
+        dest_id = destination.get("id") or destination.get("extId")
+        dest_name = destination.get("name")
+
+        dest_index: int | None = None
+        for idx, s in enumerate(stops_data):
+            s_id = s.get("id") or s.get("extId")
+            s_name = s.get("name")
+            if (dest_id and s_id == dest_id) or (dest_name and s_name == dest_name):
+                dest_index = idx
+                break
+
+        if dest_index is None:
+            dest_index = len(stops_data) - 1
+
+        dest_stop = stops_data[dest_index]
+        stop_sequence = dest_index + 1
+
+        date = dest_stop.get("arrDate") or dest_stop.get("depDate")
+        time = dest_stop.get("arrTime") or dest_stop.get("depTime")
+
+        dt = None
+        if date and time:
+            for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+                try:
+                    dt = datetime.strptime(f"{date} {time}", fmt)
+                    break
+                except ValueError:
+                    continue
+
+        hour: int | None = dt.hour if dt else None
+        day_of_week: int | None = dt.weekday() if dt else None
+        season: int | None = compute_season(dt) if dt else None
+
+        # Historical delay from DB for this stop
+        gt_val: float | None = None
+        hist_val: float | None = None
+        if line_name and date and time:
+            gt_val, hist_val = get_delays_for_line_time(
+                line_name, date, time, stop_sequence=stop_sequence
+            )
+
+        # ML prediction for this stop
+        ml_is_late: int | None = None
+        ml_confidence: str | None = None
+        ml_delay: float | None = None
+
+        route_direction_raw = (
+            journey.get("directionId")
+            or journey.get("dir")
+            or journey.get("direction")
+        )
+        try:
+            route_direction: int | None = int(route_direction_raw)
+        except (TypeError, ValueError):
+            route_direction = 0  # safe default
+
+        # route_type is always 700 for buses
+        route_type: int | None = 700
+
+        if dt and hour is not None and day_of_week is not None:
+            ml_features = {
+                "date": date,
+                "route_id": line_id,
+                "route_type": route_type,
+                "route_direction": route_direction,
+                "hour": hour,
+                "day_of_week": day_of_week,
+                "stop_sequence": stop_sequence,
+                "season": season,
+                "line_name": line_name,
+                "hist_avg_delay": hist_val,
+            }
+            (
+                ml_is_late,
+                ml_confidence,
+                ml_delay,
+            ) = call_ml_service(ml_features)
+
+        leg = {
+            **leg_base,
+            "mode": "bus",
+            "lineName": line_name,
+            "lineId": line_id,
+            "groundTruthDelay": gt_val,
+            "histAvgDelaySeconds": hist_val,
+            "mlIsLate": ml_is_late,
+            "mlConfidenceScore": ml_confidence,
+            "mlPredictedDelaySeconds": ml_delay,
+        }
+        legs.append(leg)
+
+    return legs
+
+
 def fetch_stops_by_name(query: str) -> list[dict]:
     """
     Call ResRobot and return a simple list of stops
+    Only keep stops which have BUS traffic (products bit 128).
     """
 
     # Build ResRobot URL query parameters
@@ -132,13 +480,34 @@ def fetch_stops_by_name(query: str) -> list[dict]:
     response.raise_for_status()
 
     data = response.json()
-    full_data_list = data.get("stopLocationOrCoordLocation", [])
+    full_data_list = data.get("stopLocationOrCoordLocation")
+    if full_data_list is None:
+        full_data_list = data.get("StopLocation", [])
+
+    if isinstance(full_data_list, dict):
+        full_data_list = [full_data_list]
 
     stops: list[dict] = []
+    BUS_BIT = 128  # from Trafiklab "common request products": buses
 
     for item in full_data_list:
-        stop = item.get("StopLocation")
+        # In stopLocationOrCoordLocation, actual data is under "StopLocation"
+        stop = item.get("StopLocation") if isinstance(item, dict) else None
         if not stop:
+            # Might already be a StopLocation object
+            stop = item if isinstance(item, dict) else None
+        if not stop:
+            continue
+
+        # Filter to only stops that have buses (products bit 128 set)
+        products_mask_raw = stop.get("products")
+        try:
+            products_mask = int(products_mask_raw)
+        except (TypeError, ValueError):
+            products_mask = 0
+
+        if products_mask & BUS_BIT == 0:
+            # This stop has no bus traffic, skip it
             continue
 
         stops.append(
@@ -156,6 +525,8 @@ def find_best_stop(query: str) -> dict | None:
     Pick the best matching stop for the input name, or None if none was found.
     1. Try exact name match
     2. Fallback: first result
+
+    fetch_stops_by_name already restricts this to bus stops.
     """
 
     stops = fetch_stops_by_name(query)
@@ -164,6 +535,7 @@ def find_best_stop(query: str) -> dict | None:
 
     q_lower = query.lower()
 
+    # Try to find an exact (case-insensitive) match on the name
     for stop in stops:
         name = (stop.get("name") or "").lower()
         if name == q_lower:
@@ -175,8 +547,13 @@ def find_best_stop(query: str) -> dict | None:
 def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
     """
     Call ResRobot trip API for given origin/dest extIds and return simplified trips.
+
+    Request only buses (products=128) from SL (operators=275).
+    From the returned trips, only keep trips that contain an SL BUS
+    (catCode == "7", operatorCode == "275").
     """
 
+    # Query parameters for ResRobot trip search
     params = {
         "format": "json",
         "originId": origin_id,
@@ -184,6 +561,9 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         "passlist": "true",
         "showPassingPoints": "true",
         "accessId": get_api_key(),
+        # Request only bus products and SL as operator
+        "products": "128",
+        "operators": "275",
     }
 
     response = requests.get(RESROBOT_TRIP_SEARCH_URL, params=params, timeout=5)
@@ -194,10 +574,12 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
 
     trips: list[dict] = []
 
+    # Process each trip returned by ResRobot
     for raw_trip in raw_trips:
         origin = raw_trip.get("Origin", {}) or {}
         destination = raw_trip.get("Destination", {}) or {}
 
+        # Use real-time duration
         duration_iso = raw_trip.get("duration") or raw_trip.get("rtDuration")
         duration_minutes = duration_iso_to_minutes(duration_iso)
 
@@ -205,42 +587,164 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         if isinstance(journeys, dict):
             journeys = [journeys]
 
+        # Build detailed step-by-step legs (walk + bus) for this trip
+        legs = build_trip_legs(journeys)
+
+        # Identify the main SL bus leg for this trip (first JNY leg that is SL bus)
         main_journey = None
+        main_product = None
+
         for journey in journeys:
-            if journey.get("type") == "JNY":
-                main_journey = journey
+            # Only consider public transport legs
+            if journey.get("type") != "JNY":
+                continue
+
+            products = journey.get("Product") or []
+            if isinstance(products, dict):
+                products = [products]
+
+            for p in products:
+                cat_code = str(p.get("catCode") or "")
+                operator_code = str(p.get("operatorCode") or "")
+
+                # catCode=7 => bus, operator 275 => SL
+                is_bus = cat_code == "7"
+                is_sl = operator_code == "275"
+
+                if is_bus and is_sl:
+                    main_journey = journey
+                    main_product = p
+                    break
+
+            if main_journey:
                 break
+
+        # If this trip has no SL bus leg at all, skip it
+        if not main_journey or not main_product:
+            continue
 
         num_stops = None
         line_name = None
         line_id = None
 
-        if main_journey:
-            # Count stops on this journey
-            stops_data = main_journey.get("Stops", {}).get("Stop")
-            if isinstance(stops_data, dict):
-                stops_data = [stops_data]
-            if isinstance(stops_data, list):
-                num_stops = len(stops_data)
+        # Count stops on this SL bus journey
+        stops_data = main_journey.get("Stops", {}).get("Stop")
+        if isinstance(stops_data, dict):
+            stops_data = [stops_data]
+        if isinstance(stops_data, list):
+            num_stops = len(stops_data)
 
-            # Extract line info from Product
-            products = main_journey.get("Product") or []
-            if isinstance(products, dict):
-                products = [products]
+        # Extract line info from the chosen Product.
+        # Prefer numeric line identifiers for DB lookup (I.e. "1").
+        line_name = (
+            main_product.get("displayNumber")
+            or main_product.get("line")
+            or main_product.get("num")
+            or main_product.get("name")
+        )
+        line_id = main_product.get("lineId") or main_product.get("num")
 
-            if products:
-                p0 = products[0]
-                line_name = (
-                    p0.get("displayNumber")
-                    or p0.get("name")
-                    or p0.get("line")
-                )
-                line_id = p0.get("lineId") or p0.get("num")
-
-        # Look up expected historical delay for this line
+        ground_truth_delay: float | None = None
         hist_delay_seconds: float | None = None
-        if line_name:
+
+        # placeholders for ML result
+        ml_is_late: int | None = None
+        ml_confidence_score: str | None = None
+        ml_predicted_delay_seconds: float | None = None
+
+        # Try to get trip-level delay from the last SL bus leg
+        for leg in reversed(legs):
+            if leg.get("mode") == "bus":
+                ground_truth_delay = leg.get("groundTruthDelay")
+                hist_delay_seconds = leg.get("histAvgDelaySeconds")
+                ml_is_late = leg.get("mlIsLate")
+                ml_confidence_score = leg.get("mlConfidenceScore")
+                ml_predicted_delay_seconds = leg.get("mlPredictedDelaySeconds")
+                break
+
+        origin_date = origin.get("date")
+        origin_time = origin.get("time")
+
+        # Historical label & avg
+        if line_name and origin_date and origin_time and hist_delay_seconds is None:
+            gt_val, hist_val = get_delays_for_line_time(
+                line_name, origin_date, origin_time
+            )
+            ground_truth_delay = gt_val
+            hist_delay_seconds = hist_val
+
+        if hist_delay_seconds is None and line_name:
             hist_delay_seconds = get_hist_delay_for_line(line_name)
+
+        # Build features for ML and call ml_service
+        dt: datetime | None = None
+        if origin_date and origin_time:
+            for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"):
+                try:
+                    dt = datetime.strptime(f"{origin_date} {origin_time}", fmt)
+                    break
+                except ValueError:
+                    continue
+
+        hour: int | None = dt.hour if dt else None
+        day_of_week: int | None = dt.weekday() if dt else None
+        season: int | None = compute_season(dt) if dt else None
+
+        # route_type is always 700 for buses
+        route_type: int | None = 700
+
+        # stop_sequence for the origin stop within this Leg
+        stop_sequence: int | None = None
+        if isinstance(stops_data, list):
+            origin_ext = origin.get("id") or origin.get("extId")
+            origin_name = origin.get("name")
+            for idx, s in enumerate(stops_data, start=1):
+                s_ext = s.get("id") or s.get("extId")
+                s_name = s.get("name")
+                if (origin_ext and s_ext == origin_ext) or (
+                    origin_name and s_name == origin_name
+                ):
+                    stop_sequence = idx
+                    break
+            if stop_sequence is None and stops_data:
+                # treat origin as first stop
+                stop_sequence = 1
+
+        # route_direction from journey metadata
+        route_direction_raw = (
+            main_journey.get("directionId")
+            or main_journey.get("dir")
+            or main_journey.get("direction")
+        )
+        try:
+            route_direction: int | None = int(route_direction_raw)
+        except (TypeError, ValueError):
+            route_direction = 0  # safe default
+
+        # Only call ML if we have the key features and no leg-level ML
+        if (
+            dt
+            and line_id
+            and stop_sequence is not None
+            and ml_predicted_delay_seconds is None
+        ):
+            ml_features = {
+                "date": origin_date,
+                "route_id": line_id,
+                "route_type": route_type,
+                "route_direction": route_direction,
+                "hour": hour,
+                "day_of_week": day_of_week,
+                "stop_sequence": stop_sequence,
+                "season": season,
+                "line_name": line_name,
+                "hist_avg_delay": hist_delay_seconds,
+            }
+            (
+                ml_is_late,
+                ml_confidence_score,
+                ml_predicted_delay_seconds,
+            ) = call_ml_service(ml_features)
 
         trips.append(
             {
@@ -251,11 +755,18 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
                 "numStops": num_stops,
                 "lineName": line_name,
                 "lineId": line_id,
-                "originTime": origin.get("time"),
-                "originDate": origin.get("date"),
+                "originTime": origin_time,
+                "originDate": origin_date,
                 "destinationTime": destination.get("time"),
                 "destinationDate": destination.get("date"),
+                "groundTruthDelay": ground_truth_delay,
                 "histAvgDelaySeconds": hist_delay_seconds,
+                # ML prediction fields in response
+                "mlIsLate": ml_is_late,
+                "mlConfidenceScore": ml_confidence_score,
+                "mlPredictedDelaySeconds": ml_predicted_delay_seconds,
+                # Step by step legs/journeys (walk + bus with per-leg delays)
+                "legs": legs,
             }
         )
 
@@ -264,6 +775,12 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
 
 # /api/travel-planner/stops/search/
 @require_GET
+"""
+API endpoint: /api/travel-planner/stops/search/?q=<stop name>
+
+Simplre wrapper around "fetch_stops_by_name"
+Returns stops that support bus traffic
+"""
 def stop_search(request):
     query = request.GET.get("q", "").strip()
     if not query:
@@ -277,12 +794,24 @@ def stop_search(request):
             status=502,
         )
 
+    # If filtering to bus stops removed everything, return error
+    if not stops:
+        return JsonResponse(
+            {"error": "No bus stops found matching that query."},
+            status=404,
+        )
+
     return JsonResponse({"stops": stops}, status=200)
 
 
 # /api/travel-planner/trips/search/
 @require_GET
 def trip_search(request):
+    """
+    API endpoint: /api/travel-planner/trips/search/?originId=<id>&destId=<id>
+    Uses ResRobot extIds directly and returns a list of simplified trips.
+
+    """
     origin_id = request.GET.get("originId")
     dest_id = request.GET.get("destId")
 
@@ -295,6 +824,13 @@ def trip_search(request):
         return JsonResponse(
             {"error": "Failed to reach ResRobot", "details": str(e)},
             status=502,
+        )
+
+    # return clear error when no SL bus trips were found
+    if not trips:
+        return JsonResponse(
+            {"error": "No SL bus trips found between the given stops."},
+            status=404,
         )
 
     return JsonResponse({"trips": trips}, status=200)
@@ -323,14 +859,14 @@ def full_trip_search(request):
         origin_stop = find_best_stop(origin_name)
         if not origin_stop:
             return JsonResponse(
-                {"error": f"No stop found for origin `{origin_name}`"},
+                {"error": f"No bus stop found for origin `{origin_name}`"},
                 status=404,
             )
 
         dest_stop = find_best_stop(dest_name)
         if not dest_stop:
             return JsonResponse(
-                {"error": f"No stop found for destination `{dest_name}`"},
+                {"error": f"No bus stop found for destination `{dest_name}`"},
                 status=404,
             )
 
@@ -338,6 +874,18 @@ def full_trip_search(request):
         dest_id = dest_stop["extId"]
 
         trips = get_trips_for_ids(origin_id, dest_id)
+
+        # error when no SL bus trips exist between these stops
+        if not trips:
+            return JsonResponse(
+                {
+                    "error": (
+                        "No SL bus trips found between the selected stops. "
+                        "Try a different time or nearby bus stops."
+                    )
+                },
+                status=404,
+            )
 
     except requests.RequestException as e:
         return JsonResponse(
@@ -352,3 +900,166 @@ def full_trip_search(request):
             "trips": trips,
         }
     )
+
+# /api/travel-planner/bus-lines/
+@require_GET
+def bus_lines(request):
+    """
+    Return an overview of all SL bus lines (one entry per line + direction),
+    including:
+      * lineName (route_short_name --> "1")
+      * headsign
+      * originStopName / destinationStopName
+      * numStops
+      * histAvgDelaySeconds (avg hist_avg_delay from bus_data)
+      * stops[] (ordered list of stops with sequence + id + name)
+    """
+
+    # Read static bus stop table from bus_table_information.db
+    if not BUS_INFO_DB_PATH.exists():
+        return JsonResponse(
+            {"error": f"Bus info DB not found at {BUS_INFO_DB_PATH}"},
+            status=500,
+        )
+
+    try:
+        with sqlite3.connect(BUS_INFO_DB_PATH) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """
+                SELECT route_short_name,
+                       direction_id,
+                       stop_headsign,
+                       stop_sequence,
+                       stop_id,
+                       stop_name
+                FROM bus_stop_sequence
+                ORDER BY route_short_name, direction_id, stop_sequence
+                """
+            )
+            rows = cur.fetchall()
+    except Exception as e:
+        print("ERROR reading bus_stop_sequence:", e)
+        return JsonResponse(
+            {"error": "Failed to read bus stop table"},
+            status=500,
+        )
+
+    if not rows:
+        return JsonResponse({"busLines": []}, status=200)
+
+    # key: (route_short_name, direction_id as string)
+    lines_map: dict[tuple[str, str], dict] = {}
+
+    for route_short_name, direction_id, trip_headsign, stop_sequence, stop_id, stop_name in rows:
+        dir_str = str(direction_id)
+        key = (route_short_name, dir_str)
+
+        line_entry = lines_map.get(key)
+        if not line_entry:
+            # Initialize a new line+direction
+            try:
+                dir_int = int(direction_id)
+            except (TypeError, ValueError):
+                dir_int = 0
+
+            line_entry = {
+                "lineName": route_short_name,
+                "directionId": dir_int,
+                "headsign": trip_headsign,
+                "stops": [],
+            }
+            lines_map[key] = line_entry
+
+        # Add stop
+        try:
+            seq_int = int(stop_sequence)
+        except (TypeError, ValueError):
+            seq_int = 0
+
+        line_entry["stops"].append(
+            {
+                "stopSequence": seq_int,
+                "stopId": stop_id,
+                "stopName": stop_name,
+            }
+        )
+
+        # Store the first non-empty headsign we see
+        if not line_entry.get("headsign") and trip_headsign:
+            line_entry["headsign"] = trip_headsign
+
+    # Post-process each line: sort stops, set origin/destination, numStops, fallback headsign
+    for key, line_entry in lines_map.items():
+        stops = line_entry["stops"]
+        stops.sort(key=lambda s: s["stopSequence"])
+
+        if stops:
+            line_entry["originStopName"] = stops[0]["stopName"]
+            line_entry["destinationStopName"] = stops[-1]["stopName"]
+        else:
+            line_entry["originStopName"] = None
+            line_entry["destinationStopName"] = None
+
+        line_entry["numStops"] = len(stops)
+
+        # If headsign is still missing, use last stop name as a fallback
+        if not line_entry.get("headsign") and stops:
+            line_entry["headsign"] = stops[-1]["stopName"]
+
+    # Attach delay stats from ML DB (db.sqlite3 / bus_data)
+    stats_rows = []
+    if DB_PATH.exists():
+        try:
+            with sqlite3.connect(DB_PATH) as conn:
+                cur = conn.cursor()
+                cur.execute(
+                    """
+                    SELECT TRIM(line_name) AS line_name,
+                           route_direction,
+                           AVG(hist_avg_delay) AS avg_hist,
+                           AVG(ground_truth) AS avg_gt
+                    FROM bus_data
+                    GROUP BY TRIM(line_name), route_direction
+                    """
+                )
+                stats_rows = cur.fetchall()
+        except Exception as e:
+            print("ERROR reading bus_data:", e)
+            stats_rows = []
+    else:
+        print("ML DB does not exist:", DB_PATH)
+
+    stats_map: dict[tuple[str, str], dict] = {}
+    for line_name, route_direction, avg_hist, avg_gt in stats_rows:
+        stats_map[(str(line_name), str(route_direction))] = {
+            "hist": avg_hist,
+            "gt": avg_gt,
+        }
+
+    # Apply stats to each line entry
+    for (route_short_name, dir_str), line_entry in lines_map.items():
+        stat = stats_map.get((route_short_name, dir_str))
+        if stat:
+            line_entry["histAvgDelaySeconds"] = (
+                float(stat["hist"]) if stat["hist"] is not None else None
+            )
+            line_entry["avgGroundTruthSeconds"] = (
+                float(stat["gt"]) if stat["gt"] is not None else None
+            )
+        else:
+            line_entry["histAvgDelaySeconds"] = None
+            line_entry["avgGroundTruthSeconds"] = None
+
+    # Sort lines output: numeric lineName first, then direction
+    def line_sort_key(item: tuple[tuple[str, str], dict]):
+        (line_name, dir_str), entry = item
+        try:
+            n = int(line_name)
+        except (TypeError, ValueError):
+            n = 9999
+        return (n, line_name, entry["directionId"])
+
+    sorted_lines = [entry for _, entry in sorted(lines_map.items(), key=line_sort_key)]
+
+    return JsonResponse({"busLines": sorted_lines}, status=200)

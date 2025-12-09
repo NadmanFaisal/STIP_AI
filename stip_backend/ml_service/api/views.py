@@ -4,12 +4,14 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 
 from .models import MLModel, MLModelVersion
 from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .model_training.training_wrapper import train_models_for_name
-
+from .model_training.prediction import load_models, predict_multiple, predict_bus_delay
+import json
 import os
 import shutil
 from pathlib import Path
@@ -23,8 +25,88 @@ Helper function for ML Controller:-
 Functions that help implement certain side-logics for the main controller logic
 """
 
+
 # ML_ARTIFACTS_ROOT: root to app folder then into ml_artifacts
 ML_ARTIFACTS_ROOT = Path(settings.BASE_DIR) / "ml_artifacts"
+
+# Load the ML model joblib files, in order for them to be used to predict delays
+def load_models_by_name(model_name: str = "default"):
+    print(f"CURRENT MODEL BEING USED: {model_name}")
+    try:
+        # Get the ml_model object by name
+        model_obj = MLModel.objects.get(name=model_name)
+        version = model_obj.current_version
+        if not version:
+            print(f"[MODEL LOADER] No current_version set for model '{model_name}'.")
+            return
+        # Isolate the paths of the regression joblib file and the logistic joblib file
+        regression_path = version.regression_path
+        logistic_path = version.classification_path
+        regression_path = Path(regression_path)
+        logistic_path = Path(logistic_path)
+        
+        # Error checking in case the model paths are empty
+        if not regression_path or not logistic_path:
+            print(f"[MODEL LOADER] Model '{model_name}' has missing artifact paths.")
+            return
+        # Call the load_models function from "prediction.py" to load the regression and logistic model
+        load_models(regression_path, logistic_path)
+        # DEBUGGING STATEMENT
+        print(f"[MODEL LOADER] Successfully loaded models for '{model_name}'.")
+    except MLModel.DoesNotExist:
+        # DEBUGGING STATEMENT
+        print(f"[MODEL LOADER] No MLModel with name '{model_name}' found.")
+    except Exception as e:
+        # DEBUGGING STATEMENT
+        print(f"[MODEL LOADER] Error loading model '{model_name}': {e}")   
+
+    # DEBUGGING STATEMENT
+    print("FINISH LOADING MODELS")
+
+# Exempt from "Cross-Site Request Forgery"
+@csrf_exempt
+# This method calls the predict_bus_delay method from the "prediction.py" file in-order to predict the delay of a bus with one rows worth of data
+def predict_trip(request):
+    if request.method != "POST":
+        return JsonResponse({"error": "POST only"}, status=405)
+
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    # Case 1 — Single dictionary (what travel_planner sends right now)
+    if isinstance(data, dict):
+        route_id = data.get("route_id")
+        if route_id is None:
+            return JsonResponse({"error": "Missing 'route_id' in payload"}, status=400)
+
+        try:
+            # Single-row prediction
+            result = predict_bus_delay(data)
+        except Exception as e:
+            print("[predict_trip] Error in predict_bus_delay(single):", e)
+            return JsonResponse({"error": "Prediction failed"}, status=500)
+
+        # Shape matches travel_planner.call_ml_service expectations:
+        # { "is_late": ..., "confidence_score": ..., "predicted_delay_seconds": ... }
+        print("THIS IS THE CONTINUOUS DELAY", result)
+        return JsonResponse(result, status=200)
+
+    # Case 2 — List of dictionaries (batch mode)
+    if isinstance(data, list):
+        try:
+            # {route_id: {is_late, confidence_score, predicted_delay_seconds}, ...}
+            result = predict_multiple(data)
+        except Exception as e:
+            print("[predict_trip] Error in predict_multiple(batch):", e)
+            return JsonResponse({"error": "Prediction failed"}, status=500)
+
+        # result is a dict, safe=True is fine (and default anyway)
+        return JsonResponse(result, safe=True, status=200)
+
+    # Anything else → error
+    return JsonResponse({"error": "Input must be a dict or list of dicts"}, status=400)
 
 # delete_model_artifacts: Delete folder of a specific model in ml_artifacts
 def delete_model_artifacts(model_name: str):
@@ -32,7 +114,6 @@ def delete_model_artifacts(model_name: str):
 
     if model_dir.exists() and model_dir.is_dir():
         shutil.rmtree(model_dir) # delete model directory 
-
 
 
 # Delete all contents inside ml_artifacts, and create root folder again.
@@ -96,7 +177,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
 
         try:
             # train the model
-            result = train_models_for_name(ml_model.name, version_num)
+            result = train_models_for_name(ml_model.name, version_num) 
 
             # fill in the results
             version_obj.regression_path = result["regression_path"]
@@ -122,6 +203,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         
         # Send back the created model
         serializer = self.get_serializer(ml_model)
+        load_models_by_name(ml_model)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -235,18 +317,19 @@ class MLModelViewSet(viewsets.ModelViewSet):
             status = status.HTTP_200_OK
         )
     
-    def health_check(request):
-        return JsonResponse({
-            "status": "ok",
-            "service": "ml-service",
-            "message": "ML Service is healthy and running!"
-        }, status=200)
+def health_check(request):
+    return JsonResponse({
+        "status": "ok",
+        "service": "ml-service",
+        "message": "ML Service is healthy and running!"
+    }, status=200)
     
-    def data_pipeline(request):
-        start = request.GET.get("start")
-        end = request.GET.get("end")
-        interval = int(request.GET.get("interval", 1))
+def data_pipeline(request):
+    start = request.GET.get("start")
+    end = request.GET.get("end")
+    interval = int(request.GET.get("interval", 1))
     
-        run_full_pipeline(start, end, interval)
+    run_full_pipeline(start, end, interval)
     
-        return JsonResponse({"status": "pipeline started"})
+    return JsonResponse({"status": "pipeline started"})
+    

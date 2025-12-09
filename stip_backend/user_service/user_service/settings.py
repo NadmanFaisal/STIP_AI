@@ -33,6 +33,8 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 # Did not put "*" as that could pose a security threat.
 ALLOWED_HOSTS = ["127.0.0.1", "localhost", "34.88.132.189", "34.88.184.246", "user-service-loadbalancer"]
 
+TRUSTED_SERVICES = config('TRUSTED_SERVICES', default='polling-service,notification-service', cast=Csv())
+
 # Database setup
 DATABASES = {
     'default': {
@@ -100,18 +102,6 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "user_service.wsgi.application"
-
-
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
