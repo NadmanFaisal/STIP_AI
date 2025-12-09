@@ -1,21 +1,16 @@
-from django.shortcuts import render
-from api.data.scripts.data_pipeline import run_full_pipeline
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-
+from django.http import JsonResponse
 from .models import MLModel, MLModelVersion
 from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .model_training.training_wrapper import train_models_for_name
 from .model_training.prediction import load_models, predict_multiple, predict_bus_delay
 import json
-import os
 import shutil
 from pathlib import Path
-
 from django.conf import settings
 
 
@@ -325,11 +320,10 @@ def health_check(request):
     }, status=200)
     
 def data_pipeline(request):
-    start = request.GET.get("start")
-    end = request.GET.get("end")
-    interval = int(request.GET.get("interval", 1))
-    
-    run_full_pipeline(start, end, interval)
-    
-    return JsonResponse({"status": "pipeline started"})
-    
+    """Info endpoint explaining how to run the pipeline"""
+    return JsonResponse({
+        "status": "info",
+        "message": "Data pipeline must be run locally",
+        "instructions": "Connect to cloud database and run: python manage.py data_pipeline <start> <end> <interval>",
+        "reason": "Pipeline requires significant memory resources (4-8GB)"
+    }, status=200)
