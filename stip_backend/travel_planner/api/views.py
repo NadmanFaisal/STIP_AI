@@ -775,12 +775,7 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
 
 # /api/travel-planner/stops/search/
 @require_GET
-"""
-API endpoint: /api/travel-planner/stops/search/?q=<stop name>
 
-Simplre wrapper around "fetch_stops_by_name"
-Returns stops that support bus traffic
-"""
 def stop_search(request):
     query = request.GET.get("q", "").strip()
     if not query:
