@@ -4,6 +4,9 @@ import { useAuth } from "../auth/AuthContext";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
+// Date picker imports
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 // Meta function
 export function meta({}: Route.MetaArgs) {
@@ -179,6 +182,9 @@ export default function UserPage() {
   const [busLines, setBusLines] = useState<BusLine[]>([]);
   const [busLinesError, setBusLinesError] = useState<string | null>(null);
   const [expandedLineKey, setExpandedLineKey] = useState<string | null>(null);
+
+  // Datepicker states
+    const [time, setTime] = useState(new Date());
 
   // Load full bus-lines table once on mount
   useEffect(() => {
@@ -357,6 +363,17 @@ export default function UserPage() {
           </div>
         )}
       </div>
+
+        {/* Date Picker for past/future trip search */}
+        <div>
+            <DatePicker
+                showTimeSelect
+                timeIntervals={15}
+                selected={time}
+                onChange={(time) => setTime(time)}
+                timeFormat="HH:mm"
+            />
+        </div>
 
       {/* Trip search form */}
       <div>
