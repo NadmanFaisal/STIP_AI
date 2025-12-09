@@ -775,7 +775,6 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
 
 # /api/travel-planner/stops/search/
 @require_GET
-
 def stop_search(request):
     query = request.GET.get("q", "").strip()
     if not query:
