@@ -22,4 +22,16 @@ class TestServiceAuthentication:
 
         assert user.is_service is True
         assert user.service_name == "polling_service"
+    
+    def test_invalid_token(self):
+        token = jwt.encode({"service": "polling_service"}, "test_invalid_service_token", algorithm='HS256')
+        
+        factory = APIRequestFactory()
+        request = factory.get('/')
+        request.headers = {'X-Service-Token': token}
+
+        auth = ServiceTokenAuthentication()
+        
+        with pytest.raises(AuthenticationFailed):
+            auth.authenticate(request)
 
