@@ -14,7 +14,7 @@ kind: Deployment
 metadata:
   name: ml-service
 spec:
-  replicas: 1
+  replicas: 0 # ml-service uses a lot of memory, so we only scale up when we need to. To scale up, use: kubectl scale deployment/ml-service --replicas=1
   selector:
     matchLabels:
       app: ml-service

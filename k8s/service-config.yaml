@@ -4,6 +4,7 @@ metadata:
   name: service-config
 data:
   USER_SERVICE_URL: "http://user-service-loadbalancer"
+  ML_SERVICE_URL: "http://ml-service-loadbalancer"
   
   RABBITMQ_HOST: "rabbitmq-service"
   RABBITMQ_PORT: "5672"
