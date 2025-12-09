@@ -1,20 +1,16 @@
 from pathlib import Path
 import pandas as pd
 import sqlite3
-import sys
+import shutil
 
-def main(gtfs_date: str) -> None:
+
+def main() -> None:
     # Initialize base folders
     SCRIPT_DIR = Path(__file__).resolve().parent          # /stip_backend/travel_planner/scripts
     TRAVEL_PLANNER_DIR = SCRIPT_DIR.parent                # /stip_backend/travel_planner
-    STIP_BACKEND_DIR = TRAVEL_PLANNER_DIR.parent          # /stip_backend
-
-    # ML service data directory (where GTFS is stored)
-    ML_SERVICE_DATA_DIR = STIP_BACKEND_DIR / "ml_service" / "api" / "data"  # /stip_backend/ml_service/api/data
 
     # GTFS base directory
-    GTFS_DATE = gtfs_date
-    GTFS_DIR = ML_SERVICE_DATA_DIR / "raw" / "static" / "sl_gtfs" / GTFS_DATE
+    GTFS_DIR = SCRIPT_DIR / "gtfs"                        # /stip_backend/travel_planner/scripts/gtfs
 
     # Where the SQLite DB should be stored
     TRAVEL_PLANNER_DIR.mkdir(parents=True, exist_ok=True)
@@ -24,7 +20,7 @@ def main(gtfs_date: str) -> None:
     print(f"GTFS directory: {GTFS_DIR}")
     print(f"SQLite DB path: {DB_PATH}")
 
-    # Load GTFS files (dtype=str to avoid losing leading zeros in IDS for example)
+    # Load GTFS files (dtype=str to avoid losing leading zeros in IDs for example)
     routes = pd.read_csv(GTFS_DIR / "routes.txt", dtype=str)
     trips = pd.read_csv(GTFS_DIR / "trips.txt", dtype=str)
     stop_times = pd.read_csv(GTFS_DIR / "stop_times.txt", dtype=str)
@@ -59,7 +55,6 @@ def main(gtfs_date: str) -> None:
 
     # Select one "representative" trip per route + direction
     # strategy: choose the trip with the highest number of stops.
-    # that should correspond to the full-length pattern.
     bus_trips["rank"] = bus_trips.groupby(
         ["route_id", "direction_id"]
     )["n_stops"].rank(method="first", ascending=False)
@@ -77,7 +72,6 @@ def main(gtfs_date: str) -> None:
     print(f"Selected trips (one per route+direction): {len(selected_trips)}")
 
     # Get ordered stops for the selected trips
-    # use stop_sequence as the stop number (1,2,3,...)
     ordered_stops = selected_trips.merge(
         stop_times,
         on="trip_id",
@@ -93,8 +87,6 @@ def main(gtfs_date: str) -> None:
             ordered_stops["trip_headsign"]
         )
     else:
-        # if the feed for some reason has no stop_headsign column,
-        # create it from trip_headsign so the rest of the code still works.
         ordered_stops["stop_headsign"] = ordered_stops["trip_headsign"]
 
     # Join stop names from stops.txt
@@ -140,11 +132,12 @@ def main(gtfs_date: str) -> None:
     print("Done!")
     print(f"Table 'bus_stop_sequence' created in {DB_PATH}")
 
+    # Cleanup --> delete the GTFS directory after files have been extracted to DB
+    if GTFS_DIR.exists() and GTFS_DIR.is_dir():
+        print(f"Removing GTFS directory: {GTFS_DIR}")
+        shutil.rmtree(GTFS_DIR)
+        print("GTFS directory removed.")
+
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print("Usage: python build_bus_db.py YYYY-MM-DD")
-        sys.exit(1)
-
-    gtfs_date = sys.argv[1]
-    main(gtfs_date)
+    main()
