@@ -20,7 +20,25 @@ export function meta({}: Route.MetaArgs) {
 type Stop = {
     extId: string;
     name: string;
-}
+};
+
+type TripLeg = {
+  type: string | null;
+  mode: string | null; // "bus", "walk"
+  originName: string | null;
+  destinationName: string | null;
+  originTime: string | null;
+  originDate: string | null;
+  destinationTime: string | null;
+  destinationDate: string | null;
+  lineName: string | null;
+  lineId: string | null;
+  groundTruthDelay: number | null;
+  histAvgDelaySeconds: number | null;
+  mlIsLate: number | null;
+  mlConfidenceScore: string | null;
+  mlPredictedDelaySeconds: number | null;
+};
 
 type Trip = {
   originName: string | null;
@@ -37,6 +55,7 @@ type Trip = {
   mlIsLate: number | null;
   mlConfidenceScore: string | null;
   mlPredictedDelaySeconds: number | null;
+  legs?: TripLeg[];
 };
 
 type BusStop = {
@@ -78,6 +97,58 @@ function formatDelaySeconds(seconds: number): string {
   return `${minutes} minute${minutes === 1 ? "" : "s"} and ${secs} second${
     secs === 1 ? "" : "s"
   }`;
+}
+
+const THRESHOLD_SECONDS_ML = 5;
+
+function renderPredictedDelayLabel(
+  predictedSeconds: number,
+  isLate: number | null,
+  confidenceScore: string | null
+) {
+  const raw = predictedSeconds;
+  const absSeconds = Math.round(Math.abs(raw));
+
+  let text: string;
+
+  if (absSeconds <= THRESHOLD_SECONDS_ML) {
+    text = "on time";
+  } else {
+    const formatted = formatDelaySeconds(absSeconds);
+    if (raw > 0) {
+      text = `Estimated arrival: ${formatted} late`;
+    } else {
+      text = `Estimated arrival: ${formatted} early)`;
+    }
+  }
+
+  const labelPrefix =
+    isLate === 1
+      ? "Likely late – "
+      : isLate === 0
+      ? "Likely on time – "
+      : "Delay estimate: ";
+
+  let confidenceFragment: string | null = null;
+  if (confidenceScore != null) {
+      const trimmed = String(confidenceScore).trim();
+      const num = parseFloat(trimmed.replace("%", ""));
+      if (!Number.isNaN(num)) {
+          const pct = num <= 1 ? num * 100 : num;
+          const rounded = Math.round(pct);
+          confidenceFragment = `${rounded}% confidence`;
+      }
+  }
+
+  return (
+    <>
+      {labelPrefix}
+      {text}
+      {confidenceFragment && (
+        <span> · {confidenceFragment}</span>
+      )}
+    </>
+  );
 }
 
 // ResRobot URLs
@@ -275,7 +346,7 @@ export default function UserPage() {
           <button type="submit">Search stop</button>
         </form>
         {/* Stop search list */}
-        {stops.length >> 0 && (
+        {stops.length > 0 && (
           <div>
             <h3>Stops</h3>
             <ul>
@@ -346,63 +417,92 @@ export default function UserPage() {
             {trips.map((t, index) => (
               <li key={index}>
                 <strong>
-                  {t.originName} → {t.destinationName}
+                    Line: {t.lineName } - {t.originName} → {t.destinationName}
                 </strong>
                 <div>
                   {t.totalDurationMinutes != null && (
-                    <span>{t.totalDurationMinutes} min</span>
+                    <span>Total duration: {t.totalDurationMinutes} min</span>
                   )}
                   {t.numStops != null && <span> · {t.numStops} stops</span>}
-                  {t.lineName && <span> · Line {t.lineName}</span>}
                 </div>
+                  <div>
+                      Total delay predicted: {formatDelaySeconds(t.mlPredictedDelaySeconds)}
+                  </div>
 
-                {/* ML predicted delay */}
-                {t.mlPredictedDelaySeconds != null &&
-                  (() => {
-                    const raw = t.mlPredictedDelaySeconds;
-                    const absSeconds = Math.round(Math.abs(raw));
-                    const THRESHOLD_SECONDS_ML = 5;
+                {/* Step-by-step legs: WALK / Bus A→B / Change bus B→C */}
+                {t.legs && t.legs.length > 0 && (
+                  <div style={{ marginTop: "0.5rem" }}>
+                    <h4>Steps</h4>
+                    <ol style={{ paddingLeft: "1.25rem" }}>
+                      {t.legs.map((leg, legIndex) => {
+                        const isBus = leg.mode === "bus";
+                        const priorLegs = t.legs!.slice(0, legIndex);
+                        const isFirstBus =
+                          isBus && priorLegs.every((l) => l.mode !== "bus");
 
-                    let text: string;
+                        const labelPrefix = isBus
+                          ? isFirstBus
+                            ? "Take bus"
+                            : "Change to bus"
+                          : leg.mode === "walk"
+                          ? "Walk"
+                          : "Step";
 
-                    if (absSeconds <= THRESHOLD_SECONDS_ML) {
-                      text =
-                        "on time";
-                    } else {
-                      const formatted = formatDelaySeconds(absSeconds);
-                      if (raw > 0) {
-                        text = `${formatted} late (${absSeconds} seconds late)`;
-                      } else {
-                        text = `${formatted} early (${absSeconds} seconds early)`;
-                      }
-                    }
+                        return (
+                          <li key={legIndex} style={{ marginBottom: "0.5rem" }}>
+                            <div>
+                              <strong>
+                                {labelPrefix}
+                                {isBus && leg.lineName ? ` ${leg.lineName}` : ""}:
+                              </strong>{" "}
+                              {leg.originName} → {leg.destinationName}
+                            </div>
+                            <div>
+                              {leg.originTime} → {leg.destinationTime}
+                            </div>
 
-                    const labelPrefix =
-                      t.mlIsLate === 1
-                        ? "Prediction: likely late – "
-                        : t.mlIsLate === 0
-                        ? "Prediction: likely on time – "
-                        : "Predicted delay: ";
+                            {/* Per-leg delay for bus segments */}
+                            {isBus && leg.mlPredictedDelaySeconds != null && (
+                              <div style={{ color: "#0066cc" }}>
+                                {renderPredictedDelayLabel(
+                                  leg.mlPredictedDelaySeconds,
+                                  leg.mlIsLate,
+                                  leg.mlConfidenceScore
+                                )}
+                              </div>
+                            )}
 
-                    return (
-                      <div style={{ color: "#0066cc" }}>
-                        {labelPrefix}
-                        {text}
-                        {t.mlConfidenceScore && (
-                          <span> · confidence: {t.mlConfidenceScore}</span>
-                        )}
-                      </div>
-                    );
-                  })()}
+                            {/* Fallback: historical delay only */}
+                            {isBus &&
+                              leg.mlPredictedDelaySeconds == null &&
+                              leg.histAvgDelaySeconds != null && (
+                                <div style={{ color: "#555" }}>
+                                  Historical avg delay:{" "}
+                                  {formatDelaySeconds(
+                                    Math.round(
+                                      Math.abs(leg.histAvgDelaySeconds)
+                                    )
+                                  )}
+                                </div>
+                              )}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </div>
+                )}
 
                 {t.originTime && t.destinationTime && (
                   <div>
-                    {t.originTime} → {t.destinationTime}
+                    Stop time: {t.originTime} → {t.destinationTime}
                   </div>
                 )}
                 {t.originDate && t.destinationDate && (
                   <div>
-                    {t.originDate} → {t.destinationDate}
+                    Origin date: {t.originDate}
+                      <br/>
+                      <br/>
+                      <br/>
                   </div>
                 )}
               </li>
