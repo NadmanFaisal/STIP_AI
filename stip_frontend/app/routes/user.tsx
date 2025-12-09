@@ -121,7 +121,7 @@ function renderPredictedDelayLabel(
     if (raw > 0) {
       text = `Estimated arrival: ${formatted} late`;
     } else {
-      text = `Estimated arrival: ${formatted} early)`;
+      text = `Estimated arrival: ${formatted} early`;
     }
   }
 
@@ -154,6 +154,20 @@ function renderPredictedDelayLabel(
   );
 }
 
+// Helpers to format Date --> API params (local time swedish time)
+function formatDateForApi(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`; // YYYY-MM-DD
+}
+
+function formatTimeForApi(d: Date): string {
+  const hours = String(d.getHours()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`; // HH:mm
+}
+
 // ResRobot URLs
 const API_BASE_URL = "http://127.0.0.1:8002/api/travel-planner";
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
@@ -183,8 +197,8 @@ export default function UserPage() {
   const [busLinesError, setBusLinesError] = useState<string | null>(null);
   const [expandedLineKey, setExpandedLineKey] = useState<string | null>(null);
 
-  // Datepicker states
-    const [time, setTime] = useState(new Date());
+  // Datepicker state (defaults to current time)
+  const [time, setTime] = useState<Date>(new Date());
 
   // Load full bus-lines table once on mount
   useEffect(() => {
@@ -259,7 +273,7 @@ export default function UserPage() {
     }
   }
 
-  // Handle full trip search by stop names
+  // Handle full trip search by stop names and using DatePicker's date+time
   async function handleFullTripSearch(e: FormEvent<HTMLFormElement>) {
     // Prevent the browser from normal HTML page reload
     e.preventDefault();
@@ -271,14 +285,27 @@ export default function UserPage() {
       return;
     }
 
+    // Make sure we have a date selected
+    if (!time) {
+      setError("Please select a date and time.");
+      return;
+    }
+
+    const searchDate = formatDateForApi(time);
+    const searchTime = formatTimeForApi(time);
+
     // Set loading state
     setLoading(true);
 
     try {
-      // Build URL with origin and destination names
+      // Build URL with origin, destination, and date/time
       const url = `${FULL_TRIP_SEARCH_URL}?origin=${encodeURIComponent(
         origin.trim()
-      )}&destination=${encodeURIComponent(destination.trim())}`;
+      )}&destination=${encodeURIComponent(
+        destination.trim()
+      )}&date=${encodeURIComponent(searchDate)}&time=${encodeURIComponent(
+        searchTime
+      )}`;
 
       // Send GET request to backend
       const response = await fetch(url, {
@@ -364,16 +391,23 @@ export default function UserPage() {
         )}
       </div>
 
-        {/* Date Picker for past/future trip search */}
-        <div>
-            <DatePicker
-                showTimeSelect
-                timeIntervals={15}
-                selected={time}
-                onChange={(time) => setTime(time)}
-                timeFormat="HH:mm"
-            />
-        </div>
+      {/* Date Picker for past/future trip search */}
+      <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+        <label>
+          Select departure date and time:
+          <br />
+          <DatePicker
+            showTimeSelect
+            timeIntervals={15}
+            selected={time}
+            onChange={(date: Date | null) => {
+              if (date) setTime(date);
+            }}
+            timeFormat="HH:mm"
+            dateFormat="yyyy-MM-dd HH:mm"
+          />
+        </label>
+      </div>
 
       {/* Trip search form */}
       <div>
@@ -442,9 +476,12 @@ export default function UserPage() {
                   )}
                   {t.numStops != null && <span> · {t.numStops} stops</span>}
                 </div>
+                {t.mlPredictedDelaySeconds != null && (
                   <div>
-                      Total delay predicted: {formatDelaySeconds(t.mlPredictedDelaySeconds)}
+                    Total delay predicted:{" "}
+                    {formatDelaySeconds(Math.abs(t.mlPredictedDelaySeconds))}
                   </div>
+                )}
 
                 {/* Step-by-step legs: WALK / Bus A→B / Change bus B→C */}
                 {t.legs && t.legs.length > 0 && (
