@@ -1,5 +1,6 @@
 // Outlet is a special React router component --> "Render the child route here"
 import { Outlet, Scripts, ScrollRestoration, Meta, Links } from "react-router";
+import "./app.css";
 // Shared layout components
 import { Footer } from "./components/layout/Footer";
 import { Navbar } from "./components/layout/Navbar";
@@ -33,15 +34,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 // Root route component
 export default function Root() {
   return (
-      <AuthProvider>
-        <div className="flex min-h-screen flex-col bg-slate-50">
-          <Navbar />
-          {/* Main content area where child routes will render*/}
-          <main className="flex-1">
-            <Outlet />
-          </main>
-          <Footer />
-        </div>
-      </AuthProvider>
+    <AuthProvider>
+      <div className="flex min-h-screen flex-col bg-slate-50">
+        <Navbar />
+        {/* Main content area where child routes will render*/}
+        <main className="flex-1">
+          <Outlet />
+        </main>
+        <Footer />
+      </div>
+    </AuthProvider>
   );
 }
