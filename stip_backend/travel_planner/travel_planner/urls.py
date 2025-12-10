@@ -25,5 +25,5 @@ from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("api/travel-planner/", include("api.urls")), # All travel_planner endpoints
+    path("api/travel-planner/", include("api.urls")),
 ]
