@@ -1,0 +1,5 @@
+Django==6.0
+pandas==2.3.3
+python-decouple==3.8
+python-dotenv==1.2.1
+Requests==2.32.5

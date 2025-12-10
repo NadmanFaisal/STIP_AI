@@ -1,22 +1,16 @@
-# Inspiration from the doc: https://docs.docker.com/guides/kube-deploy/
-
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: ml-service
 spec:
   replicas: 1
-  # Selector is used to help deployment find the it's own pods
   selector:
     matchLabels:
-      # So any pods with the tag 'user-service' will be owned by it
       app: ml-service
-  # Everytime a pod is created, it uses the following template
   template:
     metadata:
       labels:
         app: ml-service
-    # Secrets to pull the image from the gitlab project registry
     spec:
       imagePullSecrets:
       - name: regcred
@@ -24,8 +18,12 @@ spec:
       - name: ml-service
         image: registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest
         ports:
-        - containerPort: 8000
-        # Requests the minimum hardware for the pods
+        - containerPort: 8001
+        envFrom:
+        - configMapRef:
+            name: service-config
+        - secretRef:
+            name: service-secrets
         resources:
           requests:
             memory: "512Mi"
@@ -36,12 +34,10 @@ spec:
 ---
 apiVersion: v1
 kind: Service
-# The network endpoint used to receive requests
 metadata:
   name: ml-service-loadbalancer
 spec:
   type: LoadBalancer
-  # Sends traffic to pods with this label:
   selector:
     app: ml-service
   ports:
