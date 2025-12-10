@@ -4,6 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
+import { TRAVEL_API_URL } from "../config/api";
 
 // Meta function
 export function meta({}: Route.MetaArgs) {
@@ -151,13 +152,6 @@ function renderPredictedDelayLabel(
   );
 }
 
-// ResRobot URLs
-const API_BASE_URL = "http://127.0.0.1:8002/api/travel-planner";
-const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
-const TRIP_SEARCH_URL = `${API_BASE_URL}/trips/search/`;
-const FULL_TRIP_SEARCH_URL = `${API_BASE_URL}/full-trip/search/`;
-const BUS_LINES_URL = `${API_BASE_URL}/bus-lines/`;
-
 // Default export from this file --> Home page for logged in users
 export default function UserPage() {
   const { token, logout, isHydrated } = useAuth();
@@ -185,7 +179,7 @@ export default function UserPage() {
     async function fetchBusLines() {
       try {
         setBusLinesError(null);
-        const response = await fetch(BUS_LINES_URL, { method: "GET" });
+        const response = await fetch(`${TRAVEL_API_URL}/bus-lines/`, { method: "GET" });
 
         if (!response.ok) {
           const data = await response.json().catch(() => null);
@@ -229,7 +223,7 @@ export default function UserPage() {
 
     try {
       // Build URL with ?q=stop
-      const url = `${STOP_SEARCH_URL}?q=${encodeURIComponent(stop)}`;
+      const url = `${TRAVEL_API_URL}/stops/search/?q=${encodeURIComponent(stop)}`;
 
       const response = await fetch(url, {
         method: "GET",
@@ -270,7 +264,7 @@ export default function UserPage() {
 
     try {
       // Build URL with origin and destination names
-      const url = `${FULL_TRIP_SEARCH_URL}?origin=${encodeURIComponent(
+      const url = `${TRAVEL_API_URL}/full-trip/search/?origin=${encodeURIComponent(
         origin.trim()
       )}&destination=${encodeURIComponent(destination.trim())}`;
 

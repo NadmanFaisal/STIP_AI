@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
 import "../styles/admin.css";
+import { TRAVEL_API_URL } from "../config/api";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -30,7 +31,7 @@ export default function DataPipelinePage() {
                 return;
             }
 
-            const url = `http://localhost:8001/api/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
+            const url = `${TRAVEL_API_URL}/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
 
             const res = await fetch(url, { method: "GET" });
 
