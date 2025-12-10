@@ -17,12 +17,12 @@ export default function DataPipelinePage() {
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState(false);
+    const [response, setResponse] = useState<any>(null);
 
     async function handleRunPipeline() {
         setLoading(true);
         setError("");
-        setSuccess(false);
+        setResponse(null);
 
         try {
             if (!startDate || !endDate || !interval) {
@@ -31,7 +31,7 @@ export default function DataPipelinePage() {
                 return;
             }
 
-            const url = `${TRAVEL_API_URL}/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
+            const url = `${ML_API_URL}/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
 
             const res = await fetch(url, { method: "GET" });
 
@@ -39,7 +39,8 @@ export default function DataPipelinePage() {
                 throw new Error(`Backend error: ${res.status}`);
             }
 
-            setSuccess(true);
+            const data = await res.json();
+            setResponse(data);
         } catch (err: any) {
             setError(err.message);
         } finally {
@@ -59,10 +60,23 @@ export default function DataPipelinePage() {
 
             {loading && <p>Processing request...</p>}
             {error && <p style={{ color: "red" }}>{error}</p>}
-            {success && (
-                <p style={{ color: "green" }}>
-                    Data pipeline successfully started!
-                </p>
+            {response && (
+                <div style={{ 
+                    marginTop: "20px", 
+                    padding: "15px", 
+                    backgroundColor: "#f0f8ff",
+                    borderRadius: "5px",
+                    border: "1px solid #4a90e2"
+                }}>
+                    <h3 style={{ color: "#4a90e2" }}>{response.status === "info" ? "ℹ️ Information" : "✅ Success"}</h3>
+                    <p><strong>Message:</strong> {response.message}</p>
+                    {response.instructions && (
+                        <p><strong>Instructions:</strong> {response.instructions}</p>
+                    )}
+                    {response.reason && (
+                        <p><strong>Reason:</strong> {response.reason}</p>
+                    )}
+                </div>
             )}
 
             <div style={{ marginTop: "30px" }}>

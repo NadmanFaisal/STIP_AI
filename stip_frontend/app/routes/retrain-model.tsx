@@ -94,17 +94,17 @@ export default function RetrainModelPage() {
                 {models.map((m) => (
                     <p key={m.id}>
                         <b>Model Name:</b> {m.name},{" "}
-                        <b>Version:</b> {m.current_version.version},{" "}
-                        <b>Created:</b> {m.current_version.created_at}
+                        <b>Version:</b> {m.current_version?.version ?? "No version"},{" "}
+                        <b>Created:</b> {m.current_version?.created_at ?? m.created_at}
                         <br />
 
                         <button 
                             className="admin-button"
                             onClick={() => handleRetrain(m)}
-                            disabled={loading}
+                            disabled={loading || !m.current_version}
                             style={{ marginTop: "10px" }}
                         >
-                            {loading ? "Retraining..." : "Re-train Model"}
+                            {loading ? "Retraining..." : (m.current_version ? "Re-train Model" : "No version to retrain")}
                         </button>
                     </p>
                 ))}

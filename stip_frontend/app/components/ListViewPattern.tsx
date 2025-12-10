@@ -11,7 +11,9 @@ export default function ListViewPattern({models}: ListViewPatternProps) {
             {models.length === 0 && <p>No models found</p>}
             {models.map((m)=> (
                 <p key={m.id}>
-                    <b>Model Name:</b> {m.name}, Model Version: {m.current_version.version}, Model Creation Time: {m.current_version.created_at} 
+                    <b>Model Name:</b> {m.name}, 
+                    Model Version: {m.current_version?.version ?? "No version"}, 
+                    Model Creation Time: {m.current_version?.created_at ?? m.created_at} 
                 </p>
             ))}
         </div>
