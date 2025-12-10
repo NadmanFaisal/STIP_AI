@@ -24,8 +24,7 @@ spec:
       - name: user-service
         image: registry.git.chalmers.se/courses/dit826/2025/team8/user-service:latest
         ports:
-        - containerPort: 8000
-        # Requests the minimum hardware for the pods
+        - containerPort: 8000              
         env:
         - name: SECRET_KEY
           valueFrom:
