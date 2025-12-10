@@ -1,70 +1,163 @@
-import { FiArrowRight, FiClock } from "react-icons/fi";
-import { Card } from "~/components/ui";
 import type { Trip } from "../types";
-import { TripLegList } from "./TripLegList";
 import { formatDelaySeconds } from "../utils";
 
-export function TripCard({ trip }: { trip: Trip }) {
-  const delaySeconds = trip.histAvgDelaySeconds;
-  const THRESHOLD = 5;
+function formatTime(t: string | null) {
+  if (!t) return "";
+  return t.slice(0, 5); // "21:20:00" -> "21:20"
+}
 
-  let delayText = "On time";
+function cleanStopName(name: string | null) {
+  if (!name) return "";
+  return name.replace("(Stockholm kn)", "").trim();
+}
+
+export default function TripCard({ trip }: { trip: Trip }) {
+  const uniqueLines = Array.from(
+    new Set(
+      (trip.legs ?? [])
+        .filter((l) => l.lineName)
+        .map((l) => l.lineName!.trim())
+    )
+  );
+
+  const delaySeconds = trip.histAvgDelaySeconds;
+  let delayText = "No delay data";
   let delayColor = "text-gray-500";
 
-  if (delaySeconds !== null) {
-    if (Math.abs(delaySeconds) <= THRESHOLD) {
+  if (typeof delaySeconds === "number") {
+    if (Math.abs(delaySeconds) <= 5) {
+      delayText = "On time";
       delayColor = "text-gray-500";
     } else if (delaySeconds > 0) {
-      delayText = `~${formatDelaySeconds(delaySeconds)} late`;
+      delayText = `${formatDelaySeconds(delaySeconds)} late`;
       delayColor = "text-red-600";
     } else {
-      delayText = `~${formatDelaySeconds(Math.abs(delaySeconds))} early`;
+      delayText = `${formatDelaySeconds(delaySeconds)} early`;
       delayColor = "text-green-600";
     }
   }
 
   return (
-    <Card padding="lg">
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="text-lg font-semibold text-gray-800">
-              {trip.originTime}
-            </span>
-            <FiArrowRight className="text-gray-400" />
-            <span className="text-lg font-semibold text-gray-800">
-              {trip.destinationTime}
-            </span>
-            {trip.lineName && (
-              <span className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded">
-                Line {trip.lineName}
-              </span>
-            )}
-          </div>
-          <p className="text-sm text-gray-500">
-            {trip.originName} → {trip.destinationName}
-          </p>
+    <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200 mb-6">
+      
+      {/* ================== TOP HEADER ================== */}
+      <div className="flex items-center justify-between w-full">
+        
+        {/* LEFT: times + bus line chips */}
+        <div className="flex items-center gap-3">
+          <span className="text-xl font-semibold text-gray-900">
+            {formatTime(trip.originTime)}
+          </span>
 
-          <div className="flex items-center gap-4 mt-2 text-sm text-gray-500">
-            {trip.totalDurationMinutes !== null && (
-              <span className="flex items-center gap-1">
-                <FiClock className="w-4 h-4" />
-                {trip.totalDurationMinutes} min
-              </span>
-            )}
-            {trip.numStops !== null && <span>{trip.numStops} stops</span>}
-          </div>
+          <span className="text-gray-400">→</span>
 
-          <TripLegList legs={trip.legs || []} />
+          <span className="text-xl font-semibold text-gray-900">
+            {formatTime(trip.destinationTime)}
+          </span>
+
+          {/* Line chips */}
+          <div className="flex items-center gap-2 ml-3">
+            {uniqueLines.map((ln) => (
+              <span
+                key={ln}
+                className="px-2 py-1 bg-blue-100 text-blue-700 text-xs font-semibold rounded-md"
+              >
+                {ln}
+              </span>
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-col items-end">
-          <span className={`text-sm font-medium ${delayColor}`}>{delayText}</span>
-          {trip.originDate && (
-            <span className="text-xs text-gray-400 mt-1">{trip.originDate}</span>
+        {/* RIGHT: duration + stops */}
+        <div className="flex items-center gap-3">
+          {trip.totalDurationMinutes != null && (
+            <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm font-semibold rounded-lg">
+              {trip.totalDurationMinutes} min
+            </span>
+          )}
+
+          {trip.numStops != null && (
+            <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm font-semibold rounded-lg">
+              {trip.numStops} stops
+            </span>
           )}
         </div>
       </div>
-    </Card>
+
+      {/* ========== Delay ========== */}
+      <p className={`mt-2 font-medium ${delayColor}`}>{delayText}</p>
+
+
+      {/* ========== LEGS (Bus + Walking) ========== */}
+      {trip.legs && trip.legs.length > 0 && (
+        <div className="mt-5 space-y-6">
+          {trip.legs.map((leg, index) => {
+            const isBus = leg.mode === "bus";
+            const start = cleanStopName(leg.originName);
+            const end = cleanStopName(leg.destinationName);
+
+            return (
+              <div key={index}>
+                
+                {/* ========== HEADER: "Take bus 144" or "Walk" ========== */}
+                <p className="text-sm text-gray-800">
+                  {isBus ? (
+                    <span className="text-blue-700 font-bold">
+                      Take bus {leg.lineName}
+                    </span>
+                  ) : (
+                    <span className="font-semibold">Walk</span>
+                  )}{" "}
+                  <span className="text-blue-700 font-semibold">{start}</span>
+                  {" → "}
+                  <span className="text-blue-700 font-semibold">{end}</span>
+                </p>
+
+                {/* ========== Times ========== */}
+                <div className="flex items-center justify-between px-1 mt-1 mb-1">
+                  <span className="text-blue-700 font-semibold text-sm">
+                    {formatTime(leg.originTime)}
+                  </span>
+
+                  <span className="text-blue-700 font-semibold text-sm">
+                    {formatTime(leg.destinationTime)}
+                  </span>
+                </div>
+
+                {/* ========== Blue Line (ONLY FOR BUS LEGS) ========== */}
+                {isBus && (
+                  <div className="flex items-center mt-1">
+                    {/* Start stop */}
+                    <div className="flex flex-col items-center">
+                      <div className="w-3 h-3 bg-blue-600 rounded-full" />
+                    </div>
+
+                    {/* Line */}
+                    <div className="flex-1 h-1 bg-blue-300 mx-2 rounded-full"></div>
+
+                    {/* End stop */}
+                    <div className="flex flex-col items-center">
+                      <div className="w-3 h-3 bg-blue-600 rounded-full" />
+                    </div>
+                  </div>
+                )}
+
+                {/* ========== Stop names under line ========== */}
+                {isBus && (
+                  <div className="mt-1 flex items-center justify-between px-1">
+                    <span className="text-blue-700 font-semibold text-sm">
+                      {start}
+                    </span>
+                    <span className="text-blue-700 font-semibold text-sm">
+                      {end}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 }

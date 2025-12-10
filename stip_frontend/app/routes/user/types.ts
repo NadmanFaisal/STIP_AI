@@ -9,16 +9,8 @@ export type Stop = {
     originName: string | null;
     destinationName: string | null;
     originTime: string | null;
-    originDate: string | null;
     destinationTime: string | null;
-    destinationDate: string | null;
     lineName: string | null;
-    lineId: string | null;
-    groundTruthDelay: number | null;
-    histAvgDelaySeconds: number | null;
-    mlIsLate: number | null;
-    mlConfidenceScore: string | null;
-    mlPredictedDelaySeconds: number | null;
   };
   
   export type Trip = {
@@ -28,16 +20,9 @@ export type Stop = {
     destinationTime: string | null;
     totalDurationMinutes: number | null;
     numStops: number | null;
-    lineName: string | null;
-    originDate: string | null;
-    destinationDate: string | null;
-    histAvgDelaySeconds: number | null;
-    groundTruthDelay: number | null;
-    mlIsLate: number | null;
-    mlConfidenceScore: string | null;
-    mlPredictedDelaySeconds: number | null;
     legs?: TripLeg[];
   };
+  
   
   export type BusStop = {
     stopSequence: number;

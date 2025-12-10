@@ -9,6 +9,20 @@ export function formatDelaySeconds(seconds: number): string {
     return `${minutes} min ${secs} sec`;
   }
   
+  // Remove "(Stockholm kn)" and extra spaces
+    export function cleanStopName(name: string | null): string {
+    if (!name) return "";
+    return name.replace(/\(Stockholm kn\)/gi, "").trim();
+  }
+  
+  // Format time: "21:04:00" → "21:04"
+  export function formatTimeShort(time: string | null): string {
+    if (!time) return "";
+    const parts = time.split(":");
+    return `${parts[0]}:${parts[1]}`;
+  }
+  
+
   const THRESHOLD_SECONDS_ML = 5;
   
   // Builds a human-readable ML delay prediction label
