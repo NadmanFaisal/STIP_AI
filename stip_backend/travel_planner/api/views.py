@@ -28,7 +28,7 @@ RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
 # ML prediction service URL
 ML_SERVICE_URL = config(
     "ML_SERVICE_URL",
-    default="http://ml-service-loadbalancer/api/predict/",
+    default="http://ml-service-loadbalancer",
 )
 
 # Function to get API KEY
@@ -107,7 +107,7 @@ def call_ml_service(features: dict) -> tuple[int | None, str | None, float | Non
       - season
     """
 
-    predict_url = f"{ML_SERVICE_URL}/api/predict/"
+    predict_url = f"{ML_SERVICE_URL}/api/ml/predict/"
 
     try:
         # Send JSON payload with features to ML service
@@ -139,7 +139,8 @@ def get_hist_delay_for_line(line_name: str) -> float | None:
     key = str(line_name).strip()
 
     try:
-        with connection.cursor() as cur:
+        from django.db import connections
+        with connections['ml_db'].cursor() as cur:
             cur.execute(
                 """
                 SELECT hist_avg_delay
@@ -191,7 +192,8 @@ def get_delays_for_line_time(
     key_line = str(line_name).strip()
 
     try:
-        with connection.cursor() as cur:
+        from django.db import connections
+        with connections['ml_db'].cursor() as cur:
             base_query = """
                 SELECT ground_truth, hist_avg_delay
                 FROM bus_data
@@ -865,9 +867,11 @@ def bus_lines(request):
             )
             rows = cur.fetchall()
     except Exception as e:
-        print("ERROR reading bus_stop_sequence:", e)
+        import traceback
+        error_detail = traceback.format_exc()
+        print("ERROR reading bus_stop_sequence:", error_detail)
         return JsonResponse(
-            {"error": "Failed to read bus stop table"},
+            {"error": "Failed to read bus stop table", "detail": str(e), "traceback": error_detail},
             status=500,
         )
 
@@ -931,7 +935,7 @@ def bus_lines(request):
     # Get delay stats from bus_data table
     stats_rows = []
     try:
-        with connection.cursor() as cur:
+        with connections['ml_db'].cursor() as cur:
             cur.execute(
                 """
                 SELECT TRIM(line_name) AS line_name,
