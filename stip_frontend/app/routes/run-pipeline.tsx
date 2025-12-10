@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
 import "../styles/admin.css";
-import { TRAVEL_API_URL } from "../config/api";
+import { ML_API_URL } from "../config/api";
 
 export function meta({ }: Route.MetaArgs) {
     return [
