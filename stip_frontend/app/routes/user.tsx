@@ -4,6 +4,8 @@ import { useAuth } from "../auth/AuthContext";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
+import { FavoriteToggle } from "../components/FavoriteToggle";
+import { MyFavorites } from "../components/MyFavorites";
 
 // Meta function
 export function meta({}: Route.MetaArgs) {
@@ -118,7 +120,7 @@ function renderPredictedDelayLabel(
     if (raw > 0) {
       text = `Estimated arrival: ${formatted} late`;
     } else {
-      text = `Estimated arrival: ${formatted} early)`;
+      text = `Estimated arrival: ${formatted} early`;
     }
   }
 
@@ -151,6 +153,17 @@ function renderPredictedDelayLabel(
   );
 }
 
+// Helper: build a stable key for favoriting a trip
+function buildTripFavoriteKey(t: Trip): string {
+  return [
+    t.lineName ?? "",
+    t.originName ?? "",
+    t.destinationName ?? "",
+    t.originTime ?? "",
+    t.destinationTime ?? "",
+  ].join("|");
+}
+
 // ResRobot URLs
 const API_BASE_URL = "http://127.0.0.1:8002/api/travel-planner";
 const STOP_SEARCH_URL = `${API_BASE_URL}/stops/search/`;
@@ -173,7 +186,9 @@ export default function UserPage() {
   const [stops, setStops] = useState<Stop[]>([]);
   const [trips, setTrips] = useState<Trip[]>([]);
   const [matchedOrigin, setMatchedOrigin] = useState<Stop | null>(null);
-  const [matchedDestination, setMatchedDestination] = useState<Stop | null>(null);
+  const [matchedDestination, setMatchedDestination] = useState<Stop | null>(
+    null
+  );
 
   // Bus lines table state
   const [busLines, setBusLines] = useState<BusLine[]>([]);
@@ -397,12 +412,26 @@ export default function UserPage() {
             <h3>Matched stops</h3>
             {matchedOrigin && (
               <p>
-                <strong>Origin:</strong> {matchedOrigin.name}
+                <strong>Origin:</strong> {matchedOrigin.name}{" "}
+                <FavoriteToggle
+                  kind="stop"
+                  targetId={matchedOrigin.extId}
+                  ariaLabelWhenOff="Save origin stop as favorite"
+                  ariaLabelWhenOn="Remove origin stop from favorites"
+                  metadata={{ stopName: matchedOrigin.name }}
+                />
               </p>
             )}
             {matchedDestination && (
               <p>
-                <strong>Destination:</strong> {matchedDestination.name}
+                <strong>Destination:</strong> {matchedDestination.name}{" "}
+                <FavoriteToggle
+                  kind="stop"
+                  targetId={matchedDestination.extId}
+                  ariaLabelWhenOff="Save destination stop as favorite"
+                  ariaLabelWhenOn="Remove destination stop from favorites"
+                  metadata={{ stopName: matchedDestination.name }}
+                />
               </p>
             )}
           </div>
@@ -414,20 +443,39 @@ export default function UserPage() {
         <div>
           <h3>Trips</h3>
           <ul>
-            {trips.map((t, index) => (
-              <li key={index}>
-                <strong>
-                    Line: {t.lineName } - {t.originName} → {t.destinationName}
-                </strong>
-                <div>
-                  {t.totalDurationMinutes != null && (
-                    <span>Total duration: {t.totalDurationMinutes} min</span>
-                  )}
-                  {t.numStops != null && <span> · {t.numStops} stops</span>}
-                </div>
+            {trips.map((t, index) => {
+              const tripKey = buildTripFavoriteKey(t);
+              return (
+                <li key={index}>
                   <div>
-                      Total delay predicted: {formatDelaySeconds(t.mlPredictedDelaySeconds)}
+                    <strong>
+                      Line: {t.lineName} - {t.originName} → {t.destinationName}
+                    </strong>{" "}
+                    <FavoriteToggle
+                      kind="trip"
+                      targetId={tripKey}
+                      ariaLabelWhenOff="Save trip as favorite"
+                      ariaLabelWhenOn="Remove trip from favorites"
+                      metadata={{
+                        originName: t.originName ?? "",
+                        destinationName: t.destinationName ?? "",
+                      }}
+                    />
                   </div>
+
+                  <div>
+                    {t.totalDurationMinutes != null && (
+                      <span>Total duration: {t.totalDurationMinutes} min</span>
+                    )}
+                    {t.numStops != null && <span> · {t.numStops} stops</span>}
+                  </div>
+
+                  {t.mlPredictedDelaySeconds != null && (
+                    <div>
+                      Total delay predicted:{" "}
+                      {formatDelaySeconds(t.mlPredictedDelaySeconds)}
+                    </div>
+                  )}
 
                 {/* Step-by-step legs: WALK / Bus A→B / Change bus B→C */}
                 {t.legs && t.legs.length > 0 && (
@@ -448,29 +496,31 @@ export default function UserPage() {
                           ? "Walk"
                           : "Step";
 
-                        return (
-                          <li key={legIndex} style={{ marginBottom: "0.5rem" }}>
-                            <div>
-                              <strong>
-                                {labelPrefix}
-                                {isBus && leg.lineName ? ` ${leg.lineName}` : ""}:
-                              </strong>{" "}
-                              {leg.originName} → {leg.destinationName}
-                            </div>
-                            <div>
-                              {leg.originTime} → {leg.destinationTime}
-                            </div>
-
-                            {/* Per-leg delay for bus segments */}
-                            {isBus && leg.mlPredictedDelaySeconds != null && (
-                              <div style={{ color: "#0066cc" }}>
-                                {renderPredictedDelayLabel(
-                                  leg.mlPredictedDelaySeconds,
-                                  leg.mlIsLate,
-                                  leg.mlConfidenceScore
-                                )}
+                          return (
+                            <li key={legIndex} style={{ marginBottom: "0.5rem" }}>
+                              <div>
+                                <strong>
+                                  {labelPrefix}
+                                  {isBus && leg.lineName
+                                    ? ` ${leg.lineName}`
+                                    : ""}
+                                  :
+                                </strong>{" "}
+                                {leg.originName} → {leg.destinationName}
                               </div>
-                            )}
+                              <div>
+                                {leg.originTime} → {leg.destinationTime}
+                              </div>
+
+                              {isBus && leg.mlPredictedDelaySeconds != null && (
+                                <div>
+                                  {renderPredictedDelayLabel(
+                                    leg.mlPredictedDelaySeconds,
+                                    leg.mlIsLate,
+                                    leg.mlConfidenceScore
+                                  )}
+                                </div>
+                              )}
 
                             {/* Fallback: historical delay only */}
                             {isBus &&
@@ -492,24 +542,30 @@ export default function UserPage() {
                   </div>
                 )}
 
-                {t.originTime && t.destinationTime && (
-                  <div>
-                    Stop time: {t.originTime} → {t.destinationTime}
-                  </div>
-                )}
-                {t.originDate && t.destinationDate && (
-                  <div>
-                    Origin date: {t.originDate}
+                  {t.originTime && t.destinationTime && (
+                    <div>
+                      Stop time: {t.originTime} → {t.destinationTime}
+                    </div>
+                  )}
+                  {t.originDate && t.destinationDate && (
+                    <div>
+                      Origin date: {t.originDate}
                       <br/>
                       <br/>
                       <br/>
-                  </div>
-                )}
-              </li>
-            ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}
+
+        {/* Overview of all saved favourites */}
+      <div style={{ marginTop: "2rem" }}>
+        <MyFavorites />
+      </div>
 
       {/* Bus lines table */}
       <div style={{ marginTop: "2rem" }}>
@@ -547,6 +603,11 @@ export default function UserPage() {
                   style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
                 >
                   Hist. avg delay
+                </th>
+                <th
+                  style={{ borderBottom: "1px solid #ccc", textAlign: "left" }}
+                >
+                  Favorite
                 </th>
               </tr>
             </thead>
@@ -633,6 +694,19 @@ export default function UserPage() {
 
                     {/* Hist. avg delay */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>{histLabel}</td>
+                    <td style={{ padding: "0.25rem 0.5rem" }}>
+                      <FavoriteToggle
+                        kind="route"
+                        targetId={`${line.lineName}-${line.directionId}`}
+                        ariaLabelWhenOff="Save line as favorite"
+                        ariaLabelWhenOn="Remove line from favorites"
+                        metadata={{
+                          lineName: line.lineName,
+                          directionId: line.directionId,
+                          headsign: headsignText,
+                        }}
+                      />
+                    </td>
                   </tr>
                 );
               })}
