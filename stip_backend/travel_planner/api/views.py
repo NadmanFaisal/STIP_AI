@@ -921,7 +921,8 @@ def bus_lines(request):
             cur = conn.cursor()
             cur.execute(
                 """
-                SELECT route_short_name,
+                SELECT route_id,
+                       route_short_name,
                        direction_id,
                        stop_headsign,
                        stop_sequence,
@@ -945,7 +946,7 @@ def bus_lines(request):
     # key: (route_short_name, direction_id as string)
     lines_map: dict[tuple[str, str], dict] = {}
 
-    for route_short_name, direction_id, trip_headsign, stop_sequence, stop_id, stop_name in rows:
+    for route_id, route_short_name,  direction_id, trip_headsign, stop_sequence, stop_id, stop_name in rows:
         dir_str = str(direction_id)
         key = (route_short_name, dir_str)
 
@@ -958,6 +959,7 @@ def bus_lines(request):
                 dir_int = 0
 
             line_entry = {
+                "routeId": route_id, # for FavouriteRouteStop.route_id
                 "lineName": route_short_name,
                 "directionId": dir_int,
                 "headsign": trip_headsign,
