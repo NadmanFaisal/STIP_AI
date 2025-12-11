@@ -871,7 +871,7 @@ def bus_lines(request):
         error_detail = traceback.format_exc()
         print("ERROR reading bus_stop_sequence:", error_detail)
         return JsonResponse(
-            {"error": "Failed to read bus stop table", "detail": str(e), "traceback": error_detail},
+            {"error": "Failed to read bus stop table"},
             status=500,
         )
 
@@ -932,23 +932,30 @@ def bus_lines(request):
         if not line_entry.get("headsign") and stops:
             line_entry["headsign"] = stops[-1]["stopName"]
 
-    # Get delay stats from bus_data table
+    # Get delay stats from bus_data table (non-fatal if it fails)
     stats_rows = []
     try:
+        from django.db import connections
         with connections['ml_db'].cursor() as cur:
             cur.execute(
                 """
                 SELECT TRIM(line_name) AS line_name,
                        route_direction,
-                       AVG(hist_avg_delay) AS avg_hist,
+                       MIN(hist_avg_delay) AS avg_hist,
                        AVG(ground_truth) AS avg_gt
                 FROM bus_data
                 GROUP BY TRIM(line_name), route_direction
                 """
             )
             stats_rows = cur.fetchall()
+            print(f"Fetched {len(stats_rows)} stats rows")
+            if stats_rows:
+                print(f"First row: {stats_rows[0]}")
     except Exception as e:
-        print("ERROR reading bus_data:", e)
+        import traceback
+        print("⚠️ ERROR reading bus_data (continuing without delay stats):")
+        print(traceback.format_exc())
+        # Don't return error - just continue without stats
 
     stats_map: dict[tuple[str, str], dict] = {}
     for line_name, route_direction, avg_hist, avg_gt in stats_rows:
@@ -956,6 +963,10 @@ def bus_lines(request):
             "hist": avg_hist,
             "gt": avg_gt,
         }
+
+    print(f"Built stats_map with {len(stats_map)} entries")
+    if stats_map:
+        print(f"Sample keys: {list(stats_map.keys())[:3]}")
 
     # Apply stats to each line
     for (route_short_name, dir_str), line_entry in lines_map.items():

@@ -549,7 +549,7 @@ export default function UserPage() {
                 const key = `${line.lineName}-${line.directionId}`;
                 const isExpanded = expandedLineKey === key;
 
-                let histLabel = "n/a";
+                let histLabel = "Insufficient data";
                 if (line.histAvgDelaySeconds != null) {
                   const abs = Math.abs(line.histAvgDelaySeconds);
                   if (abs <= 5) {
