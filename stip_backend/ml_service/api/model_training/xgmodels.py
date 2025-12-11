@@ -2,12 +2,10 @@
 # https://datascientyst.com/how-to-open-and-convert-an-sqlite-database-to-a-pandas-dataframe/ 
 
 """
-
 This file contains the logic for implementing two models.
 First is an XGBoost regression model and the other is an XGBoost logistic model.
-The file converts SQLite data into a dataframe, then it performs training,testing and validation 
+The file converts database data into a dataframe, then it performs training, testing and validation 
 for both models to ensure a high accuracy.
-
 """
 
 from sklearn.metrics import accuracy_score, mean_squared_error, mean_absolute_error, confusion_matrix, classification_report
@@ -19,7 +17,8 @@ import pandas as pd
 import os
 from pathlib import Path
 import joblib
-import sqlite3
+from sqlalchemy import create_engine
+from decouple import config
 
 # 20% of the total data is split for testing and 20% is used for validation 
 TEST_SPLIT = 0.2
@@ -27,25 +26,56 @@ VALIDATION_SPLIT = 0.25
 RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
-# Path for storing both logistic and regression models within the project
-LOGISTIC_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_logistic_model.joblib"
-REGRESSION_OUTPUT_FILE = "stip_backend/ml_service/api/model_training/xgboost_regression_model.joblib"
 CURRENT_DIR = Path(__file__).resolve().parent
-# Resolves the abosolute path
-def locate_sqlite_db_path():
-    # Go to parent folder (api), then into data/
-    data_dir = CURRENT_DIR.parent / "data"
-    return str(data_dir / "db.sqlite3")
 
-# Establishes an sqlite connection and then reads the data into the dataframe
-# This function returns the dataframe
-def load_sqlite_into_dataframe():
-    db_path = locate_sqlite_db_path()
-    connection = sqlite3.connect(db_path)
-    dataframe = pd.read_sql_query("SELECT * FROM bus_data", connection)
-    dataframe = dataframe.drop(columns=["date"])
+# Load data from PostgreSQL
+def load_data_into_dataframe(max_rows=1_000_000):
+    """Load bus_data with stratified sampling if needed"""
+    from sklearn.model_selection import train_test_split
+    
+    db_url = f"postgresql://{config('DB_USER')}:{config('DB_PASSWORD')}@{config('DB_HOST')}:{config('DB_PORT')}/{config('ML_DB_NAME')}"
+    engine = create_engine(db_url)
+    
+    # Check total size
+    with engine.connect() as conn:
+        total_rows = pd.read_sql("SELECT COUNT(*) as count FROM bus_data", conn).iloc[0]['count']
+    
+    print(f"Total rows in database: {total_rows}")
+    
+    # Load all data
+    dataframe = pd.read_sql_query("SELECT * FROM bus_data", engine)
+    
+    # If over limit, stratify sample
+    if len(dataframe) > max_rows:
+        print(f"Stratifying sample from {len(dataframe)} to {max_rows} rows...")
+        
+        # Create stratification key
+        dataframe['_strat'] = (
+            dataframe['hour'].astype(str) + '_' + 
+            dataframe['day_of_week'].astype(str) + '_' + 
+            dataframe['season'].astype(str)
+        )
+        
+        # Stratified sample
+        dataframe, _ = train_test_split(
+            dataframe,
+            train_size=max_rows,
+            stratify=dataframe['_strat'],
+            random_state=42
+        )
+        
+        # Remove helper column
+        dataframe = dataframe.drop('_strat', axis=1)
+    
+    # Drop date column if exists
+    if 'date' in dataframe.columns:
+        dataframe = dataframe.drop(columns=["date"])
+    
+    # Convert object columns to numeric
     for col in dataframe.select_dtypes(include=["object"]).columns:
         dataframe[col] = dataframe[col].astype("category").cat.codes
+    
+    print(f"Final dataset: {len(dataframe)} rows")
     return dataframe
 
 # Takes the training data and removes the ground_truth column from the X dataframe.
@@ -59,7 +89,6 @@ def load_and_split_data(df, target_col):
     X_temp, X_test, y_temp, y_test = train_test_split(X, y, test_size=TEST_SPLIT, random_state=RANDOM_SEED)
     # Splitting the remaining 80%, to 75/25, 75% of 80% is 60% training data and 25% of 80% is 20% validation data
     X_train, X_val, y_train, y_val = train_test_split(X_temp, y_temp, test_size=VALIDATION_SPLIT, random_state=RANDOM_SEED)
-
 
     xgb_train = xgb.DMatrix(X_train, y_train)
     xgb_val = xgb.DMatrix(X_val, y_val)
@@ -112,7 +141,6 @@ def train_model(xgb_train, is_logistic: bool, output_path: str):
     joblib.dump(model, output_path)
     print(f"Model successfully saved to '{output_path}'")
     return model
-
 
 # This function evaluates how accurate the models predictions are to the actual ground_truth values
 def predict_model(model, xgb_test, y_test, is_logistic : bool):
@@ -176,7 +204,6 @@ def convert_ground_truth(dataframe):
     
     return dataframe
 
-
 # This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
 def train_xgb_models(out_dir: Path) -> dict:
     
@@ -188,13 +215,13 @@ def train_xgb_models(out_dir: Path) -> dict:
     models_dir.mkdir(parents=True, exist_ok=True)
     print("DEBUG: Models directory created")
 
-    df = load_sqlite_into_dataframe()
+    df = load_data_into_dataframe()
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df, TARGET_COLUMN)
-    print("DEBUG: Done loading SQLite")
+    print("DEBUG: Done loading data from PostgreSQL")
 
     # Train, Validate, and Test the Regression model
     is_logistic = False
-    regression_path = models_dir / "xgboost_regression_model.joblib"   # << UPDATED
+    regression_path = models_dir / "xgboost_regression_model.joblib"
     print("DEBUG: Enter training regression model")
     regression_model = train_model(xgb_train, is_logistic, output_path=str(regression_path))
     print("Test Accuracy:")
@@ -206,7 +233,7 @@ def train_xgb_models(out_dir: Path) -> dict:
 
     # Train, Validate, and Test the Logistic model
     is_logistic = True
-    logistic_path = models_dir / "xgboost_logistic_model.joblib"       # << UPDATED
+    logistic_path = models_dir / "xgboost_logistic_model.joblib"
     logistic_model = train_model(xgb_train, is_logistic, output_path=str(logistic_path))
     print("Test Accuracy:")
     logistic_metrics = predict_model(logistic_model, xgb_test, y_test, is_logistic)
@@ -225,7 +252,3 @@ if __name__ == "__main__":
     result = train_xgb_models(CURRENT_DIR)
     print("Training finished. Artifacts & metrics:")
     print(result)
-
-
-    
-    

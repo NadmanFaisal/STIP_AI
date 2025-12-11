@@ -2,6 +2,7 @@ import type { Route } from "../+types/root";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { USER_API_URL } from "~/config/api";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -14,7 +15,7 @@ export function meta({}: Route.MetaArgs) {
 }
 
 // Django endpoint
-const REGISTER_URL = "http://127.0.0.1:8000/api/register/";
+const REGISTER_URL = `${USER_API_URL}/register/`;
 
 export default function RegisterPage() {
 
