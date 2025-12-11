@@ -6,9 +6,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from rest_framework.generics import CreateAPIView
 from rest_framework.views import APIView
-from .serializers import RegisterSerializer, FavoriteSerializer
+from .serializers import RegisterSerializer, FavoriteSerializer, FavoriteStopSerializer, FavoriteTripSearchSerializer
 from django.contrib.auth.models import User
-from .models import FavoriteRouteStop
+from .models import FavoriteRouteStop, FavoriteStop, FavoriteTripSearch
 from django.contrib.auth import authenticate, login
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView   
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
@@ -56,6 +56,28 @@ class FavoriteViewSet(ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+class FavoriteStopViewSet(ModelViewSet):
+    serializer_class = FavoriteStopSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return FavoriteStop.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+
+class FavoriteTripSearchViewSet(ModelViewSet):
+    serializer_class = FavoriteTripSearchSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return FavoriteTripSearch.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
 
 # Internal API endpoints for service-to-service communication
 class InternalViewSet(ViewSet):
