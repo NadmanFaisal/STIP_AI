@@ -4,8 +4,6 @@ import { useAuth } from "../auth/AuthContext";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
-import { FavoriteToggle } from "../components/FavoriteToggle";
-import { MyFavorites } from "../components/MyFavorites";
 
 // Meta function
 export function meta({}: Route.MetaArgs) {
@@ -644,25 +642,11 @@ export default function UserPage() {
             {matchedOrigin && (
               <p>
                 <strong>Origin:</strong> {matchedOrigin.name}{" "}
-                <FavoriteToggle
-                  kind="stop"
-                  targetId={matchedOrigin.extId}
-                  ariaLabelWhenOff="Save origin stop as favorite"
-                  ariaLabelWhenOn="Remove origin stop from favorites"
-                  metadata={{ stopName: matchedOrigin.name }}
-                />
               </p>
             )}
             {matchedDestination && (
               <p>
                 <strong>Destination:</strong> {matchedDestination.name}{" "}
-                <FavoriteToggle
-                  kind="stop"
-                  targetId={matchedDestination.extId}
-                  ariaLabelWhenOff="Save destination stop as favorite"
-                  ariaLabelWhenOn="Remove destination stop from favorites"
-                  metadata={{ stopName: matchedDestination.name }}
-                />
               </p>
             )}
           </div>
@@ -682,16 +666,6 @@ export default function UserPage() {
                     <strong>
                       Line: {t.lineName} - {t.originName} → {t.destinationName}
                     </strong>{" "}
-                    <FavoriteToggle
-                      kind="trip"
-                      targetId={tripKey}
-                      ariaLabelWhenOff="Save trip as favorite"
-                      ariaLabelWhenOn="Remove trip from favorites"
-                      metadata={{
-                        originName: t.originName ?? "",
-                        destinationName: t.destinationName ?? "",
-                      }}
-                    />
                   </div>
 
                   <div>
@@ -789,11 +763,6 @@ export default function UserPage() {
           </ul>
         </div>
       )}
-
-      {/* Overview of all saved favourites */}
-      <div style={{ marginTop: "2rem" }}>
-        <MyFavorites />
-      </div>
 
       {/* Route/stop alerts from user_service */}
       <div style={{ marginTop: "2rem" }}>
