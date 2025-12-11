@@ -1,11 +1,13 @@
 from django.urls import path, include
-from .views import RegisterView, FavoriteViewSet, CustomTokenObtainPairView, health_check, InternalViewSet
+from .views import RegisterView, FavoriteViewSet, CustomTokenObtainPairView, health_check, InternalViewSet, FavoriteStopViewSet, FavoriteTripSearchViewSet
 from rest_framework_simplejwt.views import TokenRefreshView
 from rest_framework.routers import DefaultRouter
 
 # Default router
 router = DefaultRouter()
 router.register(r'favorites', FavoriteViewSet, basename='favorites')
+router.register(r"stop-favorites", FavoriteStopViewSet, basename="stop-favorites")
+router.register(r"trip-favorites", FavoriteTripSearchViewSet, basename="trip-favorites")
 
 # Internal router for service communication
 internal_router = DefaultRouter()
