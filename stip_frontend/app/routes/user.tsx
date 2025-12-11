@@ -5,6 +5,9 @@ import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
 import { TRAVEL_API_URL } from "../config/api";
+// Date picker imports
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 // Meta function
 export function meta({}: Route.MetaArgs) {
@@ -119,7 +122,7 @@ function renderPredictedDelayLabel(
     if (raw > 0) {
       text = `Estimated arrival: ${formatted} late`;
     } else {
-      text = `Estimated arrival: ${formatted} early)`;
+      text = `Estimated arrival: ${formatted} early`;
     }
   }
 
@@ -152,6 +155,24 @@ function renderPredictedDelayLabel(
   );
 }
 
+// Helpers to format Date --> API params (local time swedish time)
+function formatDateForApi(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`; // YYYY-MM-DD
+}
+
+function formatTimeForApi(d: Date): string {
+  const hours = String(d.getHours()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`; // HH:mm
+}
+
+// Helper function to get current time/date
+const today = new Date();
+today.setHours(0,0,0,0);
+
 // Default export from this file --> Home page for logged in users
 export default function UserPage() {
   const { token, logout, isHydrated } = useAuth();
@@ -173,6 +194,9 @@ export default function UserPage() {
   const [busLines, setBusLines] = useState<BusLine[]>([]);
   const [busLinesError, setBusLinesError] = useState<string | null>(null);
   const [expandedLineKey, setExpandedLineKey] = useState<string | null>(null);
+
+  // Datepicker state (defaults to current time)
+  const [time, setTime] = useState<Date>(new Date());
 
   // Load full bus-lines table once on mount
   useEffect(() => {
@@ -247,7 +271,7 @@ export default function UserPage() {
     }
   }
 
-  // Handle full trip search by stop names
+  // Handle full trip search by stop names and using DatePicker's date+time
   async function handleFullTripSearch(e: FormEvent<HTMLFormElement>) {
     // Prevent the browser from normal HTML page reload
     e.preventDefault();
@@ -259,14 +283,27 @@ export default function UserPage() {
       return;
     }
 
+    // Make sure we have a date selected
+    if (!time) {
+      setError("Please select a date and time.");
+      return;
+    }
+
+    const searchDate = formatDateForApi(time);
+    const searchTime = formatTimeForApi(time);
+
     // Set loading state
     setLoading(true);
 
     try {
-      // Build URL with origin and destination names
+      // Build URL with origin, destination, and date/time
       const url = `${TRAVEL_API_URL}/full-trip/search/?origin=${encodeURIComponent(
         origin.trim()
-      )}&destination=${encodeURIComponent(destination.trim())}`;
+      )}&destination=${encodeURIComponent(
+        destination.trim()
+      )}&date=${encodeURIComponent(searchDate)}&time=${encodeURIComponent(
+        searchTime
+      )}`;
 
       // Send GET request to backend
       const response = await fetch(url, {
@@ -352,6 +389,25 @@ export default function UserPage() {
         )}
       </div>
 
+      {/* Date Picker for past/future trip search */}
+      <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+        <label>
+          Select departure date and time:
+          <br />
+          <DatePicker
+            showTimeSelect
+            timeIntervals={15}
+            selected={time}
+            onChange={(date: Date | null) => {
+              if (date) setTime(date);
+            }}
+            timeFormat="HH:mm"
+            dateFormat="yyyy-MM-dd HH:mm"
+            minDate={today}
+          />
+        </label>
+      </div>
+
       {/* Trip search form */}
       <div>
         <form onSubmit={handleFullTripSearch}>
@@ -419,9 +475,12 @@ export default function UserPage() {
                   )}
                   {t.numStops != null && <span> · {t.numStops} stops</span>}
                 </div>
+                {t.mlPredictedDelaySeconds != null && (
                   <div>
-                      Total delay predicted: {formatDelaySeconds(t.mlPredictedDelaySeconds)}
+                    Total delay predicted:{" "}
+                    {formatDelaySeconds(Math.abs(t.mlPredictedDelaySeconds))}
                   </div>
+                )}
 
                 {/* Step-by-step legs: WALK / Bus A→B / Change bus B→C */}
                 {t.legs && t.legs.length > 0 && (

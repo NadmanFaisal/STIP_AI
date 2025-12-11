@@ -493,7 +493,12 @@ def find_best_stop(query: str) -> dict | None:
     return stops[0]
 
 
-def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
+def get_trips_for_ids(
+        origin_id: str,
+        dest_id: str,
+        date: str | None = None,
+        time: str | None = None,
+) -> list[dict]:
     """
     Call ResRobot trip API for given origin/dest extIds and return simplified trips.
 
@@ -514,6 +519,11 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         "products": "128",
         "operators": "275",
     }
+
+    if date:
+        params["date"] = date
+    if time:
+        params["time"] = time
 
     response = requests.get(RESROBOT_TRIP_SEARCH_URL, params=params, timeout=5)
     response.raise_for_status()
@@ -757,12 +767,14 @@ def trip_search(request):
     """
     origin_id = request.GET.get("originId")
     dest_id = request.GET.get("destId")
+    date = request.GET.get("date")
+    time = request.GET.get("time")
 
     if not origin_id or not dest_id:
         return JsonResponse({"error": "Missing query parameters"}, status=400)
 
     try:
-        trips = get_trips_for_ids(origin_id, dest_id)
+        trips = get_trips_for_ids(origin_id, dest_id, date=date, time=time)
     except requests.RequestException as e:
         return JsonResponse(
             {"error": "Failed to reach ResRobot", "details": str(e)},
@@ -792,6 +804,8 @@ def full_trip_search(request):
 
     origin_name = (request.GET.get("origin") or "").strip()
     dest_name = (request.GET.get("destination") or "").strip()
+    search_date = request.GET.get("date")
+    search_time = request.GET.get("time")
 
     if not origin_name or not dest_name:
         return JsonResponse(
@@ -816,7 +830,11 @@ def full_trip_search(request):
         origin_id = origin_stop["extId"]
         dest_id = dest_stop["extId"]
 
-        trips = get_trips_for_ids(origin_id, dest_id)
+        trips = get_trips_for_ids(
+            origin_id,
+            dest_id,
+            date=search_date,
+            time=search_time,)
 
         # error when no SL bus trips exist between these stops
         if not trips:
