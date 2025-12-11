@@ -1,92 +1,54 @@
-// Import React and hooks
-import React from "react";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 
-// Typescript type constructor for AuthContextType
-type AuthContextType = {
-    token: string | null;
-    isAdmin: boolean;
-    login: (accessToken: string, isAdmin: boolean) => void; // set token after login
-    logout: () => void; // set token after logout
-    isLoggedIn: boolean;
-    isHydrated: boolean;
+interface AuthContextType {
+  token: string | null;
+  isAdmin: boolean;
+  isHydrated: boolean;
+  login: (token: string, isAdmin: boolean) => void;
+  logout: () => void;
 }
 
-// Initialize context object (starts as undefined)
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType | null>(null);
 
-`
-Global Auth store function:
-On browser render, loads any saved toke from localStorage.
-When a token changes it writes/removes it from localStorage
-Provides authentication state to all children it wraps
-`
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [token, setToken] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
 
-    const [token, setToken] = useState<string | null>(null);
-    const [isAdmin, setIsAdmin] = useState(false);
-    const [isHydrated, setIsHydrated] = useState(false);
+  // Load token on app startup
+  useEffect(() => {
+    const storedToken = localStorage.getItem("token");
+    const storedAdmin = localStorage.getItem("isAdmin");
 
-    // Effect runs only in the browser after mounting
-    useEffect(() => {
-        // Load previous saved token
-        const storedToken = localStorage.getItem("access_token");
-        const storedAdmin = localStorage.getItem("is_admin");
+    if (storedToken) setToken(storedToken);
+    if (storedAdmin) setIsAdmin(storedAdmin === "true");
 
-        if (storedToken) {
-            setToken(storedToken);
-        }
-        if (storedAdmin === "true") {
-            setIsAdmin(true);
-        }
-        setIsHydrated(true);
-    }, []); // Empty dependency array => run once on mount
+    setIsHydrated(true);
+  }, []);
 
-    // Stores access token in state after login
-    const login = (accessToken: string, isAdminFlag: boolean) => {
-        setToken(accessToken);
-        setIsAdmin(isAdminFlag);
-    };
+  // Login function — THIS MUST update React state
+  function login(jwt: string, admin: boolean) {
+    localStorage.setItem("token", jwt);
+    localStorage.setItem("isAdmin", String(admin));
 
-    // Removes access token and updates state after logout
-    const logout = () => {
-        setToken(null);
-        setIsAdmin(false);
-    };
+    setToken(jwt);      // <-- CRITICAL
+    setIsAdmin(admin);  // <-- CRITICAL
+  }
 
-    // Effect to keep localStorage in sync with state
-    // Runs whenever token or hydration status changes
-    useEffect(() => {
-        if (!isHydrated) {
-            return;
-        }
+  function logout() {
+    localStorage.removeItem("token");
+    localStorage.removeItem("isAdmin");
+    setToken(null);
+    setIsAdmin(false);
+  }
 
-        if (token) {
-            localStorage.setItem("access_token", token);
-            localStorage.setItem("is_admin", String(isAdmin));
-        } else {
-            localStorage.removeItem("access_token");
-            localStorage.removeItem("is_admin");
-        }
-    }, [token, isAdmin, isHydrated]);
-
-    // The value that will be shared with children
-    const value: AuthContextType = {
-        token, // current token
-        isAdmin, // admin status
-        login, // function to set token
-        logout, // function to remove token
-        isLoggedIn: !!token, // convert token to boolean
-        isHydrated,
-    };
-
-    // Return value to all nested components
-    return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ token, isAdmin, isHydrated, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
-// Hook to read the auth context from other components
 export function useAuth() {
-    // Get value and return
-    const context = useContext(AuthContext);
-    return context;
+  return useContext(AuthContext);
 }

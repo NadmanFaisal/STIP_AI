@@ -23,56 +23,49 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Initialize navigate and auth login function
   const navigate = useNavigate();
   const auth = useAuth();
 
-  // Handle form submission
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
 
-    // Client-side validation
     if (!username || !password) {
       setError("Please enter both username and password.");
       return;
     }
 
-    // set loading state
     setLoading(true);
 
     try {
-      // Send request to backend as JSON
       const response = await fetch(LOGIN_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username, password }),
       });
 
-      // If no respone and error message is 401
       if (!response.ok) {
-        const message = response.status === 401 ? "Invalid username or password." : "Login failed.";
+        const message =
+          response.status === 401
+            ? "Invalid username or password."
+            : "Login failed.";
         throw new Error(message);
       }
 
-      // Parse JSON response from backend
       const data = await response.json();
 
-      // Backend gives us these fields from CustomTokenObtainPairSerializer
       const isAdmin = Boolean(data.is_staff || data.is_superuser);
 
-      // Save access token into AuthContext and localStorage
-      if (auth) {
-        auth.login(data.access, isAdmin);
-      }
+      // Store token in context + localStorage
+      auth?.login(data.access, isAdmin);
 
-      // Redirect based on role successful login
+      // Redirect
       if (isAdmin) {
         navigate("/admin", { replace: true });
       } else {
         navigate("/user", { replace: true });
       }
-      // Catch if something failed and show error
+
     } catch (err: any) {
       setError(err.message ?? "Login failed.");
     } finally {
@@ -83,6 +76,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-12 bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100">
       <div className="w-full max-w-md">
+
         {/* Logo */}
         <div className="mb-8">
           <Logo size="lg" subtitle="Your journey starts here" />

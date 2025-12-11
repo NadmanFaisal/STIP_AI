@@ -26,6 +26,9 @@ export default function UserPage() {
 
   const token = auth?.token;
   const isHydrated = auth?.isHydrated ?? false;
+  console.log("UserPage token:", token);
+  console.log("Hydrated:", isHydrated);
+
 
   useEffect(() => {
     fetchBusLines()

@@ -1,5 +1,5 @@
 import type { BusLine } from "../types";
-import { formatDelaySeconds } from "../utils";
+import { formatSeconds } from "../utils";
 
 export function BusLinesTable({  
   busLines,
@@ -37,8 +37,8 @@ export function BusLinesTable({
                   } else {
                     histLabel =
                       line.histAvgDelaySeconds > 0
-                        ? `${formatDelaySeconds(abs)} late`
-                        : `${formatDelaySeconds(abs)} early`;
+                        ? `${formatSeconds(abs)} late`
+                        : `${formatSeconds(abs)} early`;
                   }
                 }
 
