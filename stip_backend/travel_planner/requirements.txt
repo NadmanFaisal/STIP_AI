@@ -3,3 +3,5 @@ pandas==2.3.3
 python-decouple==3.8
 python-dotenv==1.2.1
 Requests==2.32.5
+django-cors-headers
+psycopg2-binary==2.9.10
