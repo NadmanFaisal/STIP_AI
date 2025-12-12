@@ -125,9 +125,7 @@ type FavoriteRouteStopPayload = {
   days_of_week: number[]; // 0 = Monday --> 6 = Sunday
 };
 
-const DOW_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-// Helper to build a FavoriteRouteStop payload from a BusLine +  BusStop
+// Helper to build a FavoriteRouteStop payload from a BusLine + BusStop
 function buildFavoriteRouteStopPayload(
   line: BusLine,
   stop: BusStop,
@@ -316,14 +314,102 @@ export default function UserPage() {
     return `${fav.route_id}|${fav.direction_id}`;
   }
 
+  // Helper funciton to find the BusLine that matches a FavoriteRouteStop
   function findBusLineForFavorite(
-  fav: FavoriteRouteStopItem,
-  lines: BusLine[]
-): BusLine | undefined {
-  const favKey = getFavoriteKeyFromFavoriteRouteStop(fav);
-  return lines.find((line) => getBusLineKey(line) === favKey);
-}
+    fav: FavoriteRouteStopItem,
+    lines: BusLine[]
+  ): BusLine | undefined {
+    const favKey = getFavoriteKeyFromFavoriteRouteStop(fav);
+    return lines.find((line) => getBusLineKey(line) === favKey);
+  }
 
+  // Stop search by name (used by form + favorite stops)
+  async function performStopSearchByName(name: string) {
+    const trimmed = name.trim();
+    setError(null);
+
+    if (!trimmed) {
+      setError("Please enter a stop to look up!");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const url = `${STOP_SEARCH_URL}?q=${encodeURIComponent(trimmed)}`;
+
+      const response = await fetch(url, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        const message =
+          response.status === 401 ? "Invalid stop search" : "Search failed";
+        throw new Error(message);
+      }
+
+      const data = await response.json();
+      setStops(data.stops ?? []);
+      setTrips([]);
+      console.log("Stop search result:", data);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Failed to search for stop.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Trip search by origin/destination names (used by form + favorites)
+  async function performFullTripSearchByNames(
+    originName: string,
+    destinationName: string
+  ) {
+    const originTrim = originName.trim();
+    const destTrim = destinationName.trim();
+    setError(null);
+
+    if (!originTrim || !destTrim) {
+      setError("Please enter both origin and destination stop names.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const url = `${FULL_TRIP_SEARCH_URL}?origin=${encodeURIComponent(
+        originTrim
+      )}&destination=${encodeURIComponent(destTrim)}`;
+
+      const response = await fetch(url, {
+        method: "GET",
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        const message =
+          (data && data.error) ||
+          `Full trip search failed with status ${response.status}`;
+        throw new Error(message);
+      }
+
+      const data = await response.json();
+
+      setMatchedOrigin(data.origin ?? null);
+      setMatchedDestination(data.destination ?? null);
+      setTrips(data.trips ?? []);
+
+      console.log("Full trip search result:", data);
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Failed to search full trip.");
+      setMatchedOrigin(null);
+      setMatchedDestination(null);
+      setTrips([]);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   // Load full bus-lines table once on mount
   useEffect(() => {
@@ -377,7 +463,6 @@ export default function UserPage() {
         }
 
         const data = await resp.json();
-        // Simple ModelViewSet list = array
         const list: FavoriteRouteStopItem[] = Array.isArray(data)
           ? data
           : Array.isArray((data as any).results)
@@ -491,100 +576,14 @@ export default function UserPage() {
 
   // Function for stop search
   async function handleStopSearch(e: FormEvent<HTMLFormElement>) {
-    // Prevent the browser from normal HTML page reload
     e.preventDefault();
-    setError(null);
-
-    // If no stop was entered
-    if (!stop) {
-      setError("Please enter a stop to look up!");
-      return;
-    }
-
-    // set loading state
-    setLoading(true);
-
-    try {
-      // Build URL with ?q=stop
-      const url = `${STOP_SEARCH_URL}?q=${encodeURIComponent(stop)}`;
-
-      const response = await fetch(url, {
-        method: "GET",
-      });
-
-      if (!response.ok) {
-        const message =
-          response.status === 401 ? "Invalid stop search" : "Search failed";
-        throw new Error(message);
-      }
-
-      const data = await response.json();
-      setStops(data.stops ?? []);
-      setTrips([]);
-      console.log("Stop search result:", data);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Failed to search for stop.");
-    } finally {
-      setLoading(false);
-    }
+    await performStopSearchByName(stop);
   }
 
-  // Handle full trip search by stop names
+  // full trip search
   async function handleFullTripSearch(e: FormEvent<HTMLFormElement>) {
-    // Prevent the browser from normal HTML page reload
     e.preventDefault();
-    setError(null);
-
-    // Basic validation
-    if (!origin.trim() || !destination.trim()) {
-      setError("Please enter both origin and destination stop names.");
-      return;
-    }
-
-    // Set loading state
-    setLoading(true);
-
-    try {
-      // Build URL with origin and destination names
-      const url = `${FULL_TRIP_SEARCH_URL}?origin=${encodeURIComponent(
-        origin.trim()
-      )}&destination=${encodeURIComponent(destination.trim())}`;
-
-      // Send GET request to backend
-      const response = await fetch(url, {
-        method: "GET",
-      });
-
-      // Check if response is OK
-      if (!response.ok) {
-        // Try to read error message from backend
-        const data = await response.json().catch(() => null);
-        const message =
-          (data && data.error) ||
-          `Full trip search failed with status ${response.status}`;
-        throw new Error(message);
-      }
-
-      // Parse JSON response
-      const data = await response.json();
-
-      // Backend returns --> origin, destination, trips
-      setMatchedOrigin(data.origin ?? null);
-      setMatchedDestination(data.destination ?? null);
-      setTrips(data.trips ?? []);
-
-      console.log("Full trip search result:", data);
-    } catch (err: any) {
-      console.error(err);
-      setError(err.message || "Failed to search full trip.");
-      setMatchedOrigin(null);
-      setMatchedDestination(null);
-      setTrips([]);
-    } finally {
-      // Reset loading state
-      setLoading(false);
-    }
+    await performFullTripSearchByNames(origin, destination);
   }
 
   // Save a FavoriteRouteStop in user_service for a given line (using first stop)
@@ -595,11 +594,9 @@ export default function UserPage() {
       return;
     }
 
-    // Use the first stop as representative for this line alert
     const firstStop = line.stops[0];
 
     const payload = buildFavoriteRouteStopPayload(line, firstStop, {
-      // Example: only morning commute on weekdays
       windowStart: "07:00:00",
       windowEnd: "09:00:00",
       daysOfWeek: [0, 1, 2, 3, 4], // Monday–Friday
@@ -671,21 +668,21 @@ export default function UserPage() {
 async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
   if (!token) return;
 
-  try {
-    const resp = await fetch(`${FAVORITES_URL}${fav.id}/`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+    try {
+      const resp = await fetch(`${FAVORITES_URL}${fav.id}/`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-    if (!resp.ok) {
-      const data = await resp.json().catch(() => null);
-      throw new Error(
-        (data && (data.error || JSON.stringify(data))) ||
-          `Failed to remove favorite (${resp.status})`
-      );
-    }
+      if (!resp.ok) {
+        const data = await resp.json().catch(() => null);
+        throw new Error(
+          (data && (data.error || JSON.stringify(data))) ||
+            `Failed to remove favorite (${resp.status})`
+        );
+      }
 
     // Update local state so both "My route alerts" and bus lines table refresh
     setRouteStopFavorites((prev) => prev.filter((item) => item.id !== fav.id));
@@ -694,13 +691,12 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
   }
 }
 
-
   // Helper function for simple stop favorites
   function isStopFavorited(extId: string): FavoriteStopItem | undefined {
     return stopFavorites.find((fav) => fav.ext_id === extId);
   }
 
-  async function addStopFavorite(stop: Stop) {
+  async function addStopFavorite(s: Stop) {
     if (!token) return;
 
     try {
@@ -711,8 +707,8 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          ext_id: stop.extId,
-          name: stop.name,
+          ext_id: s.extId,
+          name: s.name,
         }),
       });
 
@@ -832,6 +828,7 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
     }
   }
 
+  // Is the current matched origin/destination saved?
   const currentTripFavorite = findTripFavoriteForCurrentSearch();
   const isCurrentTripFavorite = !!currentTripFavorite;
 
@@ -1123,6 +1120,23 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
           <ul>
             {stopFavorites.map((fav) => (
               <li key={fav.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStop(fav.name);
+                    void performStopSearchByName(fav.name);
+                  }}
+                  style={{
+                    marginRight: "0.5rem",
+                    padding: "0.1rem 0.4rem",
+                    borderRadius: "4px",
+                    border: "1px solid #ccc",
+                    cursor: "pointer",
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  Search
+                </button>
                 {fav.name}
                 <button
                   type="button"
@@ -1147,67 +1161,92 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
       <div style={{ marginTop: "2rem" }}>
         <h3>My route alerts</h3>
 
+        {routeStopFavLoading && <p>Loading route alerts…</p>}
+        {routeStopFavError && (
+          <p style={{ color: "red" }}>{routeStopFavError}</p>
+        )}
+
+        {!routeStopFavLoading &&
+          !routeStopFavError &&
+          routeStopFavorites.length === 0 && (
+            <p>You have not saved any route alerts yet.</p>
+          )}
+
         {routeStopFavorites.length > 0 && (
-  <ul>
-    {routeStopFavorites.map((fav) => {
-      // Try to find the matching bus line to get origin/destination + numStops
-      const line = findBusLineForFavorite(fav, busLines);
+          <ul>
+            {routeStopFavorites.map((fav) => {
+              const line = findBusLineForFavorite(fav, busLines);
 
-      const headsign =
-        (line?.headsign && line.headsign.trim().length > 0
-          ? line.headsign
-          : fav.direction_name) || "";
+              const headsign =
+                (line?.headsign && line.headsign.trim().length > 0
+                  ? line.headsign
+                  : fav.direction_name) || "";
 
-      const originName = line?.originStopName;
-      const destName = line?.destinationStopName;
-      const numStops = line?.numStops;
+              const originName = line?.originStopName;
+              const destName = line?.destinationStopName;
+              const numStops = line?.numStops;
 
-      const parts: string[] = [];
+              const parts: string[] = [];
+              parts.push(`Line ${fav.route_short_name}`);
+              if (headsign) parts.push(headsign);
+              if (originName && destName) {
+                parts.push(`${originName} → ${destName}`);
+              } else if (fav.route_long_name) {
+                parts.push(fav.route_long_name);
+              }
+              if (typeof numStops === "number") {
+                parts.push(`${numStops} stops`);
+              }
 
-      // "Line X"
-      parts.push(`Line ${fav.route_short_name}`);
+              const label = parts.join(" – ");
+              const canSearchRoute =
+                !!originName && !!destName && !routeStopFavLoading;
 
-      // "Headsign"
-      if (headsign) {
-        parts.push(headsign);
-      }
-
-      // "Origin → Destination"
-      if (originName && destName) {
-        parts.push(`${originName} → ${destName}`);
-      } else if (fav.route_long_name) {
-        parts.push(fav.route_long_name);
-      }
-
-      // "N stops"
-      if (typeof numStops === "number") {
-        parts.push(`${numStops} stops`);
-      }
-
-      const label = parts.join(" – ");
-
-      return (
-        <li key={fav.id}>
-          {label}
-          <button
-            type="button"
-            onClick={() => void removeRouteStopFavoriteItem(fav)}
-            aria-label="Remove route alert"
-            style={{
-              marginLeft: "0.5rem",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-            }}
-          >
-            ✕
-          </button>
-        </li>
-      );
-    })}
-  </ul>
-)}
-
+              return (
+                <li key={fav.id}>
+                  <button
+                    type="button"
+                    disabled={!canSearchRoute}
+                    onClick={() => {
+                      if (!originName || !destName) return;
+                      setOrigin(originName);
+                      setDestination(destName);
+                      void performFullTripSearchByNames(
+                        originName,
+                        destName
+                      );
+                    }}
+                    style={{
+                      marginRight: "0.5rem",
+                      padding: "0.1rem 0.4rem",
+                      borderRadius: "4px",
+                      border: "1px solid #ccc",
+                      cursor: canSearchRoute ? "pointer" : "default",
+                      fontSize: "0.8rem",
+                      opacity: canSearchRoute ? 1 : 0.5,
+                    }}
+                  >
+                    Search
+                  </button>
+                  {label}
+                  <button
+                    type="button"
+                    onClick={() => void removeRouteStopFavoriteItem(fav)}
+                    aria-label="Remove route alert"
+                    style={{
+                      marginLeft: "0.5rem",
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                    }}
+                  >
+                    ✕
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
 
       {/* Favorite trip searches */}
@@ -1222,6 +1261,27 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
           <ul>
             {tripFavorites.map((fav) => (
               <li key={fav.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOrigin(fav.origin_name);
+                    setDestination(fav.destination_name);
+                    void performFullTripSearchByNames(
+                      fav.origin_name,
+                      fav.destination_name
+                    );
+                  }}
+                  style={{
+                    marginRight: "0.5rem",
+                    padding: "0.1rem 0.4rem",
+                    borderRadius: "4px",
+                    border: "1px solid #ccc",
+                    cursor: "pointer",
+                    fontSize: "0.8rem",
+                  }}
+                >
+                  Search
+                </button>
                 {fav.origin_name} → {fav.destination_name}
                 <button
                   type="button"
@@ -1305,13 +1365,11 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
                   }
                 }
 
-                // headsign text, if headsign is not found --> destinationStopName
                 const headsignText =
                   (line.headsign && line.headsign.trim().length > 0
                     ? line.headsign
                     : line.destinationStopName) ?? "—";
 
-                // Check if this line already has a FavoriteRouteStop
                 const lineKey = getBusLineKey(line);
                 const existingFav = routeStopFavorites.find(
                   (fav) =>
@@ -1341,7 +1399,6 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
                     {/* Origin → Destination + expandable stop list */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>
                       {line.originStopName} → {line.destinationStopName}
-                      {/* show number of stops as inline info */}
                       <span style={{ marginLeft: "0.3rem", color: "#555" }}>
                         · {line.numStops} stops
                       </span>
@@ -1380,11 +1437,10 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
                     {/* Hist. avg delay */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>{histLabel}</td>
                     <td style={{ padding: "0.25rem 0.5rem" }}>
-                      {/* Star now toggles FavoriteRouteStop for the whole line */}
                       <button
                         type="button"
                         onClick={(ev) => {
-                          ev.stopPropagation(); // don't collapse row
+                          ev.stopPropagation();
                           if (isFavorite) {
                             void removeRouteStopFavoriteForLine(line);
                           } else {
