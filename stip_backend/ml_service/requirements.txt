@@ -15,5 +15,6 @@ pandas
 scikit-learn
 joblib
 requests
+psutil>=5.9.0
 
 

@@ -32,9 +32,9 @@ The pipeline downloads, cleans, and processes historical bus data from KoDa/Traf
 3. **Keys and URLs**: Make sure it's configured in your environment:
    ```bash
    export KODA_API_KEY=<key_here>
-   export GTFS_KODA_REALTIME_URL=<key_here>
-   export GTFS_KODA_STATIC_URL=<key_here>
-   export GTFS_OPERATOR: "sl"
+   export GTFS_KODA_REALTIME_URL="https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-rt/{operator}/{feed}?date={date}&key={key}"
+   export GTFS_KODA_STATIC_URL="https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}&key={key}"
+   export GTFS_OPERATOR="sl"
    ```
 
 ## Running the Pipeline
