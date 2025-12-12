@@ -4,7 +4,14 @@ import { useAuth } from "../auth/AuthContext";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
-import { TRAVEL_API_URL } from "../config/api";
+import {
+  STOP_SEARCH_URL,
+  FULL_TRIP_SEARCH_URL,
+  BUS_LINES_URL,
+  FAVORITES_URL,
+  STOP_FAVORITES_URL,
+  TRIP_FAVORITES_URL,
+} from "../config/api";
 // Date picker imports
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -309,12 +316,6 @@ export default function UserPage() {
   // Datepicker state (defaults to current time)
   const [time, setTime] = useState<Date>(new Date());
 
-  // Load full bus-lines table once on mount
-  useEffect(() => {
-    async function fetchBusLines() {
-      try {
-        setBusLinesError(null);
-        const response = await fetch(`${TRAVEL_API_URL}/bus-lines/`, { method: "GET" });
   // Favorites from user_service (FavoriteRouteStop)
   const [routeStopFavorites, setRouteStopFavorites] = useState<
     FavoriteRouteStopItem[]
@@ -371,7 +372,7 @@ export default function UserPage() {
 
     try {
       // Build URL with ?q=stop
-      const url = `${TRAVEL_API_URL}/stops/search/?q=${encodeURIComponent(stop)}`;
+      const url = `${STOP_SEARCH_URL}?q=${encodeURIComponent(trimmed)}`;
 
       const response = await fetch(url, {
         method: "GET",
@@ -423,13 +424,12 @@ export default function UserPage() {
 
     try {
       // Build URL with origin, destination, and date/time
-      const url = `${TRAVEL_API_URL}/full-trip/search/?origin=${encodeURIComponent(
-        origin.trim()
-      )}&destination=${encodeURIComponent(
-        destination.trim()
-      )}&date=${encodeURIComponent(searchDate)}&time=${encodeURIComponent(
-        searchTime
-      )}`;
+      const url = `${FULL_TRIP_SEARCH_URL}?origin=${encodeURIComponent(
+      originTrim
+    )}&destination=${encodeURIComponent(
+      destTrim
+    )}&date=${encodeURIComponent(searchDate)}&time=${encodeURIComponent(searchTime)}`;
+
 
       // Send GET request to backend
       const response = await fetch(url, {
@@ -490,7 +490,6 @@ export default function UserPage() {
         setBusLinesError(err.message || "Failed to load bus lines.");
       }
     }
-
     fetchBusLines();
   }, []);
 
