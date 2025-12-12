@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from django.contrib.auth.models import User
-from .models import FavoriteRouteStop, FavoriteStop, FavoriteTripSearch
+from .models import FavoriteRouteStop
 
 class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
@@ -29,30 +29,3 @@ class FavoriteSerializer(serializers.ModelSerializer):
             'days_of_week',
         ]
         read_only_fields = ['id', 'user']
-
-class FavoriteStopSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FavoriteStop
-        fields = [
-            "id",
-            "user",
-            "ext_id",
-            "name",
-            "created_at",
-        ]
-        read_only_fields = ["id", "user", "created_at"]
-
-
-class FavoriteTripSearchSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FavoriteTripSearch
-        fields = [
-            "id",
-            "user",
-            "origin_ext_id",
-            "origin_name",
-            "destination_ext_id",
-            "destination_name",
-            "created_at",
-        ]
-        read_only_fields = ["id", "user", "created_at"]
