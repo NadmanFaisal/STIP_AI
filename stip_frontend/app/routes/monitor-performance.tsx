@@ -1,6 +1,7 @@
 import {useEffect, useState} from "react"
 import type { Route } from "../../.react-router/types/app/+types/root";
 import MetricsListView from "~/components/MetricsListView";
+import { ML_API_URL } from "~/config/api";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -25,7 +26,7 @@ export default function MonitorPerformancePage() {
 
             try {
                 // Send an asynchronous request to the backend
-                const res = await fetch("http://localhost:8000/api/models/");
+                const res = await fetch(`${ML_API_URL}/models/`);
                 // Store the JSON response within a const
                 const data = await res.json();
                 setModelStats(data);

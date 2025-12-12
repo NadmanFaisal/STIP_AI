@@ -1,7 +1,7 @@
 import os
 import pandas as pd
 from unittest.mock import MagicMock
-import ml_service.api.data.pipeline.clean_data as clean
+import api.management.commands.clean_data as clean
 
 
 def test_parse_date_from_arg(monkeypatch):

@@ -28,15 +28,15 @@ Friday's Notes: ([Link Here](https://docs.google.com/document/d/1TgDsDeEuxhKxPWm
 
 | Issue (Link)                                                                    | Task summary                                                         | Owner(s)       | Pairing (Solo/Pair) | Target date | Status |
 |---------------------------------------------------------------------------------|----------------------------------------------------------------------|----------------|---------------------|-------------|--------|
-| 17 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/17)  | Implement ResRobot API                                               | Fredrik        |                     | 30/11-25    | D      |
-| 16 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/16)) | Implement Kubernetes for Auto Scaling                                | Nadman         |                     | 30/11-25    | D      |
-| 19 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/19)) | Update feature selection to new format                               | Martin         |                     | 30/11-25    | D      |
-| 20 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/20)) | Construct large dataset                                              | Martin         |                     | 30/11-25    | D      |
-| 18 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/18)) | Add XGBoost regressor                                                | Vaibhav | Mohamed             | 30/11-25    | IP     |
-| 22 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/22)) | Add endpoint for downloading and processing new data                 | Erik           |                     | 30/11-25    | IP     |
-| 23 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/23)) | Create new way of calculating historical average delay               | Martin         |                     | 30/11-25    | D      |
-| 24 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/24)) | Remove normalization from feature selected data                      | Martin         |                     | 30/11-25    | D      |
-| 27 ([Link Here](https://git.chalmers.se/courses/dit826/2025/team8/-/issues/27)) | Connect Travel Planner with ML pipeline to show expected delay       | Fredrik        | Nadman              | 30/11-25    | IP     |
+| #17  | Implement ResRobot API                                               | Fredrik        |                     | 30/11-25    | D      |
+| #16  | Implement Kubernetes for Auto Scaling                                | Nadman         |                     | 30/11-25    | D      |
+| #19 | Update feature selection to new format                               | Martin         |                     | 30/11-25    | D      |
+| #20 | Construct large dataset                                              | Martin         |                     | 30/11-25    | D      |
+| #18 | Add XGBoost regressor                                                | Vaibhav | Mohamed             | 30/11-25    | D     |
+| #22 | Add endpoint for downloading and processing new data                 | Erik           |                     | 30/11-25    | D     |
+| #23 | Create new way of calculating historical average delay               | Martin         |                     | 30/11-25    | D      |
+| #24 | Remove normalization from feature selected data                      | Martin         |                     | 30/11-25    | D      |
+| #27 | Connect Travel Planner with ML pipeline to show expected delay       | Fredrik        | Nadman              | 30/11-25    | D     |
 
 
 **Status Legend**: NS = Not started, IP = In progress, D = Done, B = Blocked

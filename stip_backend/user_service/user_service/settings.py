@@ -28,14 +28,26 @@ TRUSTED_SERVICES = [ "polling_service", "notification_service", "travel_planner"
 # Secret key for services
 SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
 
-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = config('DEBUG', default=False, cast=bool)
 
 # Allow requests from these specific hosts ONLY.
 # Did not put "*" as that could pose a security threat.
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "34.88.132.189", "34.88.184.246", "user-service-loadbalancer"]
+ALLOWED_HOSTS = ["*"]
 
+TRUSTED_SERVICES = config('TRUSTED_SERVICES', default='polling-service,notification-service', cast=Csv())
+
+# Database setup
+DATABASES = {
+    'default': {
+        'ENGINE': config('DB_ENGINE', default='django.db.backends.sqlite3'),
+        'NAME': config('USER_DB_NAME', default=BASE_DIR / 'db.sqlite3'),
+        'USER': config('DB_USER', default=''),
+        'PASSWORD': config('DB_PASSWORD', default=''),
+        'HOST': config('DB_HOST', default=''),
+        'PORT': config('DB_PORT', default=''),
+    }
+}
 
 # Application definition
 
@@ -69,11 +81,6 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-]
-
 ROOT_URLCONF = "user_service.urls"
 
 TEMPLATES = [
@@ -92,18 +99,6 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "user_service.wsgi.application"
-
-
-# Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
-
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -145,3 +140,10 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+CORS_ALLOWED_ORIGINS = [
+    "http://34.88.58.9",  # Frontend LoadBalancer IP
+    "http://localhost:3000",  # For local development
+]
+
+CORS_ALLOW_ALL_ORIGINS = True

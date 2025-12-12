@@ -3,7 +3,7 @@ from unittest.mock import patch, MagicMock
 from datetime import datetime
 from pathlib import Path
 
-from ml_service.api.data.pipeline import select_features
+from api.management.commands import select_features
 
 
 # ----------------------------------------------------------------------
@@ -40,8 +40,8 @@ def test_build_paths_from_date():
 # ----------------------------------------------------------------------
 # route_short_name fallback
 # ----------------------------------------------------------------------
-@patch("ml_service.api.data.pipeline.select_features.pd.read_csv")
-@patch("ml_service.api.data.pipeline.select_features.pd.DataFrame.to_csv")
+@patch("api.management.commands.select_features.pd.read_csv")
+@patch("api.management.commands.select_features.pd.DataFrame.to_csv")
 def test_transform_csv_missing_route_short_name(mock_to_csv, mock_read_csv):
     df = MagicMock()
     df.columns = [
