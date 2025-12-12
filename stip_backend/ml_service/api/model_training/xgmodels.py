@@ -14,7 +14,6 @@ from sklearn.model_selection import train_test_split
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
-import os
 from pathlib import Path
 import joblib
 from sqlalchemy import create_engine
@@ -26,12 +25,49 @@ VALIDATION_SPLIT = 0.25
 RANDOM_SEED = 42
 TARGET_COLUMN = 'ground_truth'
 
+# Special value to indicate "use all rows"
+USE_ALL_ROWS = -1
+
 CURRENT_DIR = Path(__file__).resolve().parent
 
+def get_max_rows_from_env():
+    """
+    Returns max rows based on environment variable:
+    - If MAX_TRAINING_ROWS not set: return 1_000_000 (default)
+    - If MAX_TRAINING_ROWS = "unlimited" or "-1": return USE_ALL_ROWS
+    - Otherwise: return the integer value
+    """
+    env_value = config('MAX_TRAINING_ROWS', default='1000000')
+    
+    if env_value.lower() in ('unlimited', 'all', 'none'):
+        return USE_ALL_ROWS
+    
+    try:
+        value = int(env_value)
+        if value == -1:
+            return USE_ALL_ROWS
+        return value
+    except ValueError:
+        return 1_000_000
+
 # Load data from PostgreSQL
-def load_data_into_dataframe(max_rows=1_000_000):
-    """Load bus_data with stratified sampling if needed"""
+def load_data_into_dataframe(max_rows=None):
+    """
+    Load bus_data with stratified sampling if needed.
+    
+    Args:
+        max_rows: 
+            - None: use environment variable or default (1M)
+            - -1 or USE_ALL_ROWS: use all available rows
+            - positive int: use that many rows
+    """
     from sklearn.model_selection import train_test_split
+    
+    # Determine actual max_rows to use
+    if max_rows is None:
+        max_rows = get_max_rows_from_env()
+    
+    use_all = (max_rows == USE_ALL_ROWS)
     
     db_url = f"postgresql://{config('DB_USER')}:{config('DB_PASSWORD')}@{config('DB_HOST')}:{config('DB_PORT')}/{config('ML_DB_NAME')}"
     engine = create_engine(db_url)
@@ -40,14 +76,14 @@ def load_data_into_dataframe(max_rows=1_000_000):
     with engine.connect() as conn:
         total_rows = pd.read_sql("SELECT COUNT(*) as count FROM bus_data", conn).iloc[0]['count']
     
-    print(f"Total rows in database: {total_rows}")
+    print(f"Total rows in database: {total_rows:,}")
     
     # Load all data
     dataframe = pd.read_sql_query("SELECT * FROM bus_data", engine)
     
-    # If over limit, stratify sample
-    if len(dataframe) > max_rows:
-        print(f"Stratifying sample from {len(dataframe)} to {max_rows} rows...")
+    # If not using all rows AND over limit, stratify sample
+    if not use_all and len(dataframe) > max_rows:
+        print(f"Stratifying sample from {len(dataframe):,} to {max_rows:,} rows...")
         
         # Create stratification key
         dataframe['_strat'] = (
@@ -66,6 +102,8 @@ def load_data_into_dataframe(max_rows=1_000_000):
         
         # Remove helper column
         dataframe = dataframe.drop('_strat', axis=1)
+    else:
+        print(f"Using all {len(dataframe):,} rows (no sampling)")
     
     # Drop date column if exists
     if 'date' in dataframe.columns:
@@ -75,7 +113,7 @@ def load_data_into_dataframe(max_rows=1_000_000):
     for col in dataframe.select_dtypes(include=["object"]).columns:
         dataframe[col] = dataframe[col].astype("category").cat.codes
     
-    print(f"Final dataset: {len(dataframe)} rows")
+    print(f"Final dataset: {len(dataframe):,} rows")
     return dataframe
 
 # Takes the training data and removes the ground_truth column from the X dataframe.
@@ -205,7 +243,7 @@ def convert_ground_truth(dataframe):
     return dataframe
 
 # This function runs ALL the above funtions in order to split the data, train the model, and test the accuracy of its prediction
-def train_xgb_models(out_dir: Path) -> dict:
+def train_xgb_models(out_dir: Path, max_rows=None) -> dict:
     
     out_dir.mkdir(parents=True, exist_ok=True)
     print("DEBUG: Base output directory created")
@@ -215,7 +253,7 @@ def train_xgb_models(out_dir: Path) -> dict:
     models_dir.mkdir(parents=True, exist_ok=True)
     print("DEBUG: Models directory created")
 
-    df = load_data_into_dataframe()
+    df = load_data_into_dataframe(max_rows=max_rows)  # Pass max_rows here!
     xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df, TARGET_COLUMN)
     print("DEBUG: Done loading data from PostgreSQL")
 
