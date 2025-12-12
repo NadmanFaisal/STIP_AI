@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 // useAuth to store token globally
 import { useAuth } from "~/auth/AuthContext";
+import { USER_API_URL } from "~/config/api";
 
 // Meta function for login page
 export function meta({}: Route.MetaArgs) {
@@ -18,8 +19,9 @@ export function meta({}: Route.MetaArgs) {
     },
   ];
 }
+
 // Django endpoint
-const LOGIN_URL = "http://127.0.0.1:8000/api/login/";
+const LOGIN_URL = `${USER_API_URL}/login/`;
 
 export default function LoginPage() {
   // handle state for username, password, error message and loading state

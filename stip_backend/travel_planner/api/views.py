@@ -15,38 +15,25 @@ from pathlib import Path
 import requests  # to make HTTP calls
 from django.http import JsonResponse  # to return JSON back to client
 from django.views.decorators.http import require_GET  # ensure this view only accepts GET requests
-from dotenv import load_dotenv  # Load env file and read API key
 import sqlite3  # SQLite access
 from datetime import datetime  # to calculate hour and day_of_week
+from django.db import connection
+from decouple import config
 
-# Load .env from the project root (team8/.env)
-# __file__ variable set to the path of current py file
-# Path() --> wraps it in a path object
-# resolve() --> turns it into an absolute path
-# parent[3] --> sequence of parent directories 3 steps up
-BASE_DIR = Path(__file__).resolve().parents[3]  # .../team8
-load_dotenv(BASE_DIR / ".env")
 
-# Path to the ML SQLite DB (bus_data)
-DB_PATH = BASE_DIR / "stip_backend" / "ml_service" / "api" / "data" / "db.sqlite3"
-# Path to the static bus table DB (bus_table_information)
-BUS_INFO_DB_PATH = BASE_DIR / "stip_backend" / "travel_planner" / "bus_table_information.db"
 # Initialize base url for ResRobot API
 RESROBOT_STOP_SEARCH_URL = "https://api.resrobot.se/v2.1/location.name"
 RESROBOT_TRIP_SEARCH_URL = "https://api.resrobot.se/v2.1/trip"
 
 # ML prediction service URL
-ML_SERVICE_URL = os.getenv(
+ML_SERVICE_URL = config(
     "ML_SERVICE_URL",
-    "http://127.0.0.1:8001/api/predict/",
+    default="http://ml-service-loadbalancer",
 )
 
 # Function to get API KEY
 def get_api_key():
-    # Initialize API key from env file
-    key = os.getenv("RESROBOT_API_KEY")
-
-    # Error handling if key not found
+    key = config("RESROBOT_API_KEY", default="")
     if not key:
         raise RuntimeError("RESROBOT_API_KEY not set")
     return key
@@ -120,14 +107,11 @@ def call_ml_service(features: dict) -> tuple[int | None, str | None, float | Non
       - season
     """
 
-    # If the ML URL is missing
-    if not ML_SERVICE_URL:
-        print("Error: ML_SERVICE_URL not found")
-        return None, None, None
+    predict_url = f"{ML_SERVICE_URL}/api/ml/predict/"
 
     try:
         # Send JSON payload with features to ML service
-        resp = requests.post(ML_SERVICE_URL, json=features, timeout=5)
+        resp = requests.post(predict_url, json=features, timeout=5)
         resp.raise_for_status()
         data = resp.json()
 
@@ -147,32 +131,24 @@ def call_ml_service(features: dict) -> tuple[int | None, str | None, float | Non
 def get_hist_delay_for_line(line_name: str) -> float | None:
     """
     Look up the precomputed historical delay for a given line_name
-    (Like "1" or "13") from the bus_data table.
-
+    from the bus_data table in PostgreSQL.
     """
-    # Validate that line_name is found or existing
     if not line_name:
         return None
 
     key = str(line_name).strip()
 
-    # Validation that DB exists
-    if not DB_PATH.exists():
-        print("DB file does not exist:", DB_PATH)
-        return None
-
     try:
-        with sqlite3.connect(DB_PATH) as conn:
-            cur = conn.cursor()
-            # Just grab ONE example value for this line_name
+        from django.db import connections
+        with connections['ml_db'].cursor() as cur:
             cur.execute(
                 """
                 SELECT hist_avg_delay
                 FROM bus_data
-                WHERE TRIM(line_name) = ?
+                WHERE TRIM(line_name) = %s
                 LIMIT 1
                 """,
-                (key,),
+                [key],
             )
             row = cur.fetchone()
     except Exception as e:
@@ -196,62 +172,41 @@ def get_delays_for_line_time(
     stop_sequence: int | None = None,
 ) -> tuple[float | None, float | None]:
     """
-    Look up both:
-    1. ground_truth (actual delay label in seconds)
-    2. hist_avg_delay (already calculated average historical delay)
-
-    for a specific line at the given hour and day_of_week, and if available
-    also for a specific stop_sequence.
-
-    We get hour + day_of_week from the origin date/time of the trip.
-    hour: 0-23
-    day_of_week: 0 = Monday ... 6 = Sunday
-
+    Look up ground_truth and hist_avg_delay from PostgreSQL bus_data table.
     """
-    # If no line_name or origin date/time was found
     if not line_name or not origin_date or not origin_time:
         return (None, None)
 
-    # Parse date+time from the ResRobot strings
+    # Parse date+time
     try:
-        # Most responses are "YYYY-MM-DD" and "HH:MM:SS"
         dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M:%S")
     except ValueError:
         try:
-            # Fallback if time is "HH:MM"
             dt = datetime.strptime(f"{origin_date} {origin_time}", "%Y-%m-%d %H:%M")
         except ValueError as e:
             print("Failed to parse datetime:", e)
             return None, None
 
-    hour = dt.hour               # 0-23
-    day_of_week = dt.weekday()   # 0=Mon ... 6=Sun
-
+    hour = dt.hour
+    day_of_week = dt.weekday()
     key_line = str(line_name).strip()
 
-    if not DB_PATH.exists():
-        print("DB file does not exist:", DB_PATH)
-        return None, None
-
     try:
-        with sqlite3.connect(DB_PATH) as conn:
-            cur = conn.cursor()
-            # ONE row for this line/hour/day_of_week.
+        from django.db import connections
+        with connections['ml_db'].cursor() as cur:
             base_query = """
                 SELECT ground_truth, hist_avg_delay
                 FROM bus_data
-                WHERE TRIM(line_name) = ?
-                  AND hour = ?
-                  AND day_of_week = ?
+                WHERE TRIM(line_name) = %s
+                  AND hour = %s
+                  AND day_of_week = %s
             """
-            params: list[object] = [key_line, hour, day_of_week]
+            params = [key_line, hour, day_of_week]
 
-            # If we know the stop_sequence, we also filter on it
             if stop_sequence is not None:
-                base_query += " AND stop_sequence = ?"
+                base_query += " AND stop_sequence = %s"
                 params.append(stop_sequence)
 
-            # Order by stop and take the first match
             base_query += " ORDER BY stop_sequence ASC LIMIT 1"
 
             cur.execute(base_query, params)
@@ -268,14 +223,8 @@ def get_delays_for_line_time(
         return None, None
 
     ground_truth, hist_delay = row
-
     gt_val = float(ground_truth) if ground_truth is not None else None
     hist_val = float(hist_delay) if hist_delay is not None else None
-
-    print(
-        f"line='{key_line}', hour={hour}, dow={day_of_week}, stop_seq={stop_sequence} "
-        f"-> ground_truth={gt_val}, hist_avg_delay={hist_val}"
-    )
 
     return gt_val, hist_val
 
@@ -544,7 +493,12 @@ def find_best_stop(query: str) -> dict | None:
     return stops[0]
 
 
-def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
+def get_trips_for_ids(
+        origin_id: str,
+        dest_id: str,
+        date: str | None = None,
+        time: str | None = None,
+) -> list[dict]:
     """
     Call ResRobot trip API for given origin/dest extIds and return simplified trips.
 
@@ -565,6 +519,11 @@ def get_trips_for_ids(origin_id: str, dest_id: str) -> list[dict]:
         "products": "128",
         "operators": "275",
     }
+
+    if date:
+        params["date"] = date
+    if time:
+        params["time"] = time
 
     response = requests.get(RESROBOT_TRIP_SEARCH_URL, params=params, timeout=5)
     response.raise_for_status()
@@ -808,12 +767,14 @@ def trip_search(request):
     """
     origin_id = request.GET.get("originId")
     dest_id = request.GET.get("destId")
+    date = request.GET.get("date")
+    time = request.GET.get("time")
 
     if not origin_id or not dest_id:
         return JsonResponse({"error": "Missing query parameters"}, status=400)
 
     try:
-        trips = get_trips_for_ids(origin_id, dest_id)
+        trips = get_trips_for_ids(origin_id, dest_id, date=date, time=time)
     except requests.RequestException as e:
         return JsonResponse(
             {"error": "Failed to reach ResRobot", "details": str(e)},
@@ -843,6 +804,8 @@ def full_trip_search(request):
 
     origin_name = (request.GET.get("origin") or "").strip()
     dest_name = (request.GET.get("destination") or "").strip()
+    search_date = request.GET.get("date")
+    search_time = request.GET.get("time")
 
     if not origin_name or not dest_name:
         return JsonResponse(
@@ -867,7 +830,11 @@ def full_trip_search(request):
         origin_id = origin_stop["extId"]
         dest_id = dest_stop["extId"]
 
-        trips = get_trips_for_ids(origin_id, dest_id)
+        trips = get_trips_for_ids(
+            origin_id,
+            dest_id,
+            date=search_date,
+            time=search_time,)
 
         # error when no SL bus trips exist between these stops
         if not trips:
@@ -899,26 +866,11 @@ def full_trip_search(request):
 @require_GET
 def bus_lines(request):
     """
-    Return an overview of all SL bus lines (one entry per line + direction),
-    including:
-      * lineName (route_short_name --> "1")
-      * headsign
-      * originStopName / destinationStopName
-      * numStops
-      * histAvgDelaySeconds (avg hist_avg_delay from bus_data)
-      * stops[] (ordered list of stops with sequence + id + name)
+    Return overview of all SL bus lines from PostgreSQL.
     """
-
-    # Read static bus stop table from bus_table_information.db
-    if not BUS_INFO_DB_PATH.exists():
-        return JsonResponse(
-            {"error": f"Bus info DB not found at {BUS_INFO_DB_PATH}"},
-            status=500,
-        )
-
     try:
-        with sqlite3.connect(BUS_INFO_DB_PATH) as conn:
-            cur = conn.cursor()
+        # Read from bus_stop_sequence table in PostgreSQL
+        with connection.cursor() as cur:
             cur.execute(
                 """
                 SELECT route_id,
@@ -934,7 +886,9 @@ def bus_lines(request):
             )
             rows = cur.fetchall()
     except Exception as e:
-        print("ERROR reading bus_stop_sequence:", e)
+        import traceback
+        error_detail = traceback.format_exc()
+        print("ERROR reading bus_stop_sequence:", error_detail)
         return JsonResponse(
             {"error": "Failed to read bus stop table"},
             status=500,
@@ -943,7 +897,6 @@ def bus_lines(request):
     if not rows:
         return JsonResponse({"busLines": []}, status=200)
 
-    # key: (route_short_name, direction_id as string)
     lines_map: dict[tuple[str, str], dict] = {}
 
     for route_id, route_short_name,  direction_id, trip_headsign, stop_sequence, stop_id, stop_name in rows:
@@ -952,7 +905,6 @@ def bus_lines(request):
 
         line_entry = lines_map.get(key)
         if not line_entry:
-            # Initialize a new line+direction
             try:
                 dir_int = int(direction_id)
             except (TypeError, ValueError):
@@ -967,7 +919,6 @@ def bus_lines(request):
             }
             lines_map[key] = line_entry
 
-        # Add stop
         try:
             seq_int = int(stop_sequence)
         except (TypeError, ValueError):
@@ -981,11 +932,10 @@ def bus_lines(request):
             }
         )
 
-        # Store the first non-empty headsign we see
         if not line_entry.get("headsign") and trip_headsign:
             line_entry["headsign"] = trip_headsign
 
-    # Post-process each line: sort stops, set origin/destination, numStops, fallback headsign
+    # Post-process lines
     for key, line_entry in lines_map.items():
         stops = line_entry["stops"]
         stops.sort(key=lambda s: s["stopSequence"])
@@ -999,32 +949,33 @@ def bus_lines(request):
 
         line_entry["numStops"] = len(stops)
 
-        # If headsign is still missing, use last stop name as a fallback
         if not line_entry.get("headsign") and stops:
             line_entry["headsign"] = stops[-1]["stopName"]
 
-    # Attach delay stats from ML DB (db.sqlite3 / bus_data)
+    # Get delay stats from bus_data table (non-fatal if it fails)
     stats_rows = []
-    if DB_PATH.exists():
-        try:
-            with sqlite3.connect(DB_PATH) as conn:
-                cur = conn.cursor()
-                cur.execute(
-                    """
-                    SELECT TRIM(line_name) AS line_name,
-                           route_direction,
-                           AVG(hist_avg_delay) AS avg_hist,
-                           AVG(ground_truth) AS avg_gt
-                    FROM bus_data
-                    GROUP BY TRIM(line_name), route_direction
-                    """
-                )
-                stats_rows = cur.fetchall()
-        except Exception as e:
-            print("ERROR reading bus_data:", e)
-            stats_rows = []
-    else:
-        print("ML DB does not exist:", DB_PATH)
+    try:
+        from django.db import connections
+        with connections['ml_db'].cursor() as cur:
+            cur.execute(
+                """
+                SELECT TRIM(line_name) AS line_name,
+                       route_direction,
+                       MIN(hist_avg_delay) AS avg_hist,
+                       AVG(ground_truth) AS avg_gt
+                FROM bus_data
+                GROUP BY TRIM(line_name), route_direction
+                """
+            )
+            stats_rows = cur.fetchall()
+            print(f"Fetched {len(stats_rows)} stats rows")
+            if stats_rows:
+                print(f"First row: {stats_rows[0]}")
+    except Exception as e:
+        import traceback
+        print("⚠️ ERROR reading bus_data (continuing without delay stats):")
+        print(traceback.format_exc())
+        # Don't return error - just continue without stats
 
     stats_map: dict[tuple[str, str], dict] = {}
     for line_name, route_direction, avg_hist, avg_gt in stats_rows:
@@ -1033,7 +984,11 @@ def bus_lines(request):
             "gt": avg_gt,
         }
 
-    # Apply stats to each line entry
+    print(f"Built stats_map with {len(stats_map)} entries")
+    if stats_map:
+        print(f"Sample keys: {list(stats_map.keys())[:3]}")
+
+    # Apply stats to each line
     for (route_short_name, dir_str), line_entry in lines_map.items():
         stat = stats_map.get((route_short_name, dir_str))
         if stat:
@@ -1047,7 +1002,7 @@ def bus_lines(request):
             line_entry["histAvgDelaySeconds"] = None
             line_entry["avgGroundTruthSeconds"] = None
 
-    # Sort lines output: numeric lineName first, then direction
+    # Sort lines
     def line_sort_key(item: tuple[tuple[str, str], dict]):
         (line_name, dir_str), entry = item
         try:

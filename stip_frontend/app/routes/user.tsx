@@ -4,6 +4,10 @@ import { useAuth } from "../auth/AuthContext";
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import type { Route } from "../../.react-router/types/app/+types/root";
+import { TRAVEL_API_URL } from "../config/api";
+// Date picker imports
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 
 // Meta function
 export function meta({}: Route.MetaArgs) {
@@ -246,6 +250,25 @@ function buildTripFavoriteKey(t: Trip): string {
   ].join("|");
 }
 
+// Helpers to format Date --> API params (local time swedish time)
+function formatDateForApi(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`; // YYYY-MM-DD
+}
+
+function formatTimeForApi(d: Date): string {
+  const hours = String(d.getHours()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  return `${hours}:${minutes}`; // HH:mm
+}
+
+// Helper function to get current time/date
+const today = new Date();
+today.setHours(0,0,0,0);
+
+/*
 // ResRobot URLs
 const API_BASE_URL = "http://127.0.0.1:8002/api/travel-planner";
 const USER_SERVICE_BASE_URL = "http://127.0.0.1:8000/api";
@@ -257,6 +280,7 @@ const BUS_LINES_URL = `${API_BASE_URL}/bus-lines/`;
 const FAVORITES_URL = `${USER_SERVICE_BASE_URL}/favorites/`; // FavoriteRouteStop
 const STOP_FAVORITES_URL = `${USER_SERVICE_BASE_URL}/stop-favorites/`; // FavoriteStop
 const TRIP_FAVORITES_URL = `${USER_SERVICE_BASE_URL}/trip-favorites/`; // FavoriteTripSearch
+*/
 
 // Default export from this file --> Home page for logged in users
 export default function UserPage() {
@@ -282,6 +306,15 @@ export default function UserPage() {
   const [busLinesError, setBusLinesError] = useState<string | null>(null);
   const [expandedLineKey, setExpandedLineKey] = useState<string | null>(null);
 
+  // Datepicker state (defaults to current time)
+  const [time, setTime] = useState<Date>(new Date());
+
+  // Load full bus-lines table once on mount
+  useEffect(() => {
+    async function fetchBusLines() {
+      try {
+        setBusLinesError(null);
+        const response = await fetch(`${TRAVEL_API_URL}/bus-lines/`, { method: "GET" });
   // Favorites from user_service (FavoriteRouteStop)
   const [routeStopFavorites, setRouteStopFavorites] = useState<
     FavoriteRouteStopItem[]
@@ -333,10 +366,12 @@ export default function UserPage() {
       return;
     }
 
+    // set loading state
     setLoading(true);
 
     try {
-      const url = `${STOP_SEARCH_URL}?q=${encodeURIComponent(trimmed)}`;
+      // Build URL with ?q=stop
+      const url = `${TRAVEL_API_URL}/stops/search/?q=${encodeURIComponent(stop)}`;
 
       const response = await fetch(url, {
         method: "GET",
@@ -374,18 +409,36 @@ export default function UserPage() {
       return;
     }
 
+    // Make sure we have a date selected
+    if (!time) {
+      setError("Please select a date and time.");
+      return;
+    }
+
+    const searchDate = formatDateForApi(time);
+    const searchTime = formatTimeForApi(time);
+
+    // Set loading state
     setLoading(true);
 
     try {
-      const url = `${FULL_TRIP_SEARCH_URL}?origin=${encodeURIComponent(
-        originTrim
-      )}&destination=${encodeURIComponent(destTrim)}`;
+      // Build URL with origin, destination, and date/time
+      const url = `${TRAVEL_API_URL}/full-trip/search/?origin=${encodeURIComponent(
+        origin.trim()
+      )}&destination=${encodeURIComponent(
+        destination.trim()
+      )}&date=${encodeURIComponent(searchDate)}&time=${encodeURIComponent(
+        searchTime
+      )}`;
 
+      // Send GET request to backend
       const response = await fetch(url, {
         method: "GET",
       });
 
+      // Check if response is OK
       if (!response.ok) {
+        // Try to read error message from backend
         const data = await response.json().catch(() => null);
         const message =
           (data && data.error) ||
@@ -393,8 +446,10 @@ export default function UserPage() {
         throw new Error(message);
       }
 
+      // Parse JSON response
       const data = await response.json();
 
+      // Backend returns --> origin, destination, trips
       setMatchedOrigin(data.origin ?? null);
       setMatchedDestination(data.destination ?? null);
       setTrips(data.trips ?? []);
@@ -407,6 +462,7 @@ export default function UserPage() {
       setMatchedDestination(null);
       setTrips([]);
     } finally {
+      // Reset loading state
       setLoading(false);
     }
   }
@@ -911,6 +967,25 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
         )}
       </div>
 
+      {/* Date Picker for past/future trip search */}
+      <div style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+        <label>
+          Select departure date and time:
+          <br />
+          <DatePicker
+            showTimeSelect
+            timeIntervals={15}
+            selected={time}
+            onChange={(date: Date | null) => {
+              if (date) setTime(date);
+            }}
+            timeFormat="HH:mm"
+            dateFormat="yyyy-MM-dd HH:mm"
+            minDate={today}
+          />
+        </label>
+      </div>
+
       {/* Trip search form */}
       <div>
         <form onSubmit={handleFullTripSearch}>
@@ -1351,7 +1426,7 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
                 const key = `${line.lineName}-${line.directionId}`;
                 const isExpanded = expandedLineKey === key;
 
-                let histLabel = "n/a";
+                let histLabel = "Insufficient data";
                 if (line.histAvgDelaySeconds != null) {
                   const abs = Math.abs(line.histAvgDelaySeconds);
                   if (abs <= 5) {
@@ -1365,6 +1440,7 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
                   }
                 }
 
+                // headsign text, if headsign is not found --> destinationStopName
                 const headsignText =
                   (line.headsign && line.headsign.trim().length > 0
                     ? line.headsign
@@ -1399,6 +1475,7 @@ async function removeRouteStopFavoriteItem(fav: FavoriteRouteStopItem) {
                     {/* Origin → Destination + expandable stop list */}
                     <td style={{ padding: "0.25rem 0.5rem" }}>
                       {line.originStopName} → {line.destinationStopName}
+                      {/* show number of stops as inline info */}
                       <span style={{ marginLeft: "0.3rem", color: "#555" }}>
                         · {line.numStops} stops
                       </span>
