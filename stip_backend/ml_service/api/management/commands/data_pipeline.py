@@ -9,6 +9,18 @@ from datetime import date, datetime, timedelta
 import subprocess
 from pathlib import Path
 from django.db import connection
+import time
+
+# Import resource monitoring utilities
+try:
+    from .utils import check_system_resources, log_resource_usage
+except ImportError:
+    # Fallback if utils not available
+    def check_system_resources(min_memory_gb=2, min_disk_gb=5):
+        return True, "Resource monitoring not available"
+    def log_resource_usage():
+        pass
+
 
 class Command(BaseCommand):
     help = 'Run the full data pipeline for historical bus data'
@@ -57,7 +69,18 @@ class Command(BaseCommand):
             return False
 
     def run_pipeline(self, date: date, base_dir: Path):
-        self.stdout.write(f"Processing date: {date}")
+        self.stdout.write(f"\nProcessing date: {date}")
+        
+        # Check system resources before starting
+        can_continue, message = check_system_resources(min_memory_gb=2, min_disk_gb=5)
+        if not can_continue:
+            self.stdout.write(self.style.WARNING(f"WARNING: {message}"))
+            self.stdout.write("Waiting 30 seconds for system to recover...")
+            time.sleep(30)
+        else:
+            self.stdout.write(self.style.SUCCESS(message))
+        
+        log_resource_usage()
 
         scripts = [
             "download_historical_static_data.py",
@@ -67,16 +90,26 @@ class Command(BaseCommand):
             "db_interaction.py"
         ]
 
-        # Run this script separately, since it requires a --start-date argument
+        # Run download script separately with --start-date argument
+        self.stdout.write("Running: download_historical_rt_data.py")
+        log_resource_usage()
         subprocess.run(
             [sys.executable, str(base_dir / "download_historical_rt_data.py"), "--start-date", str(date)], 
             check=True
         )
 
-        # The rest just use the date argument directly
+        # Run the rest of the scripts with date argument
         for script in scripts:
             script_path = base_dir / script
+            self.stdout.write(f"Running: {script}")
+            log_resource_usage()
             subprocess.run([sys.executable, str(script_path), str(date)], check=True)
+            
+            # Small delay between scripts to let system breathe
+            time.sleep(2)
+        
+        log_resource_usage()
+        self.stdout.write(self.style.SUCCESS(f"Completed processing for {date}"))
 
     def delete_old_data(self):
         parent_dir = Path(__file__).parent.parent
@@ -111,11 +144,26 @@ class Command(BaseCommand):
             for day in week:
                 if self.check_date_exists(day):
                     continue
+                
+                self.stdout.write(f"\n{'='*60}")
+                self.stdout.write(f"Processing day: {day}")
+                self.stdout.write(f"{'='*60}\n")
+                
                 self.run_pipeline(day, base_dir)
                 self.delete_old_data()
+                
+                # Give system time to recover between days
+                self.stdout.write("\nWaiting 5 seconds before next day...")
+                time.sleep(5)
 
             currentDate = week_end + timedelta(days=1)
             currentDate += timedelta(weeks=weekInterval - 1)
         
         # Run calc_avg_hist_delay at the end
+        self.stdout.write("\nRunning final calculation: calc_avg_hist_delay.py")
+        log_resource_usage()
         subprocess.run([sys.executable, str(base_dir / "calc_avg_hist_delay.py")], check=True)
+        
+        self.stdout.write(self.style.SUCCESS("\n" + "="*60))
+        self.stdout.write(self.style.SUCCESS("PIPELINE COMPLETED SUCCESSFULLY"))
+        self.stdout.write(self.style.SUCCESS("="*60))

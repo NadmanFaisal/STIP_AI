@@ -3,12 +3,20 @@ This script takes the .csv file with cleaned data and appended ground truth and 
 we are training the model on, along with some additional data like 'date'
 """
 
+import sys
+import os
+
+# Fix numpy import issue by cleaning up sys.path
+# Remove the script's directory from sys.path to avoid conflicts
+script_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path = [p for p in sys.path if os.path.abspath(p) != script_dir]
+
 from pathlib import Path
 import pandas as pd
 from datetime import datetime
-import sys
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parent.parent
+
 
 # Check which season the processed data/day belongs to
 def get_season(date_obj):
@@ -22,14 +30,13 @@ def get_season(date_obj):
     else:
         return 3  # autumn
 
+
 def build_paths_from_date(service_date):
     """
     Given a date string like '2025-01-01', construct input and output paths
     """
-    data_dir = BASE_DIR.parent
-
-    input_csv = data_dir / f"output/bus_data_with_delays_{service_date}.csv"
-    output_csv = data_dir / f"output/bus_data_feature_selected_{service_date}.csv"
+    input_csv = BASE_DIR / f"output/bus_data_with_delays_{service_date}.csv"
+    output_csv = BASE_DIR / f"output/bus_data_feature_selected_{service_date}.csv"
 
     return input_csv, output_csv
 
@@ -41,56 +48,73 @@ def transform_csv(input_csv: str, output_csv: str, date_str: str):
     season = get_season(dt)
 
     print(f"Loading data from: {input_csv}")
-    df = pd.read_csv(input_csv)
+    
+    # Process in chunks to avoid loading entire CSV into memory
+    chunksize = 100000 
+    first_chunk = True
+    total_rows = 0
+    
+    for chunk_num, chunk in enumerate(pd.read_csv(input_csv, chunksize=chunksize), 1):
+        print(f"  Processing chunk {chunk_num}...")
+        
+        # Apply transformations to chunk
+        if "route_short_name" in chunk.columns:
+            chunk["line_name"] = chunk["route_short_name"].astype(str).str.strip()
+        else:
+            chunk["line_name"] = None
 
-    if "route_short_name" in df.columns:
-        df["line_name"] = df["route_short_name"].astype(str).str.strip()
-    else:
-        # Fallback: keep the column but it will be empty if route_short_name is missing.
-        df["line_name"] = None
+        # Extract ground_truth (i.e. final_delay)
+        chunk["ground_truth"] = chunk["final_delay"]
 
+        # Extract hour from departure_time
+        chunk["hour"] = chunk["departure_time"].str[:2].astype(int)
 
-    # Extract ground_truth (i.e. final_delay)
-    df["ground_truth"] = df["final_delay"]
+        # Rename direction_id to route_direction
+        chunk = chunk.rename(columns={"direction_id": "route_direction"})
 
-    # Extract hour from departure_time
-    df["hour"] = df["departure_time"].str[:2].astype(int)
+        # Remove route variant suffix from route_id
+        chunk["route_id"] = chunk["route_id"].astype(str)
+        chunk["route_id"] = chunk["route_id"].str.split("-").str[0]
+        chunk["route_id"] = chunk["route_id"].astype(int)
 
-    # Rename direction_id to route_direction
-    df = df.rename(columns={"direction_id": "route_direction"})
+        # Add static fields
+        chunk["day_of_week"] = day_of_week
+        chunk["season"] = season
+        chunk["date"] = dt
 
-    # Remove route variant suffix from route_id
-    df["route_id"] = df["route_id"].astype(str)
-    df["route_id"] = df["route_id"].str.split("-").str[0]
-    df["route_id"] = df["route_id"].apply(int)
-
-    # Add static fields
-    df["day_of_week"] = day_of_week
-    df["season"] = season
-    df["date"] = dt
-
-    out = df[
-        [
-            "date",
-            "route_id",
-            "route_type",
-            "route_direction",
-            "hour",
-            "day_of_week",
-            "stop_sequence",
-            "season",
-            "ground_truth",
-            "line_name",
+        # Select columns
+        out_chunk = chunk[
+            [
+                "date",
+                "route_id",
+                "route_type",
+                "route_direction",
+                "hour",
+                "day_of_week",
+                "stop_sequence",
+                "season",
+                "ground_truth",
+                "line_name",
+            ]
         ]
-    ]
 
-    out.to_csv(output_csv, index=False)
-    print(f"Saved transformed data to {output_csv}")
+        # Write chunks incrementally to avoid memory buildup
+        mode = 'w' if first_chunk else 'a'
+        header = first_chunk
+        out_chunk.to_csv(output_csv, mode=mode, header=header, index=False)
+        
+        total_rows += len(out_chunk)
+        first_chunk = False
+        
+        print(f"    Wrote {len(out_chunk)} rows (total so far: {total_rows})")
+
+    print(f"\nSaved transformed data to {output_csv}")
+    print(f"Total rows processed: {total_rows}")
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 2:
-        print("Usage: python transform.py YYYY-MM-DD")
+        print("Usage: python select_features.py YYYY-MM-DD")
         sys.exit(1)
 
     service_date = sys.argv[1]
