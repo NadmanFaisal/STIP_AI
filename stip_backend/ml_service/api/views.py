@@ -12,6 +12,7 @@ import json
 import shutil
 from pathlib import Path
 from django.conf import settings
+from django.core.management import call_command
 
 
 """
@@ -318,7 +319,8 @@ def health_check(request):
         "service": "ml-service",
         "message": "ML Service is healthy and running!"
     }, status=200)
-    
+
+
 def data_pipeline(request):
     """Info endpoint explaining how to run the pipeline"""
     return JsonResponse({
@@ -327,6 +329,36 @@ def data_pipeline(request):
         "instructions": "Connect to cloud database and run: python manage.py data_pipeline <start> <end> <interval>",
         "reason": "Pipeline requires significant memory resources (4-8GB)"
     }, status=200)
+
+''' 
+
+OLD ENDPOINT
+
+def data_pipeline(request):
+    start = request.GET.get("start")
+    end = request.GET.get("end")
+    interval = request.GET.get("interval", "1")
+    
+    if not start or not end:
+        return JsonResponse({
+            "status": "failed",
+            "error": "Missing required parameters: start and end"
+        }, status=400)
+    
+    try:
+        call_command('data_pipeline', start, end, interval)
+        return JsonResponse({
+            "status": "completed",
+            "message": f"Pipeline completed for {start} to {end}"
+        })
+    except Exception as e:
+        import traceback
+        return JsonResponse({
+            "status": "failed",
+            "error": str(e),
+            "traceback": traceback.format_exc()
+        }, status=500)
+''' 
 
 @csrf_exempt
 def load_model(request):
