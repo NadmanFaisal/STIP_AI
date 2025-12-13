@@ -8,7 +8,7 @@ class FavoriteRouteStop(models.Model):
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     
-    stop_id = models.IntegerField()
+    stop_id = models.BigIntegerField()
     stop_name = models.CharField(max_length=255)
     
     route_id = models.CharField(max_length=20)
