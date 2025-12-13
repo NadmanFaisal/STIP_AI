@@ -30,7 +30,6 @@ def get_season(date_obj):
     else:
         return 3  # autumn
 
-
 def build_paths_from_date(service_date):
     """
     Given a date string like '2025-01-01', construct input and output paths
