@@ -34,7 +34,7 @@ export default function MonitorPerformancePage() {
         setError("");
 
         try {
-            const res = await fetch("http://localhost:8000/api/models/");
+            const res = await fetch("/api/models/");
             const data = await res.json();
             setModelStats(data);
         } catch (err) {

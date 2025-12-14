@@ -47,7 +47,7 @@ export default function AdminPage() {
   useEffect(() => {
     async function fetchModels() {
       try {
-        const res = await fetch("http://localhost:8001/api/models/");
+        const res = await fetch("/api/models/");
         const data = await res.json();
         setModels(data);
       } catch (err) {

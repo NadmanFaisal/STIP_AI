@@ -15,7 +15,7 @@ export function meta({ }: Route.MetaArgs) {
   ];
 }
 
-const LOGIN_URL = "http://127.0.0.1:8000/api/login/";
+const LOGIN_URL = "/api/login/";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");

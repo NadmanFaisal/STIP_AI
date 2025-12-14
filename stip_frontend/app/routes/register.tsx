@@ -14,7 +14,7 @@ export function meta({ }: Route.MetaArgs) {
   ];
 }
 
-const REGISTER_URL = "http://127.0.0.1:8000/api/register/";
+const REGISTER_URL = "/api/register/";
 
 export default function RegisterPage() {
   const [username, setUsername] = useState("");

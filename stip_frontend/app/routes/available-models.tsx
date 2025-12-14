@@ -34,7 +34,7 @@ export default function AvailableModelsPage() {
         setError("");
 
         try {
-            const res = await fetch("http://localhost:8000/api/models/");
+            const res = await fetch("/api/models/");
             const data = await res.json();
             setModels(data);
         } catch (err) {
