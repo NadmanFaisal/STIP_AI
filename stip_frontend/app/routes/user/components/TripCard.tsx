@@ -38,7 +38,7 @@ export default function TripCard({ trip }: { trip: Trip }) {
             </div>
           </div>
 
-          {/* Right: duration/stops */}
+          {/* Right: duration / stops */}
           <div className="flex flex-wrap items-center gap-2">
             {trip.totalDurationMinutes != null && (
               <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm sm:text-base font-bold rounded-lg">
@@ -66,12 +66,6 @@ export default function TripCard({ trip }: { trip: Trip }) {
 
             const decision = decideLegDelayLabel(leg);
 
-            // line styles
-            const dotClass = isWalk ? "bg-gray-500" : "bg-blue-600";
-            const lineClass = isWalk
-              ? "border-t-2 border-dashed border-gray-400"
-              : "h-1 bg-blue-400";
-
             return (
               <div key={i} className="min-w-0">
                 {/* Label */}
@@ -79,11 +73,10 @@ export default function TripCard({ trip }: { trip: Trip }) {
                   {isBus ? `Take bus ${leg.lineName}` : "Walk"}
                 </p>
 
-                {/* Give breathing room between label & the route line/times */}
                 <div className="mt-3">
-                  {/* Responsive “route line” using a RELATIVE container so dots CONNECT */}
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-3 items-start">
-                    {/* Left block */}
+                  {/* ===== Route row ===== */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(120px,1fr)_minmax(0,1fr)] gap-2 sm:gap-3 items-center">
+                    {/* Left */}
                     <div className="min-w-0">
                       <div className="text-blue-700 font-bold text-sm sm:text-base">
                         {formatTime(leg.originTime)}
@@ -93,23 +86,32 @@ export default function TripCard({ trip }: { trip: Trip }) {
                       </div>
                     </div>
 
-                    {/* Middle line (connects dots) */}
-                    <div className="relative w-full sm:w-[260px] md:w-[340px] h-10">
+                    {/* Middle line */}
+                    <div className="relative w-full h-8 sm:h-10 flex items-center">
                       {/* line */}
-                      {isWalk ? (
-                        <div className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 ${lineClass}`} />
-                      ) : (
-                        <div className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 ${lineClass}`} />
-                      )}
+                      <div
+                        className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 ${
+                          isWalk
+                            ? "border-t-2 border-dashed border-gray-400"
+                            : "h-1 bg-blue-400"
+                        }`}
+                      />
 
-                      {/* left dot */}
-                      <div className={`absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${dotClass}`} />
-                      {/* right dot */}
-                      <div className={`absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${dotClass}`} />
+                      {/* dots */}
+                      <div
+                        className={`absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${
+                          isWalk ? "bg-gray-500" : "bg-blue-600"
+                        }`}
+                      />
+                      <div
+                        className={`absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${
+                          isWalk ? "bg-gray-500" : "bg-blue-600"
+                        }`}
+                      />
                     </div>
 
-                    {/* Right block */}
-                    <div className="min-w-0 sm:text-right">
+                    {/* Right */}
+                    <div className="min-w-0 text-left sm:text-right">
                       <div className="text-blue-700 font-bold text-sm sm:text-base">
                         {formatTime(leg.destinationTime)}
                       </div>
@@ -119,7 +121,7 @@ export default function TripCard({ trip }: { trip: Trip }) {
                     </div>
                   </div>
 
-                  {/* Prediction */}
+                  {/* ===== Prediction (bus only handled in utils) ===== */}
                   <p className={`mt-2 text-base sm:text-lg ${decision.colorClass}`}>
                     {decision.text}
                   </p>

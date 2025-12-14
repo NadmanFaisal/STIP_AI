@@ -109,13 +109,31 @@ export default function AdminPage() {
                 <span className="font-medium">Status:</span> {pipelineStatus}
               </p>
             </div>
-            <Button
-              fullWidth
-              leftIcon={<FiDatabase className="w-4 h-4" />}
-              onClick={() => navigate("/run-pipeline")}
-            >
-              Run Pipeline
-            </Button>
+            <div className="relative group">
+              <Button
+                fullWidth
+                disabled
+                leftIcon={<FiDatabase className="w-4 h-4" />}
+                className="bg-gray-300 text-gray-600 cursor-not-allowed pointer-events-none"
+              >
+                Run Pipeline
+              </Button>
+
+              {/* Tooltip */}
+              <div
+                className="
+                  absolute left-1/2 -translate-x-1/2 -top-12
+                  opacity-0 group-hover:opacity-100
+                  transition-opacity
+                  pointer-events-none
+                  z-50
+                "
+              >
+                <div className="bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg whitespace-nowrap">
+                  Pipeline Unavailable: Pipeline can only be ran locally
+                </div>
+              </div>
+            </div>
           </Card>
 
           {/* Re-train Model Card */}
