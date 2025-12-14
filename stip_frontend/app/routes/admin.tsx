@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { Button, Card, StatusBadge } from "~/components/ui";
 import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut } from "react-icons/fi";
 import { Link } from "react-router-dom";
+import { ML_API_URL } from "~/config/api";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -47,7 +48,7 @@ export default function AdminPage() {
   useEffect(() => {
     async function fetchModels() {
       try {
-        const res = await fetch("http://localhost:8001/api/models/");
+        const res = await fetch(`${ML_API_URL}/models/`);
         const data = await res.json();
         setModels(data);
       } catch (err) {

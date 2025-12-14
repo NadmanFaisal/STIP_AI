@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { useAuth } from "~/auth/AuthContext";
 import { Button, Input, Card, Logo } from "~/components/ui";
-// import { USER_API_URL } from "~/config/api";
+import { USER_API_URL } from "~/config/api";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -17,8 +17,8 @@ export function meta({ }: Route.MetaArgs) {
 }
 
 // Django endpoint
-//const LOGIN_URL = `${USER_API_URL}/login/`;
-const LOGIN_URL = "http://127.0.0.1:8000/api/user/login/";
+const LOGIN_URL = `${USER_API_URL}/login/`;
+// const LOGIN_URL = "http://127.0.0.1:8000/api/user/login/";
 
 export default function LoginPage() {
   const [username, setUsername] = useState("");

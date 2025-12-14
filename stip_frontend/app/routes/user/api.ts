@@ -1,12 +1,12 @@
 // app/routes/user/api.ts
 
-// ❌ Disabled config-based imports (intentionally)
-// import {
-//   STOP_SEARCH_URL,
-//   FULL_TRIP_SEARCH_URL,
-//   BUS_LINES_URL,
-//   FAVORITES_URL,
-// } from "~/config/api";
+
+import {
+   STOP_SEARCH_URL,
+   FULL_TRIP_SEARCH_URL,
+   BUS_LINES_URL,
+   FAVORITES_URL,
+ } from "~/config/api";
 
 // app/routes/user/api.ts
 
@@ -22,18 +22,12 @@ import type {
      HARD-CODED API URLS (USER SERVICE + TRAVEL PLANNER)
      ====================================================== */
   
-  // USER SERVICE (auth + favorites)
-  const USER_API_BASE = "http://127.0.0.1:8000/api/user";
+  //USER SERVICE (auth + favorites)
+  // const USER_API_BASE = "http://127.0.0.1:8000/api/user";
   
   // TRAVEL PLANNER SERVICE
-  const TP_API_BASE = "http://127.0.0.1:8002/api/travel-planner";
-  
-  const STOP_SEARCH_URL = `${TP_API_BASE}/stop-search/`;
-  const FULL_TRIP_SEARCH_URL = `${TP_API_BASE}/full-trip/search/`;
-  const BUS_LINES_URL = `${TP_API_BASE}/bus-lines/`;
-  
-  const FAVORITES_URL = `${USER_API_BASE}/favorites/`;
-  
+
+
   /* ======================================================
      Stop search
      ====================================================== */

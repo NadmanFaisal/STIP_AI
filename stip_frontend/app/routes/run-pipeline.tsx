@@ -39,9 +39,7 @@ export default function DataPipelinePage() {
                 return;
             }
 
-            //const url = `${ML_API_URL}/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
-            const url = `http://localhost:8001/api/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
-
+            const url = `${ML_API_URL}/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
             const res = await fetch(url, { method: "GET" });
 
             if (!res.ok) {

@@ -28,7 +28,7 @@ export default function RetrainModelPage() {
     const [retrainedModel, setRetrainedModel] = useState<any | null>(null);
     const [retrainedModelName, setRetrainedModelName] = useState<string | null>(null);
     const [retrainLoading, setRetrainLoading] = useState<number | null>(null);
-    const ML_URL = "http://localhost:8001/api/models/"
+    const ML_URL = `${ML_API_URL}/models/`
     async function fetchModels() {
         setLoading(true);
         setError("");

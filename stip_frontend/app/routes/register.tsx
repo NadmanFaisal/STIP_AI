@@ -16,8 +16,8 @@ export function meta({ }: Route.MetaArgs) {
 }
 
 // Django endpoint
-// const REGISTER_URL = `${USER_API_URL}/register/`;
-const REGISTER_URL = "http://127.0.0.1:8000/api/user/register/";
+const REGISTER_URL = `${USER_API_URL}/register/`;
+// const REGISTER_URL = "http://127.0.0.1:8000/api/user/register/";
 
 export default function RegisterPage() {
   const [username, setUsername] = useState("");

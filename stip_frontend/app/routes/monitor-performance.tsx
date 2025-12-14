@@ -30,7 +30,7 @@ export default function MonitorPerformancePage() {
     const [modelStats, setModelStats] = useState<Model[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const ML_URL = "http://localhost:8001/api/models/"
+    const ML_URL = `${ML_API_URL}/models/`
     async function fetchModels() {
         setLoading(true);
         setError("");
