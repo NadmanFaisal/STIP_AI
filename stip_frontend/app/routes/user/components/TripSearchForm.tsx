@@ -1,75 +1,82 @@
-import { FiMapPin, FiArrowRight, FiAlertCircle } from "react-icons/fi";
-import { Button, Card } from "~/components/ui";
+// app/routes/user/components/TripSearchForm.tsx
+import DatePicker from "react-datepicker";
+import type { ReactDatePickerProps } from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
+
+type Props = {
+  origin: string;
+  destination: string;
+  setOrigin: (v: string) => void;
+  setDestination: (v: string) => void;
+
+  time: Date;
+  setTime: (d: Date) => void;
+
+  loading: boolean;
+  error: string | null;
+  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
+};
 
 export function TripSearchForm({
   origin,
   destination,
   setOrigin,
   setDestination,
+  time,
+  setTime,
   loading,
   error,
   onSubmit,
-}: {
-  origin: string;
-  destination: string;
-  setOrigin: (v: string) => void;
-  setDestination: (v: string) => void;
-  loading: boolean;
-  error: string | null;
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
-}) {
+}: Props) {
   return (
-    <Card padding="lg" className="mb-8">
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-5 mb-6">
       <form onSubmit={onSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {/* Origin */}
-          <div className="relative">
-            <FiMapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="From (e.g., Centralstationen)"
-              value={origin}
-              onChange={(e) => setOrigin(e.target.value)}
-              disabled={loading}
-              className="w-full bg-gray-100 border border-gray-200 rounded-lg pl-10 pr-4 py-3 text-gray-900 placeholder-gray-400 
-                focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                disabled:opacity-50"
-            />
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            placeholder="Origin stop"
+            value={origin}
+            onChange={(e) => setOrigin(e.target.value)}
+            disabled={loading}
+          />
+          <input
+            className="w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-200"
+            placeholder="Destination stop"
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+            disabled={loading}
+          />
+        </div>
 
-          {/* Destination */}
-          <div className="relative">
-            <FiMapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-            <input
-              type="text"
-              placeholder="To (e.g., Kungsportsplatsen)"
-              value={destination}
-              onChange={(e) => setDestination(e.target.value)}
-              disabled={loading}
-              className="w-full bg-gray-100 border border-gray-200 rounded-lg pl-10 pr-4 py-3 text-gray-900 placeholder-gray-400 
-                focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent
-                disabled:opacity-50"
+        {/* Date/time picker (kept styled and cohesive) */}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <span className="text-sm font-semibold text-gray-700">
+            Departure date & time
+          </span>
+
+          <div className="w-full sm:w-auto">
+            <DatePicker
+              showTimeSelect
+              timeIntervals={15}
+              selected={time}
+              onChange={(d: Date | null) => d && setTime(d)}
+              timeFormat="HH:mm"
+              dateFormat="yyyy-MM-dd HH:mm"
+              className="w-full sm:w-[240px] rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-200"
             />
           </div>
         </div>
 
-        {error && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-lg flex items-start gap-2">
-            <FiAlertCircle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-600">{error}</p>
-          </div>
-        )}
+        {error && <p className="text-red-600 text-sm">{error}</p>}
 
-        <Button
+        <button
           type="submit"
-          fullWidth
-          size="lg"
-          loading={loading}
-          leftIcon={<FiArrowRight className="w-4 h-4" />}
+          disabled={loading}
+          className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 transition disabled:opacity-60"
         >
-          Search Trips
-        </Button>
+          {loading ? "Searching…" : "Search Trips"}
+        </button>
       </form>
-    </Card>
+    </div>
   );
 }

@@ -3,6 +3,8 @@ import type { Route } from "../../.react-router/types/app/+types/root";
 import { Button, Card, StatusBadge } from "~/components/ui";
 import { FiCpu, FiArrowLeft, FiRefreshCw } from "react-icons/fi";
 import { Link } from "react-router-dom";
+import ListViewPattern from "../components/ListViewPattern";
+import { ML_API_URL } from "../config/api";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -25,20 +27,20 @@ type Model = {
 };
 
 export default function AvailableModelsPage() {
-    const [models, setModels] = useState<Model[]>([]);
+    const [models, setModels] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-
+    const ML_URL = "http://localhost:8000/api/models/"
     async function fetchModels() {
         setLoading(true);
         setError("");
 
         try {
-            const res = await fetch("http://localhost:8000/api/models/");
+            const res = await fetch(ML_URL);
             const data = await res.json();
             setModels(data);
-        } catch (err) {
-            setError("Failed to load models. Please try again.");
+        } catch (err: any) {
+            setError("Failed to fetch models");
         } finally {
             setLoading(false);
         }

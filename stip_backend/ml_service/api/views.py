@@ -1,22 +1,18 @@
-from django.shortcuts import render
-from api.data.scripts.data_pipeline import run_full_pipeline
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-
+from django.http import JsonResponse
 from .models import MLModel, MLModelVersion
 from decimal import Decimal
 from .serializers import MLModelSerializer, MLModelVersionSerializer
 from .model_training.training_wrapper import train_models_for_name
 from .model_training.prediction import load_models, predict_multiple, predict_bus_delay
 import json
-import os
 import shutil
 from pathlib import Path
-
 from django.conf import settings
+from django.core.management import call_command
 
 def health_check(request):
     return JsonResponse({
@@ -218,7 +214,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         
         # Send back the created model
         serializer = self.get_serializer(ml_model)
-        load_models_by_name(ml_model)
+        load_models_by_name(ml_model.name)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -338,13 +334,65 @@ def health_check(request):
         "service": "ml-service",
         "message": "ML Service is healthy and running!"
     }, status=200)
-    
+
+
+def data_pipeline(request):
+    """Info endpoint explaining how to run the pipeline"""
+    return JsonResponse({
+        "status": "info",
+        "message": "Data pipeline must be run locally",
+        "instructions": "Connect to cloud database and run: python manage.py data_pipeline <start> <end> <interval>",
+        "reason": "Pipeline requires significant memory resources (4-8GB)"
+    }, status=200)
+
+''' 
+
+OLD ENDPOINT
+
 def data_pipeline(request):
     start = request.GET.get("start")
     end = request.GET.get("end")
-    interval = int(request.GET.get("interval", 1))
+    interval = request.GET.get("interval", "1")
     
-    run_full_pipeline(start, end, interval)
+    if not start or not end:
+        return JsonResponse({
+            "status": "failed",
+            "error": "Missing required parameters: start and end"
+        }, status=400)
     
-    return JsonResponse({"status": "pipeline started"})
+    try:
+        call_command('data_pipeline', start, end, interval)
+        return JsonResponse({
+            "status": "completed",
+            "message": f"Pipeline completed for {start} to {end}"
+        })
+    except Exception as e:
+        import traceback
+        return JsonResponse({
+            "status": "failed",
+            "error": str(e),
+            "traceback": traceback.format_exc()
+        }, status=500)
+''' 
+
+@csrf_exempt
+def load_model(request):
+    """Manually load a model by name"""
+    if request.method == "POST":
+        try:
+            data = json.loads(request.body)
+            model_name = data.get("name")
+            
+            if not model_name:
+                return JsonResponse({"error": "Model name required"}, status=400)
+            
+            load_models_by_name(model_name)
+            
+            return JsonResponse({
+                "status": "success",
+                "message": f"Model '{model_name}' loaded successfully"
+            })
+        except Exception as e:
+            return JsonResponse({"error": str(e)}, status=500)
     
+    return JsonResponse({"error": "POST only"}, status=405)

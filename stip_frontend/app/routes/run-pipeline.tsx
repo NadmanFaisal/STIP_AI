@@ -3,6 +3,7 @@ import type { Route } from "../../.react-router/types/app/+types/root";
 import { Button, Card, Input } from "~/components/ui";
 import { FiDatabase, FiCalendar, FiArrowLeft } from "react-icons/fi";
 import { Link } from "react-router-dom";
+import { ML_API_URL } from "../config/api";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -18,12 +19,12 @@ export default function DataPipelinePage() {
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState(false);
+    const [response, setResponse] = useState<any>(null);
 
     async function handleRunPipeline() {
         setLoading(true);
         setError("");
-        setSuccess(false);
+        setResponse(null);
 
         if (!startDate || !endDate || !interval) {
             setError("Please fill in all fields to continue.");
@@ -32,14 +33,23 @@ export default function DataPipelinePage() {
         }
 
         try {
+            if (!startDate || !endDate || !interval) {
+                setError("Please fill in all fields");
+                setLoading(false);
+                return;
+            }
+
+            //const url = `${ML_API_URL}/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
             const url = `http://localhost:8001/api/data-pipeline?start=${startDate}&end=${endDate}&interval=${interval}`;
+
             const res = await fetch(url, { method: "GET" });
 
             if (!res.ok) {
                 throw new Error("Pipeline failed to start. Please check your connection and try again.");
             }
 
-            setSuccess(true);
+            const data = await res.json();
+            setResponse(data);
         } catch (err: any) {
             setError(err.message || "Failed to run pipeline. Please try again.");
         } finally {
