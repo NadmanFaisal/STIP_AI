@@ -10,7 +10,6 @@ export function formatTime(t: string | null) {
 /** Removes " (Stockholm kn)" etc. */
 export function cleanStopName(name: string | null) {
   if (!name) return "";
-  // remove " (something...)" suffix
   return name.split(" (")[0].trim();
 }
 
@@ -32,7 +31,7 @@ export function parsePercentString(p: string | null): number | null {
 
 /**
  * Logistic confidence adjustment:
- * If raw prob is 17% (meaning “late” prob?), logical confidence = max(p, 100-p)
+ * If raw prob is 17%, logical confidence = max(p, 100-p)
  */
 export function logicalConfidence(rawPct: number): number {
   const x = Math.max(0, Math.min(100, rawPct));
@@ -40,61 +39,80 @@ export function logicalConfidence(rawPct: number): number {
 }
 
 /**
- * Hybrid ML decision per your rules:
- * - Treat early as on-time (no “early” label).
- * - If regression delay > 45 sec => trust regression (late)
- * - Else if logistic logical confidence >= 60% => trust logistic
- * - Else if regression delay > 30 sec => trust regression
- * - Else trust logistic fallback
- *
- * Output:
- * - On time => green
- * - Late => red with delay text
+ * Hybrid ML decision (BUS ONLY)
+ * WALK LEGS ARE EXPLICITLY IGNORED
  */
-export function decideLegDelayLabel(leg: TripLeg): {
+export function decideLegDelayLabel(
+  leg: TripLeg
+): {
   text: string;
   colorClass: string;
 } {
+  // 🚫 ABSOLUTE RULE: never show delay labels for walking
+  if (leg.mode === "walk") {
+    return { text: "", colorClass: "" };
+  }
+
+  // Only buses beyond this point
+  if (leg.mode !== "bus" || !leg.lineName) {
+    return { text: "", colorClass: "" };
+  }
+
   const rawDelay = leg.mlPredictedDelaySeconds;
   let delay = rawDelay == null ? null : Math.round(rawDelay);
 
-  // treat early as on-time
+  // Treat early as on-time
   if (delay != null && delay < 0) delay = 0;
 
   const logisticLate = leg.mlIsLate === 1;
-
   const rawConf = parsePercentString(leg.mlConfidenceScore);
   const conf = rawConf == null ? null : logicalConfidence(rawConf);
 
-  // Rule 1: regression very confident when large delay
+  // Rule 1: regression very confident
   if (delay != null && delay > 45) {
-    return { text: `${formatSeconds(delay)} late`, colorClass: "text-red-600 font-semibold" };
+    return {
+      text: `${formatSeconds(delay)} late`,
+      colorClass: "text-red-600 font-semibold",
+    };
   }
 
   // Rule 2: logistic confident
   if (conf != null && conf >= 60) {
     if (!logisticLate) {
-      return { text: "On time", colorClass: "text-green-600 font-semibold" };
+      return {
+        text: "On time",
+        colorClass: "text-green-600 font-semibold",
+      };
     }
-    // logistic says late, show delay if available else generic late
-    const d = delay ?? 0;
-    return { text: `${formatSeconds(d)} late`, colorClass: "text-red-600 font-semibold" };
+    return {
+      text: `${formatSeconds(delay ?? 0)} late`,
+      colorClass: "text-red-600 font-semibold",
+    };
   }
 
-  // Rule 3: regression moderate large delay
+  // Rule 3: regression moderate confidence
   if (delay != null && delay > 30) {
-    return { text: `${formatSeconds(delay)} late`, colorClass: "text-red-600 font-semibold" };
+    return {
+      text: `${formatSeconds(delay)} late`,
+      colorClass: "text-red-600 font-semibold",
+    };
   }
 
-  // fallback to logistic
+  // Fallback
   if (!logisticLate) {
-    return { text: "On time", colorClass: "text-green-600 font-semibold" };
+    return {
+      text: "On time",
+      colorClass: "text-green-600 font-semibold",
+    };
   }
-  const d = delay ?? 0;
-  return { text: `${formatSeconds(d)} late`, colorClass: "text-red-600 font-semibold" };
+
+  return {
+    text: `${formatSeconds(delay ?? 0)} late`,
+    colorClass: "text-red-600 font-semibold",
+  };
 }
 
-/* ---------------- Favorites helpers (ported from main, but in utils) ---------------- */
+/* ---------------- Favorites helpers ---------------- */
 
 const DAY_CODES = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
 export function dayCodeFromDate(d: Date): string {
@@ -127,14 +145,16 @@ export function buildTripSearchLabel(originName: string, destName: string): stri
   return `${originName} → ${destName}`;
 }
 
-export function parseTripSearchLabel(label: string): { origin: string; destination: string } | null {
+export function parseTripSearchLabel(
+  label: string
+): { origin: string; destination: string } | null {
   if (!label.includes("→")) return null;
   const parts = label.split("→").map((p) => p.trim());
   if (parts.length < 2) return null;
   return { origin: parts[0], destination: parts.slice(1).join(" → ") };
 }
 
-/* ---- mapping bus lines to pick “best” for favorites payload ---- */
+/* ---- Bus-line helpers ---- */
 
 function normalizeStopName(s: string | null | undefined): string {
   return cleanStopName(s ?? "").toLowerCase();
@@ -142,15 +162,14 @@ function normalizeStopName(s: string | null | undefined): string {
 
 function stopNameMatches(a: string, b: string): boolean {
   if (!a || !b) return false;
-  if (a === b) return true;
-  if (a.startsWith(b) || b.startsWith(a)) return true;
-  if (a.includes(b) || b.includes(a)) return true;
-  return false;
+  return a === b || a.startsWith(b) || b.startsWith(a) || a.includes(b);
 }
 
 function findStopIndex(stops: BusStop[], targetName: string): number {
   const target = normalizeStopName(targetName);
-  return stops.findIndex((s) => stopNameMatches(normalizeStopName(s.stopName), target));
+  return stops.findIndex((s) =>
+    stopNameMatches(normalizeStopName(s.stopName), target)
+  );
 }
 
 export function chooseBestBusLineForTripSearch(
@@ -162,8 +181,10 @@ export function chooseBestBusLineForTripSearch(
   if (!trip?.lineName) return {};
   const lineNameNorm = normalizeStopName(trip.lineName);
 
-  const candidates = busLines.filter((l) => normalizeStopName(l.lineName) === lineNameNorm);
-  if (candidates.length === 0) return {};
+  const candidates = busLines.filter(
+    (l) => normalizeStopName(l.lineName) === lineNameNorm
+  );
+  if (!candidates.length) return {};
 
   for (const l of candidates) {
     const oIdx = findStopIndex(l.stops, originName);
@@ -173,7 +194,6 @@ export function chooseBestBusLineForTripSearch(
     }
   }
 
-  // fallback: any that contains origin
   for (const l of candidates) {
     const oIdx = findStopIndex(l.stops, originName);
     if (oIdx >= 0) return { line: l, originIdx: oIdx };
