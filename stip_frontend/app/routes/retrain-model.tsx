@@ -3,6 +3,7 @@ import type { Route } from "../../.react-router/types/app/+types/root";
 import { Button, Card } from "~/components/ui";
 import { FiRefreshCw, FiArrowLeft, FiCheck } from "react-icons/fi";
 import { Link } from "react-router-dom";
+import { ML_API_URL } from "../config/api";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -27,13 +28,13 @@ export default function RetrainModelPage() {
     const [retrainedModel, setRetrainedModel] = useState<any | null>(null);
     const [retrainedModelName, setRetrainedModelName] = useState<string | null>(null);
     const [retrainLoading, setRetrainLoading] = useState<number | null>(null);
-
+    const ML_URL = `${ML_API_URL}/models/`
     async function fetchModels() {
         setLoading(true);
         setError("");
 
         try {
-            const res = await fetch("/api/models/");
+            const res = await fetch(ML_URL);
             const data = await res.json();
             setModels(data);
         } catch (err) {
@@ -53,8 +54,10 @@ export default function RetrainModelPage() {
         setRetrainedModel(null);
 
         try {
+            const payload = { name: model.name };
+            setRetrainedModelName(model.name)
             const res = await fetch(
-                `http://localhost:8000/api/models/${model.id}/retrain/`,
+                `${ML_API_URL}/models/${model.id}/retrain/`,
                 {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -74,7 +77,7 @@ export default function RetrainModelPage() {
         } catch (err: any) {
             setError(err.message || "Failed to retrain model. Please try again.");
         } finally {
-            setRetrainLoading(null);
+            setLoading(false);
         }
     }
 
@@ -89,7 +92,6 @@ export default function RetrainModelPage() {
                     <FiArrowLeft className="w-4 h-4" />
                     Back to Dashboard
                 </Link>
-
                 {/* Header */}
                 <div className="flex items-center gap-4 mb-8">
                     <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center">
@@ -100,7 +102,6 @@ export default function RetrainModelPage() {
                         <p className="text-gray-500">Select a model to retrain with latest data</p>
                     </div>
                 </div>
-
                 {/* Success Message */}
                 {retrainedModel && (
                     <Card padding="lg" className="mb-6 border-green-200 bg-green-50">

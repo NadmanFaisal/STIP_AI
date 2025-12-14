@@ -3,6 +3,8 @@ import type { Route } from "../../.react-router/types/app/+types/root";
 import { Button, Card } from "~/components/ui";
 import { FiActivity, FiArrowLeft, FiTrendingUp } from "react-icons/fi";
 import { Link } from "react-router-dom";
+import MetricsListView from "~/components/MetricsListView";
+import { ML_API_URL } from "~/config/api";
 
 export function meta({ }: Route.MetaArgs) {
     return [
@@ -28,21 +30,24 @@ export default function MonitorPerformancePage() {
     const [modelStats, setModelStats] = useState<Model[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-
+    const ML_URL = `${ML_API_URL}/models/`
     async function fetchModels() {
         setLoading(true);
         setError("");
 
-        try {
-            const res = await fetch("/api/models/");
-            const data = await res.json();
-            setModelStats(data);
-        } catch (err) {
-            setError("Failed to load metrics. Please try again.");
-        } finally {
-            setLoading(false);
+            try {
+                // Send an asynchronous request to the backend
+                const res = await fetch(ML_URL);
+                // Store the JSON response within a const
+                const data = await res.json();
+                setModelStats(data);
+            } catch (err: any) {
+                setError("Failed to fetch models");
+            } finally {
+                // Set the loading statement to false since the requested data has arrived
+                setLoading(false);
+            }
         }
-    }
 
     useEffect(() => {
         fetchModels();

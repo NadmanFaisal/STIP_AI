@@ -25,8 +25,7 @@ SECRET_KEY = config('SECRET_KEY', default='django-insecure-travel-dev-key')
 DEBUG = config('DEBUG', default=True, cast=bool)
 
 # Allow requests from these specific hosts ONLY.
-# Did not put "*" as that could pose a security threat.
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "34.88.132.189", "34.88.184.246"]
+ALLOWED_HOSTS = ["*"]
 
 DATABASES = {
     'default': {
@@ -50,10 +49,11 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     "rest_framework",
     "corsheaders",
-    'api',
+    'api.apps.ApiConfig',
 ]
 
 MIDDLEWARE = [
+    'corsheaders.middleware.CorsMiddleware', 
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -61,7 +61,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
 ]
 
 ROOT_URLCONF = 'ml_service.urls'
@@ -128,5 +127,10 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+CORS_ALLOWED_ORIGINS = [
+    "http://34.88.58.9",  # Frontend LoadBalancer IP
+    "http://localhost:3000",  # For local development
+]
 
 CORS_ALLOW_ALL_ORIGINS = True

@@ -23,6 +23,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = config('SECRET_KEY')
 
+TRUSTED_SERVICES = [ "polling_service", "notification_service", "travel_planner" ]
+
 # Secret key for services
 SERVICE_SECRET_KEY = config('SERVICE_SECRET_KEY')
 
@@ -31,7 +33,7 @@ DEBUG = config('DEBUG', default=False, cast=bool)
 
 # Allow requests from these specific hosts ONLY.
 # Did not put "*" as that could pose a security threat.
-ALLOWED_HOSTS = ["127.0.0.1", "localhost", "34.88.132.189", "34.88.184.246", "user-service-loadbalancer"]
+ALLOWED_HOSTS = ["*"]
 
 TRUSTED_SERVICES = config('TRUSTED_SERVICES', default='polling-service,notification-service', cast=Csv())
 
@@ -77,11 +79,6 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-]
-
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
 ]
 
 ROOT_URLCONF = "user_service.urls"
@@ -143,3 +140,10 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+CORS_ALLOWED_ORIGINS = [
+    "http://34.88.58.9",  # Frontend LoadBalancer IP
+    "http://localhost:3000",  # For local development
+]
+
+CORS_ALLOW_ALL_ORIGINS = True
