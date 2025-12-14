@@ -14,21 +14,6 @@ from pathlib import Path
 from django.conf import settings
 from django.core.management import call_command
 
-def health_check(request):
-    return JsonResponse({
-        "status": "ok",
-        "service": "ml-service",
-        "message": "ML Service is healthy and running!"
-    }, status=200)
-    
-def data_pipeline(request):
-    start = request.GET.get("start")
-    end = request.GET.get("end")
-    interval = int(request.GET.get("interval", 1))
-    
-    run_full_pipeline(start, end, interval)
-    
-    return JsonResponse({"status": "pipeline started"})
 
 """
 Helper function for ML Controller:- 
