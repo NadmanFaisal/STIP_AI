@@ -178,3 +178,6 @@ k8s/secret.yaml
 
 # Bus data base - Travel_planner
 stip_backend/travel_planner/bus_table_information.db
+
+# Important Cloud info
+dataintensiveai-479509-038852b97492.json
