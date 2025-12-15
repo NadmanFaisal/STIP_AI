@@ -53,7 +53,7 @@ def get_max_rows_from_env():
 # Load data from PostgreSQL
 def load_data_into_dataframe(max_rows=None):
     """
-    Load bus_data with stratified sampling if needed.
+    Load bus_data with efficient database-level sampling.
     
     Args:
         max_rows: 
@@ -61,8 +61,6 @@ def load_data_into_dataframe(max_rows=None):
             - -1 or USE_ALL_ROWS: use all available rows
             - positive int: use that many rows
     """
-    from sklearn.model_selection import train_test_split
-    
     # Determine actual max_rows to use
     if max_rows is None:
         max_rows = get_max_rows_from_env()
@@ -78,32 +76,16 @@ def load_data_into_dataframe(max_rows=None):
     
     print(f"Total rows in database: {total_rows:,}")
     
-    # Load all data
-    dataframe = pd.read_sql_query("SELECT * FROM bus_data", engine)
-    
-    # If not using all rows AND over limit, stratify sample
-    if not use_all and len(dataframe) > max_rows:
-        print(f"Stratifying sample from {len(dataframe):,} to {max_rows:,} rows...")
-        
-        # Create stratification key
-        dataframe['_strat'] = (
-            dataframe['hour'].astype(str) + '_' + 
-            dataframe['day_of_week'].astype(str) + '_' + 
-            dataframe['season'].astype(str)
-        )
-        
-        # Stratified sample
-        dataframe, _ = train_test_split(
-            dataframe,
-            train_size=max_rows,
-            stratify=dataframe['_strat'],
-            random_state=42
-        )
-        
-        # Remove helper column
-        dataframe = dataframe.drop('_strat', axis=1)
+    # Load data with efficient sampling at database level
+    if use_all or total_rows <= max_rows:
+        query = "SELECT * FROM bus_data"
+        print(f"Loading all {total_rows:,} rows")
+        dataframe = pd.read_sql_query(query, engine)
     else:
-        print(f"Using all {len(dataframe):,} rows (no sampling)")
+        sample_ratio = max_rows / total_rows
+        query = f"SELECT * FROM bus_data WHERE random() < {sample_ratio} LIMIT {max_rows}"
+        print(f"Sampling {max_rows:,} rows from {total_rows:,} (ratio: {sample_ratio:.3f})")
+        dataframe = pd.read_sql_query(query, engine)
     
     # Drop date column if exists
     if 'date' in dataframe.columns:

@@ -956,7 +956,7 @@ def bus_lines(request):
     stats_rows = []
     try:
         from django.db import connections
-        with connections['ml_db'].cursor() as cur:
+        with connections['ml_db'].cursor() as cur: 
             cur.execute(
                 """
                 SELECT TRIM(line_name) AS line_name,
