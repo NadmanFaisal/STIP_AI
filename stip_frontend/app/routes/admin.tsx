@@ -232,7 +232,7 @@ export default function AdminPage() {
                           <p className="text-lg font-semibold text-blue-600">
                             {model.current_version?.metrics?.regression?.tolerance_accuracy !== undefined
                               ? `${(
-                                  model.current_version.metrics.regression.tolerance_accuracy * 100
+                                  model.current_version.metrics.regression.tolerance_accuracy
                                 ).toFixed(1)}%`
                               : "N/A"}
                           </p>
@@ -242,12 +242,11 @@ export default function AdminPage() {
                           <p className="text-lg font-semibold text-blue-600">
                             {model.current_version?.metrics?.classification?.accuracy !== undefined
                               ? `${(
-                                  model.current_version.metrics.classification.accuracy
+                                  model.current_version.metrics.classification.accuracy * 10
                                 ).toFixed(1)}%`
                               : "N/A"}
                           </p>
                         </div>
-                        <StatusBadge status={index < 2 ? "active" : "inactive"} />
                       </div>
                     </div>
                   </Card>
