@@ -242,7 +242,7 @@ export default function AdminPage() {
                           <p className="text-lg font-semibold text-blue-600">
                             {model.current_version?.metrics?.classification?.accuracy !== undefined
                               ? `${(
-                                  model.current_version.metrics.classification.accuracy * 10
+                                  model.current_version.metrics.classification.accuracy * 100
                                 ).toFixed(1)}%`
                               : "N/A"}
                           </p>
