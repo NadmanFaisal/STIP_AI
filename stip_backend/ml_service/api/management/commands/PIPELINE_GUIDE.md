@@ -20,22 +20,20 @@ The pipeline downloads, cleans, and processes historical bus data from KoDa/Traf
    kubectl port-forward deployment/postgres 5433:5432
    ```
 
-2. **Set environment variables** to connect to Kubernetes database:
-   ```bash
-   export DB_HOST=localhost
-   export DB_PORT=5433
-   export DB_USER=stipadmin
-   export DB_PASSWORD=<replace>
-   export ML_DB_NAME=stip_ml
-   ```
+2. **Create run_pipeline.sh file for running pipeline in /ml-service** 
+    ```bash
+    #!/bin/bash
+    export DB_ENGINE=django.db.backends.postgresql
+    export DB_HOST=localhost
+    export DB_PORT=5433
+    export DB_USER=stipadmin
+    export DB_PASSWORD=<PASSWORD_HERE>
+    export ML_DB_NAME=stip_ml
+    export KODA_API_KEY=<KEY_HERE>
 
-3. **Keys and URLs**: Make sure it's configured in your environment:
-   ```bash
-   export KODA_API_KEY=<key_here>
-   export GTFS_KODA_REALTIME_URL="https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-rt/{operator}/{feed}?date={date}&key={key}"
-   export GTFS_KODA_STATIC_URL="https://api.koda.trafiklab.se/KoDa/api/v2/gtfs-static/{operator}?date={date}&key={key}"
-   export GTFS_OPERATOR="sl"
-   ```
+    python manage.py data_pipeline "$@"
+    ```
+
 
 ## Running the Pipeline
 
@@ -43,7 +41,7 @@ Run from the `ml_service/` directory:
 
 ```bash
 cd stip_backend/ml_service
-python manage.py run_pipeline START_DATE END_DATE WEEK_INTERVAL
+./run_pipeline.sh <START_DATE> <END_DATE> <WEEK_INTERVAL>
 ```
 
 ### Parameters
@@ -54,22 +52,6 @@ python manage.py run_pipeline START_DATE END_DATE WEEK_INTERVAL
   - `1` = collect every week
   - `2` = collect every other week
   - `4` = collect once per month
-
-### Examples
-
-```bash
-# Collect data for entire year 2024, every week
-python manage.py run_pipeline 2024-01-01 2024-12-31 1
-
-# Collect data for Q1 2024, every other week
-python manage.py run_pipeline 2024-01-01 2024-03-31 2
-
-# Collect data for specific month, every week
-python manage.py run_pipeline 2024-06-01 2024-06-30 1
-
-# Collect data for one week only
-python manage.py run_pipeline 2024-03-01 2024-03-07 1
-```
 
 ## Pipeline Stages
 
@@ -146,18 +128,6 @@ kubectl exec -it deployment/postgres -- psql -U stipadmin -d stip_ml -c \
   "SELECT route_short_name, COUNT(*) as trips FROM bus_data GROUP BY route_short_name ORDER BY trips DESC LIMIT 10;"
 ```
 
-## After Data Collection
-
-Once you've collected sufficient data (recommended: 6+ months), you can:
-
-1. **Train a new model** with the updated data:
-   ```bash
-   python train_and_upload.py --model-name model_2025 --max-rows unlimited
-   ```
-
-2. **The model will automatically use the latest data** from the database
-
-
 ## Troubleshooting
 
 **"Connection refused" to database**
@@ -173,39 +143,6 @@ Once you've collected sufficient data (recommended: 6+ months), you can:
   ```bash
   python manage.py migrate
   ```
-
-## Pipeline Architecture
-
-```
-Local Machine                    Kubernetes Cluster
-┌──────────────┐                ┌─────────────────┐
-│              │  Port-forward  │   PostgreSQL    │
-│  Pipeline    ├───────────────►│   (Database)    │
-│  Script      │  :5433→:5432   │                 │
-│              │                └─────────────────┘
-│      │       │                         │
-│      ▼       │                         │
-│   KoDa      │                          │
-│ Trafiklab   │                          │
-│    API      │                          │
-│      │       │                         │
-│      ▼       │                         │
-│  Process &  │   Store data            │
-│  Transform  ├─────────────────────────┘
-│   Data      │
-└──────────────┘
-
-After collection:
-┌──────────────┐                ┌─────────────────┐
-│   Training   │  Read data     │   PostgreSQL    │
-│   Script     ├───────────────►│   (bus_data)    │
-│              │                └─────────────────┘
-│      │       │
-│      ▼       │
-│  Trained     │
-│   Models     │
-└──────────────┘
-```
 
 ## Files Involved
 
