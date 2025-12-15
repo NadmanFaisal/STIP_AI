@@ -24,7 +24,7 @@ export function Logo({ size = "md", showText = true, subtitle }: LogoProps) {
             {showText && (
                 <div className="mt-3 text-center">
                     <h1 className={`${sizes[size].text} font-semibold text-blue-600`}>
-                        Transit Planner
+                        STIP
                     </h1>
                     {subtitle && (
                         <p className="text-sm text-gray-500 mt-1">{subtitle}</p>
