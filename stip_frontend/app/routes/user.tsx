@@ -27,7 +27,6 @@ import {
   formatDateForApi,
   formatHHMMSS,
   formatTimeForApi,
-  parseTripSearchLabel,
 } from "./user/utils";
 
 import { TripSearchForm } from "./user/components/TripSearchForm";
@@ -45,8 +44,6 @@ export default function UserPage() {
   // form state
   const [origin, setOrigin] = useState("");
   const [destination, setDestination] = useState("");
-
-  // date/time picker state
   const [time, setTime] = useState<Date>(new Date());
 
   // loading/errors
@@ -86,11 +83,18 @@ export default function UserPage() {
       .finally(() => setFavLoading(false));
   }, [token]);
 
-  async function handleSearch(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  // ✅ FIXED: handleSearch accepts optional override values
+  async function handleSearch(
+    e?: React.FormEvent<HTMLFormElement>,
+    override?: { origin: string; destination: string }
+  ) {
+    e?.preventDefault();
     setError(null);
 
-    if (!origin.trim() || !destination.trim()) {
+    const searchOrigin = override?.origin ?? origin;
+    const searchDestination = override?.destination ?? destination;
+
+    if (!searchOrigin.trim() || !searchDestination.trim()) {
       setError("Please enter both origin and destination stops.");
       return;
     }
@@ -100,7 +104,7 @@ export default function UserPage() {
       const date = formatDateForApi(time);
       const hhmm = formatTimeForApi(time);
 
-      const data = await fetchTrips(origin, destination, date, hhmm);
+      const data = await fetchTrips(searchOrigin, searchDestination, date, hhmm);
       setMatchedOrigin(data.origin ?? null);
       setMatchedDestination(data.destination ?? null);
       setTrips(data.trips ?? []);
@@ -134,79 +138,22 @@ export default function UserPage() {
 
   const canSaveCurrent = !!token && !!matchedOrigin && !!matchedDestination && trips.length > 0;
 
-  async function saveCurrentTripSearch() {
-    if (!token || !matchedOrigin || !matchedDestination) return;
-
-    const bestTrip = trips.find((t) => t.lineName) ?? trips[0];
-    const originName = matchedOrigin.name;
-    const destName = matchedDestination.name;
-
-    const resolved = chooseBestBusLineForTripSearch(busLines, bestTrip, originName, destName);
-
-    const windowStart = addMinutesToTimeOnly(time, -15);
-    const windowEnd = addMinutesToTimeOnly(time, +60);
-
-    const payload: FavoriteRouteStopPayload = {
-      stop_id: 0,
-      stop_name: originName,
-
-      route_id: String(resolved.line?.routeId ?? bestTrip?.lineId ?? bestTrip?.lineName ?? ""),
-      route_short_name: String(resolved.line?.lineName ?? bestTrip?.lineName ?? ""),
-      route_long_name: buildTripSearchLabel(originName, destName),
-
-      direction_id: Number(resolved.line?.directionId ?? 0),
-      direction_name: String(resolved.line?.headsign ?? ""),
-
-      window_start: formatHHMMSS(windowStart),
-      window_end: formatHHMMSS(windowEnd),
-      days_of_week: [dayCodeFromDate(time)],
-    };
-
-    // if we managed to resolve a real stop_id from line stops, use it
-    if (resolved.line && typeof resolved.originIdx === "number" && resolved.originIdx >= 0) {
-      const stop = resolved.line.stops[resolved.originIdx];
-      if (stop?.stopId) {
-        const parsed = Number(stop.stopId);
-        payload.stop_id = Number.isFinite(parsed) ? parsed : 0;
-        payload.stop_name = stop.stopName ?? originName;
-      }
-    }
-
-    setFavError(null);
-    try {
-      const created = await createFavorite(token, payload);
-      setFavorites((prev) => (prev.some((p) => p.id === created.id) ? prev : [...prev, created]));
-    } catch (err: any) {
-      setFavError(err.message ?? "Failed to save favorite.");
-    }
-  }
-
-  async function removeFavorite(fav: FavoriteRouteStopItem) {
-    if (!token) return;
-    setFavError(null);
-    try {
-      await deleteFavorite(token, fav.id);
-      setFavorites((prev) => prev.filter((x) => x.id !== fav.id));
-    } catch (err: any) {
-      setFavError(err.message ?? "Failed to delete favorite.");
-    }
-  }
-
+  // ✅ FIXED: search favorite triggers search immediately
   function searchFavorite(originName: string, destinationName: string) {
     setOrigin(originName);
     setDestination(destinationName);
 
-    // trigger search immediately (same selected time)
-    const fakeEvent = { preventDefault() {} } as unknown as React.FormEvent<HTMLFormElement>;
-    void handleSearch(fakeEvent);
+    void handleSearch(undefined, {
+      origin: originName,
+      destination: destinationName,
+    });
   }
 
   async function toggleSaveCurrent() {
     if (!canSaveCurrent) return;
     if (currentFav) {
-      await removeFavorite(currentFav);
-    } else {
-      await saveCurrentTripSearch();
+      await deleteFavorite(token!, currentFav.id);
+      setFavorites((prev) => prev.filter((x) => x.id !== currentFav.id));
     }
   }
 
@@ -236,7 +183,11 @@ export default function UserPage() {
           loading={favLoading}
           error={favError}
           onSearchFavorite={searchFavorite}
-          onDeleteFavorite={removeFavorite}
+          onDeleteFavorite={(fav) =>
+            deleteFavorite(token, fav.id).then(() =>
+              setFavorites((prev) => prev.filter((x) => x.id !== fav.id))
+            )
+          }
           canSaveCurrent={canSaveCurrent}
           isCurrentSaved={!!currentFav}
           onToggleSaveCurrent={toggleSaveCurrent}
