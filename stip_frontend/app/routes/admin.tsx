@@ -76,7 +76,7 @@ export default function AdminPage() {
     return <Navigate to="/user" replace />;
   }
 
-  const activeModel = models.length > 0 ? models[0] : null;
+  const activeModel = models.find(m => m.is_active) || (models.length > 0 ? models[0] : null);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100">
@@ -227,6 +227,12 @@ export default function AdminPage() {
                       </div>
 
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 lg:gap-8">
+                        {model.is_active && (
+                          <div className="flex items-center gap-2 px-3 py-1 bg-green-50 border border-green-200 rounded-lg">
+                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                            <span className="text-xs font-medium text-green-700">ACTIVE</span>
+                          </div>
+                        )}
                         <div className="text-left">
                           <p className="text-xs text-gray-500 uppercase tracking-wide">Regression Accuracy</p>
                           <p className="text-lg font-semibold text-blue-600">

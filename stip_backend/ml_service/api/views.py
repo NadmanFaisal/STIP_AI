@@ -199,7 +199,7 @@ class MLModelViewSet(viewsets.ModelViewSet):
         
         # Send back the created model
         serializer = self.get_serializer(ml_model)
-        load_models_by_name(ml_model.name)
+        # load_models_by_name(ml_model.name)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
 
@@ -362,7 +362,7 @@ def data_pipeline(request):
 
 @csrf_exempt
 def load_model(request):
-    """Manually load a model by name"""
+    """Manually load a model by name and set it as active"""
     if request.method == "POST":
         try:
             data = json.loads(request.body)
@@ -371,11 +371,26 @@ def load_model(request):
             if not model_name:
                 return JsonResponse({"error": "Model name required"}, status=400)
             
+            # Load the model
             load_models_by_name(model_name)
+            
+            # Deactivate all models
+            MLModel.objects.all().update(is_active=False)
+            
+            # Set this model as active
+            try:
+                model = MLModel.objects.get(name=model_name)
+                model.is_active = True
+                model.save()
+            except MLModel.DoesNotExist:
+                return JsonResponse({
+                    "status": "warning",
+                    "message": f"Model '{model_name}' loaded but not found in database"
+                }, status=200)
             
             return JsonResponse({
                 "status": "success",
-                "message": f"Model '{model_name}' loaded successfully"
+                "message": f"Model '{model_name}' loaded and set as active"
             })
         except Exception as e:
             return JsonResponse({"error": str(e)}, status=500)

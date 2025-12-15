@@ -83,7 +83,6 @@ export default function UserPage() {
       .finally(() => setFavLoading(false));
   }, [token]);
 
-  // ✅ FIXED: handleSearch accepts optional override values
   async function handleSearch(
     e?: React.FormEvent<HTMLFormElement>,
     override?: { origin: string; destination: string }
@@ -138,7 +137,6 @@ export default function UserPage() {
 
   const canSaveCurrent = !!token && !!matchedOrigin && !!matchedDestination && trips.length > 0;
 
-  // ✅ FIXED: search favorite triggers search immediately
   function searchFavorite(originName: string, destinationName: string) {
     setOrigin(originName);
     setDestination(destinationName);
@@ -150,12 +148,61 @@ export default function UserPage() {
   }
 
   async function toggleSaveCurrent() {
-    if (!canSaveCurrent) return;
-    if (currentFav) {
-      await deleteFavorite(token!, currentFav.id);
-      setFavorites((prev) => prev.filter((x) => x.id !== currentFav.id));
+  if (!canSaveCurrent) return;
+  
+  if (currentFav) {
+    // Delete existing favorite
+    await deleteFavorite(token!, currentFav.id);
+    setFavorites((prev) => prev.filter((x) => x.id !== currentFav.id));
+  } else {
+    // Create new favorite
+    const bestTrip = trips.find((t) => t.lineName) ?? trips[0];
+    const originName = matchedOrigin!.name;
+    const destName = matchedDestination!.name;
+
+    // Time window
+    const windowStartTime = new Date(time);
+    windowStartTime.setMinutes(time.getMinutes() - 15);
+    const windowEndTime = new Date(time);
+    windowEndTime.setMinutes(time.getMinutes() + 60);
+
+    const window_start = formatHHMMSS(windowStartTime);
+    const window_end = formatHHMMSS(windowEndTime);
+    const days_of_week = [dayCodeFromDate(time)];
+
+    // Resolve from busLines
+    const resolved = chooseBestBusLineForTripSearch(busLines, bestTrip, originName, destName);
+
+    let stop_id = 0;
+    let stop_name = originName;
+
+    if (resolved.line && typeof resolved.originIdx === "number" && resolved.originIdx >= 0) {
+      const originStop = resolved.line.stops[resolved.originIdx];
+      if (originStop) {
+        stop_id = Number(originStop.stopId) || 0;
+        stop_name = originStop.stopName || originName;
+      }
     }
+
+    const route_long_name = buildTripSearchLabel(originName, destName);
+
+    const payload: FavoriteRouteStopPayload = {
+      stop_id,
+      stop_name,
+      route_id: String(resolved.line?.routeId ?? bestTrip?.lineId ?? ""),
+      route_short_name: String(resolved.line?.lineName ?? bestTrip?.lineName ?? ""),
+      route_long_name,
+      direction_id: Number(resolved.line?.directionId ?? 0),
+      direction_name: String(resolved.line?.headsign ?? ""),
+      window_start,
+      window_end,
+      days_of_week,
+    };
+
+    const newFav = await createFavorite(token!, payload);
+    setFavorites((prev) => [...prev, newFav]);
   }
+}
 
   if (!isHydrated) return <LoadingScreen />;
   if (!token) return <Navigate to="/login" replace />;

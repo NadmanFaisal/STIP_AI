@@ -24,6 +24,7 @@ type Model = {
             classification?: { accuracy: number };
         };
     };
+    is_active: boolean;
 };
 
 export default function AvailableModelsPage() {
@@ -136,7 +137,7 @@ export default function AvailableModelsPage() {
                                                 {model.current_version?.version || "1.0"}
                                             </p>
                                         </div>
-                                        <StatusBadge status={index < 2 ? "active" : "inactive"} />
+                                        <StatusBadge status={model.is_active ? "active" : "inactive"} />
                                     </div>
                                 </div>
                             </Card>
