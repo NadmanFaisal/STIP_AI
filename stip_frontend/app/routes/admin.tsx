@@ -228,19 +228,23 @@ export default function AdminPage() {
 
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 lg:gap-8">
                         <div className="text-left">
-                          <p className="text-xs text-gray-500 uppercase tracking-wide">Accuracy</p>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide">Regression Accuracy</p>
                           <p className="text-lg font-semibold text-blue-600">
-                            {model.current_version?.metrics?.regression?.tolerance_accuracy
-                              ? `${(model.current_version.metrics.regression.tolerance_accuracy * 100).toFixed(1)}%`
-                              : model.current_version?.metrics?.classification?.accuracy
-                                ? `${(model.current_version.metrics.classification.accuracy * 100).toFixed(1)}%`
-                                : "N/A"}
+                            {model.current_version?.metrics?.regression?.tolerance_accuracy !== undefined
+                              ? `${(
+                                  model.current_version.metrics.regression.tolerance_accuracy * 100
+                                ).toFixed(1)}%`
+                              : "N/A"}
                           </p>
                         </div>
                         <div className="text-left">
-                          <p className="text-xs text-gray-500 uppercase tracking-wide">Predictions Made</p>
-                          <p className="text-lg font-semibold text-gray-700">
-                            {(15234 - index * 6278).toLocaleString()}
+                          <p className="text-xs text-gray-500 uppercase tracking-wide">Logistic Accuracy</p>
+                          <p className="text-lg font-semibold text-blue-600">
+                            {model.current_version?.metrics?.classification?.accuracy !== undefined
+                              ? `${(
+                                  model.current_version.metrics.classification.accuracy
+                                ).toFixed(1)}%`
+                              : "N/A"}
                           </p>
                         </div>
                         <StatusBadge status={index < 2 ? "active" : "inactive"} />
