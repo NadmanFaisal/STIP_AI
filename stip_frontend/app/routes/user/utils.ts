@@ -48,7 +48,6 @@ export function decideLegDelayLabel(
   text: string;
   colorClass: string;
 } {
-  // 🚫 ABSOLUTE RULE: never show delay labels for walking
   if (leg.mode === "walk") {
     return { text: "", colorClass: "" };
   }

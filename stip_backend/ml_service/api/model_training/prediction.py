@@ -37,8 +37,8 @@ def predict_bus_delay(row: dict):
             except (TypeError, ValueError):
                 clean[col] = 0
 
-    # 4) NEW: ensure line_name is numeric
-    #    Training clearly expected a numeric line_name feature.
+    # 4) Ensure line_name is numeric
+    # Training clearly expected a numeric line_name feature.
     if "line_name" in clean:
         val = clean["line_name"]
         if val is None or val == "":
@@ -52,7 +52,7 @@ def predict_bus_delay(row: dict):
     else:
         clean["line_name"] = 0
 
-    # 5) NEW: hist_avg_delay as float (can be NaN)
+    # 5) hist_avg_delay as float (can be NaN)
     if "hist_avg_delay" in clean:
         val = clean["hist_avg_delay"]
         clean["hist_avg_delay"] = float(val) if val is not None else np.nan
