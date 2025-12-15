@@ -84,7 +84,7 @@ export function FavoriteTripSearches({
                     onClick={() => parsed && onSearchFavorite(parsed.origin, parsed.destination)}
                     className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-50"
                   >
-                    Search
+                    Choose Trip
                   </button>
 
                   <button

@@ -109,13 +109,31 @@ export default function AdminPage() {
                 <span className="font-medium">Status:</span> {pipelineStatus}
               </p>
             </div>
-            <Button
-              fullWidth
-              leftIcon={<FiDatabase className="w-4 h-4" />}
-              onClick={() => navigate("/run-pipeline")}
-            >
-              Run Pipeline
-            </Button>
+            <div className="relative group">
+              <Button
+                fullWidth
+                disabled
+                leftIcon={<FiDatabase className="w-4 h-4" />}
+                className="bg-gray-300 text-gray-600 cursor-not-allowed pointer-events-none"
+              >
+                Run Pipeline
+              </Button>
+
+              {/* Tooltip */}
+              <div
+                className="
+                  absolute left-1/2 -translate-x-1/2 -top-12
+                  opacity-0 group-hover:opacity-100
+                  transition-opacity
+                  pointer-events-none
+                  z-50
+                "
+              >
+                <div className="bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg whitespace-nowrap">
+                  Pipeline Unavailable: Pipeline can only be ran locally
+                </div>
+              </div>
+            </div>
           </Card>
 
           {/* Re-train Model Card */}
@@ -210,22 +228,25 @@ export default function AdminPage() {
 
                       <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 lg:gap-8">
                         <div className="text-left">
-                          <p className="text-xs text-gray-500 uppercase tracking-wide">Accuracy</p>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide">Regression Accuracy</p>
                           <p className="text-lg font-semibold text-blue-600">
-                            {model.current_version?.metrics?.regression?.tolerance_accuracy
-                              ? `${(model.current_version.metrics.regression.tolerance_accuracy * 100).toFixed(1)}%`
-                              : model.current_version?.metrics?.classification?.accuracy
-                                ? `${(model.current_version.metrics.classification.accuracy * 100).toFixed(1)}%`
-                                : "N/A"}
+                            {model.current_version?.metrics?.regression?.tolerance_accuracy !== undefined
+                              ? `${(
+                                  model.current_version.metrics.regression.tolerance_accuracy
+                                ).toFixed(1)}%`
+                              : "N/A"}
                           </p>
                         </div>
                         <div className="text-left">
-                          <p className="text-xs text-gray-500 uppercase tracking-wide">Predictions Made</p>
-                          <p className="text-lg font-semibold text-gray-700">
-                            {(15234 - index * 6278).toLocaleString()}
+                          <p className="text-xs text-gray-500 uppercase tracking-wide">Logistic Accuracy</p>
+                          <p className="text-lg font-semibold text-blue-600">
+                            {model.current_version?.metrics?.classification?.accuracy !== undefined
+                              ? `${(
+                                  model.current_version.metrics.classification.accuracy * 100
+                                ).toFixed(1)}%`
+                              : "N/A"}
                           </p>
                         </div>
-                        <StatusBadge status={index < 2 ? "active" : "inactive"} />
                       </div>
                     </div>
                   </Card>
@@ -233,16 +254,6 @@ export default function AdminPage() {
               )}
             </div>
           )}
-        </div>
-
-        {/* Quick Actions */}
-        <div className="flex flex-wrap gap-3 mt-8">
-          <Button variant="secondary" onClick={() => navigate("/available-models")}>
-            View All Models
-          </Button>
-          <Button variant="secondary" onClick={() => navigate("/monitor-performance")}>
-            Monitor Performance
-          </Button>
         </div>
       </div>
     </div>
