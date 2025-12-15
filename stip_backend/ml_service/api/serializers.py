@@ -21,4 +21,4 @@ class MLModelSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MLModel
-        fields = ["id", "name", "created_at", "current_version"]
+        fields = ["id", "name", "created_at", "current_version", "is_active"]

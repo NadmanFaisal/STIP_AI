@@ -5,6 +5,8 @@ from decimal import Decimal
 class MLModel(models.Model):
     name = models.CharField(max_length=100, unique=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=False)
+
 
     current_version = models.ForeignKey(
         "MLModelVersion",
