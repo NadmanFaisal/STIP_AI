@@ -176,6 +176,10 @@ k8s/secret.yaml
 # dev databases
 *db.sqlite3
 
+# temp data
+**/output/
+**/raw/
+
 # Bus data base - Travel_planner
 stip_backend/travel_planner/bus_table_information.db
 
