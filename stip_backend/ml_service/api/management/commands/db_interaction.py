@@ -67,6 +67,25 @@ def load_final_bus_csv_to_db(csv_path: str, date: str) -> None:
         
         cursor = conn.cursor()
         
+        # Create table if it doesn't exist
+        print("Ensuring table exists...")
+        cursor.execute(f"""
+            CREATE TABLE IF NOT EXISTS {table_name} (
+                date DATE,
+                route_id BIGINT,
+                route_type INTEGER,
+                route_direction TEXT,
+                hour INTEGER,
+                day_of_week INTEGER,
+                stop_sequence INTEGER,
+                season INTEGER,
+                ground_truth REAL,
+                line_name TEXT,
+                hist_avg_delay REAL
+            )
+        """)
+        conn.commit()
+        
         # Convert DataFrame to CSV in memory
         buffer = io.StringIO()
         df.to_csv(buffer, index=False, header=False)

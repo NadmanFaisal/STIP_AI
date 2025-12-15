@@ -7,7 +7,7 @@ spec:
     - ReadWriteOnce
   resources:
     requests:
-      storage: 7Gi # Reserve 7GB, we have a limit of 10GB for free in Google Cloud
+      storage: 16Gi
 ---
 apiVersion: apps/v1
 kind: Deployment

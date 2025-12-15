@@ -4,7 +4,7 @@ from django.db import models
 from django.db import models
 
 class GTFSRoute(models.Model):
-    route_id = models.CharField(max_length=20, primary_key=True)
+    route_id = models.CharField(max_length=255, primary_key=True)
     route_short_name = models.CharField(max_length=50)
     route_long_name = models.CharField(max_length=255)
     
@@ -27,7 +27,7 @@ class GTFSTrip(models.Model):
         return f"{self.trip_id} - Direction {self.direction_id}"
 
 class GTFSStop(models.Model):
-    stop_id = models.IntegerField(primary_key=True)
+    stop_id = models.BigIntegerField(primary_key=True)
     stop_name = models.CharField(max_length=255)
     stop_lat = models.FloatField()
     stop_lon = models.FloatField()

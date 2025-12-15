@@ -185,4 +185,7 @@ stip_backend/travel_planner/bus_table_information.db
 
 # Important Cloud info
 dataintensiveai-479509-038852b97492.json
+
+# bash scripts
 stip_backend/ml_service/run_pipeline.sh
+stip_backend/ml_service/run_training.sh
