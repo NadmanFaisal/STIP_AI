@@ -255,16 +255,6 @@ export default function AdminPage() {
             </div>
           )}
         </div>
-
-        {/* Quick Actions */}
-        <div className="flex flex-wrap gap-3 mt-8">
-          <Button variant="secondary" onClick={() => navigate("/available-models")}>
-            View All Models
-          </Button>
-          <Button variant="secondary" onClick={() => navigate("/monitor-performance")}>
-            Monitor Performance
-          </Button>
-        </div>
       </div>
     </div>
   );
