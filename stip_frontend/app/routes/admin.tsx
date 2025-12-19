@@ -302,13 +302,36 @@ export default function AdminPage() {
                         >
                           Set Active
                         </Button>
-                        <Button
-                          className="bg-red-600 hover:bg-red-700 text-white"
-                          leftIcon={<FiTrash2 className="w-4 h-4" />}
-                          onClick={() => setDeletingModel(model)}
-                        >
-                          Delete
-                        </Button>
+                        <div className="relative group">
+                          <Button
+                            className={
+                              model.is_active
+                                ? "bg-gray-300 text-gray-500 cursor-not-allowed pointer-events-none"
+                                : "bg-red-600 hover:bg-red-700 text-white"
+                            }
+                            leftIcon={<FiTrash2 className="w-4 h-4" />}
+                            disabled={model.is_active}
+                            onClick={() => !model.is_active && setDeletingModel(model)}
+                          >
+                            Delete
+                          </Button>
+                          {model.is_active && (
+                            <div
+                              className="
+                                absolute left-1/2 -translate-x-1/2 -top-10
+                                opacity-0 group-hover:opacity-100
+                                transition-opacity
+                                pointer-events-none
+                                z-50
+                                w-48
+                              "
+                            >
+                              <div className="bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg text-center">
+                                Switch active model to in order to delete this model
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </Card>
