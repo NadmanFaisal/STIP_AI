@@ -3,7 +3,7 @@ import { useAuth } from "../auth/AuthContext";
 import type { Route } from "../../.react-router/types/app/+types/root";
 import { useState, useEffect } from "react";
 import { Button, Card, StatusBadge } from "~/components/ui";
-import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut, FiTrash2, FiAlertTriangle } from "react-icons/fi";
+import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut, FiTrash2, FiAlertTriangle, FiPlus } from "react-icons/fi";
 import { Input } from "~/components/ui";
 import { Link } from "react-router-dom";
 import { ML_API_URL } from "~/config/api";
@@ -42,6 +42,8 @@ export default function AdminPage() {
   const [lastPipelineRun, setLastPipelineRun] = useState("2 hours ago");
   const [deletingModel, setDeletingModel] = useState<Model | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newModelName, setNewModelName] = useState("");
 
   const token = auth?.token;
   const logout = auth?.logout;
@@ -95,6 +97,27 @@ export default function AdminPage() {
       await fetchModels();
     } catch (err: any) {
       setError(err.message || "Failed to delete model");
+    }
+  }
+
+  async function handleCreateModel(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newModelName.trim()) return;
+
+    try {
+      const res = await fetch(`${ML_API_URL}/models/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newModelName }),
+      });
+
+      if (!res.ok) throw new Error("Failed to create model");
+
+      setNewModelName("");
+      setIsCreateModalOpen(false);
+      await fetchModels();
+    } catch (err: any) {
+      setError(err.message || "Failed to create model");
     }
   }
 
@@ -339,9 +362,21 @@ export default function AdminPage() {
               )}
             </div>
           )}
+
+          {/* Create Model Button */}
+          <div className="flex justify-center mt-8">
+            <Button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white min-w-[200px]"
+              leftIcon={<FiPlus className="w-5 h-5" />}
+            >
+              Create a new model
+            </Button>
+          </div>
         </div>
       </div>
 
+      {/* Delete Confirmation Dialog */}
       {/* Delete Confirmation Dialog */}
       {deletingModel && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -389,6 +424,61 @@ export default function AdminPage() {
                   </Button>
                 </div>
               </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Create Model Dialog */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <Card className="w-full max-w-md bg-white shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                  <FiPlus className="w-6 h-6 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">Create New Model</h3>
+                  <p className="text-sm text-gray-500">Enter a name for the new ML model</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleCreateModel} className="space-y-4">
+                <div>
+                  <label htmlFor="modelName" className="block text-sm font-medium text-gray-700 mb-1">
+                    Model Name
+                  </label>
+                  <Input
+                    id="modelName"
+                    value={newModelName}
+                    onChange={(e) => setNewModelName(e.target.value)}
+                    placeholder="e.g., Delay Prediction v2"
+                    className="w-full"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="flex gap-3 justify-end mt-6">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setIsCreateModalOpen(false);
+                      setNewModelName("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    disabled={!newModelName.trim()}
+                  >
+                    Create Model
+                  </Button>
+                </div>
+              </form>
             </div>
           </Card>
         </div>
