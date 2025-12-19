@@ -31,7 +31,7 @@ export default function AvailableModelsPage() {
     const [models, setModels] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
-    const ML_URL = `${ML_API_URL}/models/`
+    const ML_URL = `${ML_API_URL}/models/`;
     async function fetchModels() {
         setLoading(true);
         setError("");

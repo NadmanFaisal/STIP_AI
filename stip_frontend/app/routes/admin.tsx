@@ -3,7 +3,8 @@ import { useAuth } from "../auth/AuthContext";
 import type { Route } from "../../.react-router/types/app/+types/root";
 import { useState, useEffect } from "react";
 import { Button, Card, StatusBadge } from "~/components/ui";
-import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut } from "react-icons/fi";
+import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut, FiTrash2, FiAlertTriangle } from "react-icons/fi";
+import { Input } from "~/components/ui";
 import { Link } from "react-router-dom";
 import { ML_API_URL } from "~/config/api";
 
@@ -39,6 +40,8 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [pipelineStatus, setPipelineStatus] = useState("Idle");
   const [lastPipelineRun, setLastPipelineRun] = useState("2 hours ago");
+  const [deletingModel, setDeletingModel] = useState<Model | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
 
   const token = auth?.token;
   const logout = auth?.logout;
@@ -74,6 +77,24 @@ export default function AdminPage() {
       await fetchModels(); // Refresh the list
     } catch (err: any) {
       setError(err.message || "Failed to set model as active");
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deletingModel || deleteConfirmation !== "DELETE") return;
+
+    try {
+      const res = await fetch(`${ML_API_URL}/models/${deletingModel.id}/`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) throw new Error("Failed to delete model");
+
+      setDeletingModel(null);
+      setDeleteConfirmation("");
+      await fetchModels();
+    } catch (err: any) {
+      setError(err.message || "Failed to delete model");
     }
   }
 
@@ -281,6 +302,13 @@ export default function AdminPage() {
                         >
                           Set Active
                         </Button>
+                        <Button
+                          className="bg-red-600 hover:bg-red-700 text-white"
+                          leftIcon={<FiTrash2 className="w-4 h-4" />}
+                          onClick={() => setDeletingModel(model)}
+                        >
+                          Delete
+                        </Button>
                       </div>
                     </div>
                   </Card>
@@ -290,6 +318,58 @@ export default function AdminPage() {
           )}
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {deletingModel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <Card className="w-full max-w-md bg-white shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="flex items-center gap-4 mb-4 text-red-600">
+                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                  <FiAlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Delete Model?</h3>
+                  <p className="text-sm text-red-600 font-medium">This action cannot be undone.</p>
+                </div>
+              </div>
+
+              <p className="text-gray-600 mb-6">
+                You are about to delete <span className="font-semibold text-gray-900">{deletingModel.name}</span> (v{deletingModel.current_version.version}).
+                Please type <span className="font-mono font-bold text-red-600">DELETE</span> below to confirm.
+              </p>
+
+              <div className="space-y-4">
+                <Input
+                  value={deleteConfirmation}
+                  onChange={(e) => setDeleteConfirmation(e.target.value)}
+                  placeholder="Type DELETE to confirm"
+                  className="w-full border-red-200 focus:border-red-500 focus:ring-red-500"
+                />
+
+                <div className="flex gap-3 justify-end">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setDeletingModel(null);
+                      setDeleteConfirmation("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={deleteConfirmation !== "DELETE"}
+                    onClick={confirmDelete}
+                  >
+                    Delete Model
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
