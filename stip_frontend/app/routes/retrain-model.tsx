@@ -162,7 +162,7 @@ export default function RetrainModelPage() {
                                             Version: {m.current_version?.version || "1.0"}
                                         </p>
                                         <p className="text-xs text-gray-400 mt-1">
-                                            Created:{" "}
+                                            Last trained:{" "}
                                             {m.current_version?.created_at
                                                 ? new Date(m.current_version.created_at).toLocaleDateString()
                                                 : "Unknown"}

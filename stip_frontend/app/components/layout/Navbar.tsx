@@ -85,7 +85,7 @@ export function Navbar() {
                   className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700"
                 >
                   <FiLogOut className="w-4 h-4" />
-                  Logout
+                  Log Out
                 </button>
               </>
             ) : (

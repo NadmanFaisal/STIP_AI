@@ -75,48 +75,55 @@ export default function TripCard({ trip }: { trip: Trip }) {
 
                 <div className="mt-3">
                   {/* ===== Route row ===== */}
-                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(120px,1fr)_minmax(0,1fr)] gap-2 sm:gap-3 items-center">
+                  <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(100px,2fr)_minmax(0,0.8fr)] gap-1 sm:gap-2 items-start mb-6">
                     {/* Left */}
-                    <div className="min-w-0">
+                    <div className="min-w-0 text-right">
                       <div className="text-blue-700 font-bold text-sm sm:text-base">
                         {formatTime(leg.originTime)}
-                      </div>
-                      <div className="text-blue-700 font-semibold text-sm sm:text-base truncate">
-                        {start}
                       </div>
                     </div>
 
                     {/* Middle line */}
-                    <div className="relative w-full h-8 sm:h-10 flex items-center">
+                    <div className="relative w-full h-5 sm:h-6 flex items-center">
                       {/* line */}
                       <div
-                        className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 ${
-                          isWalk
+                        className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 ${isWalk
                             ? "border-t-2 border-dashed border-gray-400"
                             : "h-1 bg-blue-400"
-                        }`}
+                          }`}
                       />
 
-                      {/* dots */}
-                      <div
-                        className={`absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${
-                          isWalk ? "bg-gray-500" : "bg-blue-600"
-                        }`}
-                      />
-                      <div
-                        className={`absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${
-                          isWalk ? "bg-gray-500" : "bg-blue-600"
-                        }`}
-                      />
+                      {/* Origin Dot & Name */}
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 flex flex-col items-center overflow-visible">
+                        <div
+                          className={`w-3.5 h-3.5 rounded-full shrink-0 ${isWalk ? "bg-gray-500" : "bg-blue-600"
+                            }`}
+                        />
+                        <div className="absolute top-5 w-32 text-center">
+                          <span className="block text-blue-700 font-semibold text-xs sm:text-sm truncate">
+                            {start}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Destination Dot & Name */}
+                      <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-center overflow-visible">
+                        <div
+                          className={`w-3.5 h-3.5 rounded-full shrink-0 ${isWalk ? "bg-gray-500" : "bg-blue-600"
+                            }`}
+                        />
+                        <div className="absolute top-5 w-32 text-center">
+                          <span className="block text-blue-700 font-semibold text-xs sm:text-sm truncate">
+                            {end}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Right */}
-                    <div className="min-w-0 text-left sm:text-right">
+                    <div className="min-w-0 text-left">
                       <div className="text-blue-700 font-bold text-sm sm:text-base">
                         {formatTime(leg.destinationTime)}
-                      </div>
-                      <div className="text-blue-700 font-semibold text-sm sm:text-base truncate">
-                        {end}
                       </div>
                     </div>
                   </div>
