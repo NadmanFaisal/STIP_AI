@@ -45,11 +45,7 @@ export default function TripCard({ trip }: { trip: Trip }) {
                 {trip.totalDurationMinutes} min
               </span>
             )}
-            {trip.numStops != null && (
-              <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm sm:text-base font-bold rounded-lg">
-                {trip.numStops} stops
-              </span>
-            )}
+
           </div>
         </div>
       </div>

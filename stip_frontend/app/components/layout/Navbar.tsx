@@ -56,11 +56,10 @@ export function Navbar() {
                 {!isAdmin && (
                   <Link
                     to="/user"
-                    className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                      location.pathname === "/user"
+                    className={`px-4 py-2 rounded-lg text-sm font-medium ${location.pathname === "/user"
                         ? "bg-blue-50 text-blue-600"
                         : "text-gray-600 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     Plan Trip
                   </Link>
@@ -69,11 +68,10 @@ export function Navbar() {
                 {isAdmin && (
                   <Link
                     to="/admin"
-                    className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                      location.pathname.startsWith("/admin")
+                    className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-medium ${location.pathname.startsWith("/admin")
                         ? "bg-blue-50 text-blue-600"
                         : "text-gray-600 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <FiSettings className="w-4 h-4" />
                     Admin
@@ -82,7 +80,7 @@ export function Navbar() {
 
                 <button
                   onClick={handleLogout}
-                  className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700"
+                  className="flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700"
                 >
                   <FiLogOut className="w-4 h-4" />
                   Log Out
