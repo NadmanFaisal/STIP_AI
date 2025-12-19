@@ -3,7 +3,7 @@ import { useAuth } from "../auth/AuthContext";
 import type { Route } from "../../.react-router/types/app/+types/root";
 import { useState, useEffect } from "react";
 import { Button, Card, StatusBadge } from "~/components/ui";
-import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut, FiTrash2, FiAlertTriangle, FiPlus } from "react-icons/fi";
+import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut, FiTrash2, FiAlertTriangle, FiPlus, FiCheck, FiX } from "react-icons/fi";
 import { Input } from "~/components/ui";
 import { Link } from "react-router-dom";
 import { ML_API_URL } from "~/config/api";
@@ -44,6 +44,9 @@ export default function AdminPage() {
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [newModelName, setNewModelName] = useState("");
+  const [createStatus, setCreateStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [createdModelName, setCreatedModelName] = useState("");
+  const [createErrorMsg, setCreateErrorMsg] = useState("");
 
   const token = auth?.token;
   const logout = auth?.logout;
@@ -104,6 +107,11 @@ export default function AdminPage() {
     e.preventDefault();
     if (!newModelName.trim()) return;
 
+    setCreateStatus("loading");
+    setCreatedModelName(newModelName); // Store for loading/success message
+    setIsCreateModalOpen(false); // Close modal immediately
+    setCreateErrorMsg("");
+
     try {
       const res = await fetch(`${ML_API_URL}/models/`, {
         method: "POST",
@@ -114,10 +122,11 @@ export default function AdminPage() {
       if (!res.ok) throw new Error("Failed to create model");
 
       setNewModelName("");
-      setIsCreateModalOpen(false);
+      setCreateStatus("success");
       await fetchModels();
     } catch (err: any) {
-      setError(err.message || "Failed to create model");
+      setCreateStatus("error");
+      setCreateErrorMsg(err.message || "Failed to create model");
     }
   }
 
@@ -241,6 +250,56 @@ export default function AdminPage() {
               <p className="text-sm text-gray-500">View and manage deployed ML models</p>
             </div>
           </div>
+
+          {/* Create Model Status Messages */}
+          {/* Create Model Status Messages */}
+          {createStatus === "loading" && (
+            <Card padding="lg" className="mb-6 border-blue-200 !bg-blue-50">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                  <div className="animate-spin w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-blue-800">Creating Model...</h3>
+                  <p className="text-sm text-blue-700 mt-1">
+                    Creating <span className="font-medium">{createdModelName}</span>. This may take a moment.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {createStatus === "success" && (
+            <Card padding="lg" className="mb-6 border-green-200 !bg-green-50">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                  <FiCheck className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-green-800">Model Created Successfully</h3>
+                  <p className="text-sm text-green-700 mt-1">
+                    <span className="font-medium">{createdModelName}</span> has been added to the available models.
+                  </p>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {createStatus === "error" && (
+            <Card padding="lg" className="mb-6 border-red-200 !bg-red-50">
+              <div className="flex items-start gap-4">
+                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                  <FiAlertTriangle className="w-5 h-5 text-red-600" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-red-800">Failed to Create Model</h3>
+                  <p className="text-sm text-red-700 mt-1">
+                    {createErrorMsg}
+                  </p>
+                </div>
+              </div>
+            </Card>
+          )}
 
           {error && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-xl mb-4">
