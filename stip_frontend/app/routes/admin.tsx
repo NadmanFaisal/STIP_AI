@@ -45,20 +45,37 @@ export default function AdminPage() {
   const isHydrated = auth?.isHydrated ?? false;
   const isAdmin = auth?.isAdmin ?? false;
 
-  useEffect(() => {
-    async function fetchModels() {
-      try {
-        const res = await fetch(`${ML_API_URL}/models/`);
-        const data = await res.json();
-        setModels(data);
-      } catch (err) {
-        setError("Failed to load models. Please try again.");
-      } finally {
-        setLoading(false);
-      }
+  async function fetchModels() {
+    try {
+      const res = await fetch(`${ML_API_URL}/models/`);
+      const data = await res.json();
+      setModels(data);
+    } catch (err) {
+      setError("Failed to load models. Please try again.");
+    } finally {
+      setLoading(false);
     }
+  }
+
+  useEffect(() => {
     fetchModels();
   }, []);
+
+  async function handleSetActive(model: Model) {
+    try {
+      const res = await fetch(`${ML_API_URL}/load-model/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: model.name }),
+      });
+
+      if (!res.ok) throw new Error("Failed to set model as active");
+
+      await fetchModels(); // Refresh the list
+    } catch (err: any) {
+      setError(err.message || "Failed to set model as active");
+    }
+  }
 
   if (!isHydrated) {
     return (
@@ -238,8 +255,8 @@ export default function AdminPage() {
                           <p className="text-lg font-semibold text-blue-600">
                             {model.current_version?.metrics?.regression?.tolerance_accuracy !== undefined
                               ? `${(
-                                  model.current_version.metrics.regression.tolerance_accuracy
-                                ).toFixed(1)}%`
+                                model.current_version.metrics.regression.tolerance_accuracy
+                              ).toFixed(1)}%`
                               : "N/A"}
                           </p>
                         </div>
@@ -248,11 +265,22 @@ export default function AdminPage() {
                           <p className="text-lg font-semibold text-blue-600">
                             {model.current_version?.metrics?.classification?.accuracy !== undefined
                               ? `${(
-                                  model.current_version.metrics.classification.accuracy * 100
-                                ).toFixed(1)}%`
+                                model.current_version.metrics.classification.accuracy * 100
+                              ).toFixed(1)}%`
                               : "N/A"}
                           </p>
                         </div>
+                        <Button
+                          disabled={model.is_active}
+                          onClick={() => handleSetActive(model)}
+                          className={
+                            model.is_active
+                              ? "bg-gray-300 text-gray-500 cursor-not-allowed hover:bg-gray-300"
+                              : "bg-blue-600 text-white hover:bg-blue-700"
+                          }
+                        >
+                          Set Active
+                        </Button>
                       </div>
                     </div>
                   </Card>

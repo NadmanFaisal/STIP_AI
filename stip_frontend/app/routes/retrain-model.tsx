@@ -81,21 +81,7 @@ export default function RetrainModelPage() {
         }
     }
 
-    async function handleSetActive(model: Model) {
-        try {
-            const res = await fetch(`${ML_API_URL}/load-model/`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ name: model.name }),
-            });
 
-            if (!res.ok) throw new Error("Failed to set model as active");
-
-            await fetchModels(); // Refresh the list
-        } catch (err: any) {
-            setError(err.message || "Failed to set model as active");
-        }
-    }
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100 py-8">
@@ -191,12 +177,7 @@ export default function RetrainModelPage() {
                                 >
                                     {retrainLoading === m.id ? "Retraining..." : "Re-train Model"}
                                 </Button>
-                                <Button
-                                    variant="outline"
-                                    onClick={() => handleSetActive(m)}
-                                >
-                                    Set Active
-                                </Button>
+
                             </Card>
                         ))}
                     </div>
