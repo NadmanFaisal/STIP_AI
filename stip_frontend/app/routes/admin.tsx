@@ -7,6 +7,7 @@ import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut, FiTrash2, 
 import { Input } from "~/components/ui";
 import { Link } from "react-router-dom";
 import { ML_API_URL } from "~/config/api";
+import { StatusMessage } from "~/components/common/StatusMessage";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -252,53 +253,22 @@ export default function AdminPage() {
           </div>
 
           {/* Create Model Status Messages */}
-          {/* Create Model Status Messages */}
           {createStatus === "loading" && (
-            <Card padding="lg" className="mb-6 border-blue-200 !bg-blue-50">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <div className="animate-spin w-5 h-5 border-2 border-blue-600 border-t-transparent rounded-full" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-blue-800">Creating Model...</h3>
-                  <p className="text-sm text-blue-700 mt-1">
-                    Creating <span className="font-medium">{createdModelName}</span>. This may take a moment.
-                  </p>
-                </div>
-              </div>
-            </Card>
+            <StatusMessage type="loading" title="Creating Model...">
+              <p>Creating <span className="font-medium">{createdModelName}</span>. This may take a moment.</p>
+            </StatusMessage>
           )}
 
           {createStatus === "success" && (
-            <Card padding="lg" className="mb-6 border-green-200 !bg-green-50">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
-                  <FiCheck className="w-5 h-5 text-green-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-green-800">Model Created Successfully</h3>
-                  <p className="text-sm text-green-700 mt-1">
-                    <span className="font-medium">{createdModelName}</span> has been added to the available models.
-                  </p>
-                </div>
-              </div>
-            </Card>
+            <StatusMessage type="success" title="Model Created Successfully">
+              <p><span className="font-medium">{createdModelName}</span> has been added to the available models.</p>
+            </StatusMessage>
           )}
 
           {createStatus === "error" && (
-            <Card padding="lg" className="mb-6 border-red-200 !bg-red-50">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
-                  <FiAlertTriangle className="w-5 h-5 text-red-600" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-red-800">Failed to Create Model</h3>
-                  <p className="text-sm text-red-700 mt-1">
-                    {createErrorMsg}
-                  </p>
-                </div>
-              </div>
-            </Card>
+            <StatusMessage type="error" title="Failed to Create Model">
+              <p>{createErrorMsg}</p>
+            </StatusMessage>
           )}
 
           {error && (
