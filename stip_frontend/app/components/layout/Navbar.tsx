@@ -9,7 +9,7 @@ export function Navbar() {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // ⛔ DO NOT render during SSR or before hydration
+  // DO NOT render during SSR or before hydration
   if (!auth.isClient || !auth.isHydrated) {
     return null;
   }
@@ -41,7 +41,6 @@ export function Navbar() {
               <span className="text-lg font-semibold text-blue-600">
                 {isLoggedIn && isAdmin ? "Admin Dashboard" : "STIP"}
               </span>
-
               {isLoggedIn && isAdmin && (
                 <span className="block text-xs text-gray-500">
                   System Management
