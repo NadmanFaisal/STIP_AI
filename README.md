@@ -1,11 +1,12 @@
 <div align="center">
 
-  <img src="assets/images/placeholder_logo.png" alt="logo" width="450" height="auto" />
-  <h1>STIP - Swedish Transport Intelligence Platform</h1>
 
+<h1>STIP - Swedish Transport Intelligence Platform</h1>
   <h3>
     Predict. Plan. Move.
   </h3>
+
+  <img src="assets/stip-trailer.jpg" alt="logo" width="auto" height="auto" />
 
 </div>
 
