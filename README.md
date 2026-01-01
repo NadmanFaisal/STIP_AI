@@ -22,6 +22,7 @@
 4. [Installation and Usage](#installation-usage)
    - [Getting started](#getting-started)
 5. [Software Architecture](#software-architecture)
+    - [Component Diagram](#component-diagram)
 6. [Authors and acknowledgment](#authors-and-acknowledgements")
    - [Development Team](#development-team)
 
@@ -123,7 +124,67 @@ docker run -p 3000:3000 stip
 
 ## <a id="software-architecture"></a>Software Architecture
 
-To be decided upon and further developed
+Below is extensive coverage of STIP component diagram. (Open seperate tab to see full information)
+
+### <a id="component-diagram"></a>Component Diagram
+<details><summary>Component Diagram</summary>
+
+![Component Diagram](documents/System_Architecture/architecture_diagram.png)
+
+*This component diagram represents a microservice-based architecture for STIP (Stockholm Transit Intelligence System). The system is deployed on Google Kubernetes Engine (GKE) and is composed of multiple independently deployable microservices, frontend and backend load balancers for request routing, persistent databases, and a RabbitMQ message broker for asynchronous communication.
+Some details of the architecture are as follows:*
+
+**User Interface**
+
+The system has a browser-based frontend, which serves as the main user interface for route planning, delay prediction, and personalization features. The frontend communicates with backend services using RESTful HTTP via a frontend load balancer, which acts as the public entry point to the system.
+
+**Load Balancers**
+
+The architecture uses multiple load balancers to route traffic within the cluster:
+
+* A Frontend Load Balancer exposes the frontend to external users.
+
+* Internal load balancers provide stable access points for backend services, including the User Service, Travel Planner Service, and ML Service.
+These load balancers enable horizontal scaling and decouple service consumers from individual pod instances.
+
+**Microservices**
+
+Each microservice in STIP is responsible for a specific domain:
+
+* User Service: Manages user-related data, including user profiles and saved favorites such as stops, routes, and recurring trips.
+
+* Travel Planner Service: Handles trip planning requests, retrieves route and schedule data from external transit APIs (TrafikLab/ResRobot), and assembles travel options.
+
+* ML Service: Provides machine-learning functionality, including delay prediction, model serving, and support for training and retraining predictive models using historical data.
+
+* Polling Service: Periodically polls external transit APIs and evaluates conditions such as predicted delays on user-favorited routes.
+
+* Notification Service: Consumes messages related to delay events and sends user notifications, such as email alerts.
+
+**Databases**
+
+Each core service owns its data and interacts with a dedicated logical database:
+
+* User database: for user profiles and favorites.
+
+* Travel Planner database: for route planning–related data.
+
+* Model/Training database: for historical data, model artifacts, and prediction metadata.
+
+* Polling database: for polling state and event tracking.
+
+All databases are backed by Postgres, ensuring reliable persistent storage while maintaining clear data ownership per service.
+
+**Messaging and Communication**
+
+* Synchronous communication is performed using RESTful HTTP between the frontend and backend services, as well as between services and external transit APIs.
+
+* Asynchronous communication is handled via RabbitMQ, which decouples the Polling Service from the Notification Service and enables reliable, scalable delivery of notification events.
+
+Overall, this architecture enables STIP to scale individual components independently, integrate machine-learning–based delay prediction seamlessly into route planning, and provide personalized, real-time insights and notifications to users in a reliable and extensible manner.
+
+
+</details>
 
 ## <a id="authors-and-acknowledgements"></a>Authors and acknowledgment
 
