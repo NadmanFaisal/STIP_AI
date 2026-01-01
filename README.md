@@ -1,7 +1,7 @@
 <div align="center">
 
 
-<h1>STIP - Swedish Transport Intelligence Platform</h1>
+<h1>STIP - Stockholm Transit Intelligence Platform</h1>
   <h3>
     Predict. Plan. Move.
   </h3>
@@ -16,7 +16,7 @@
 
 ## Table of Contents
 
-1. [STIP - Swedish Transport Intelligence Platform](https://git.chalmers.se/courses/dit826/2025/team8)
+1. [STIP - Stockholm Transit Intelligence Platform](https://git.chalmers.se/courses/dit826/2025/team8)
 2. [Project Description](#project-description)
 3. [Technology](#technology)
 4. [Installation and Usage](#installation-usage)
@@ -27,9 +27,15 @@
 
 ## <a id="project-description"></a>Project Description
 
-**STIP** ingests public transport feeds (starting with Västtrafik, then Stockholm/SL and Skånetrafiken) and predicts actual arrival times, not just the timetable. Users will see “+7 min late (85% confidence)”, get route options with realistic ETAs, and can subscribe to delay notifications for their commute.
+**STIP – Stockholm Transit Intelligence System** is a data-intensive, AI-driven system designed to improve public transport travel in Stockholm by combining traditional route planning with intelligent delay prediction. Unlike conventional journey planners that assume services run according to schedule, STIP acknowledges that delays are a regular part of everyday commuting and uses historical data, real-time data and machine learning to estimate how reliable a planned trip is likely to be.
 
-Official schedules rarely match reality. **STIP** helps commuters leave at the right time, avoid missed connections, and reduce stress: saving minutes every day.
+The system integrates with public transit data sources provided through the [TrafikLab platform](https://www.trafiklab.se/sv/) (including ResRobot APIs) to retrieve routes, stops, lines, directions, and scheduled travel times. When a user searches for a trip, STIP provides possible options, including walking segments, bus routes, transfers, and total travel time. On top of this baseline route information, STIP applies machine-learning models trained on historical delay data to predict potential delays for relevant bus segments.
+
+STIP also supports user accounts and personalization. Registered users can save favorite stops, routes, or recurring trips that reflect their regular travel patterns. This enables the system to deliver more relevant information, such as highlighting predicted delays that affect a user’s typical commute rather than showing generic disruptions. In addition, the system can monitor saved travel patterns and trigger notifications when significant delays are expected.
+
+STIP is implemented as a microservice-based system deployed on Google Kubernetes Engine. The frontend communicates with backend services via RESTful HTTP through load balancers, while background monitoring and notifications are handled asynchronously using RabbitMQ. Persistent data storage is maintained in service-specific databases backed by Postgres, and the architecture supports training and retraining multiple machine-learning model versions, enabling continuous improvement as new data becomes available.
+
+Overall, STIP aims to make public transport travel in Stockholm more predictable and transparent by helping users not only choose a route, but also understand how reliable that route is likely to be. Official schedules rarely match reality. STIP helps commuters leave at the right time, avoid missed connections, and reduce stress: **saving minutes every day.**
 
 ## <a id="technology"></a>Technology
 
@@ -139,4 +145,4 @@ To be decided upon and further developed
 
     -------------------------------------------------------
 
-    STIP - Swedish Transport Intelligence Platform - DIT826 H25 - University of Gothenburg, Sweden
+    STIP - Stockholm Transit Intelligence Platform - DIT826 H25 - University of Gothenburg, Sweden
