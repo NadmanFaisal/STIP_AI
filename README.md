@@ -19,6 +19,11 @@
 1. [STIP - Stockholm Transit Intelligence Platform](https://git.chalmers.se/courses/dit826/2025/team8)
 2. [Project Description](#project-description)
 3. [Technology](#technology)
+   - [Backend](#backend)
+   - [Frontend](#frontend)
+   - [Machine Learning](#machinelearning)
+   - [Infrastructure and Deployment](#infrastructure-and-deployment)
+   - [Testing](#testing)
 4. [Installation and Usage](#installation-usage)
    - [Getting started](#getting-started)
 5. [Software Architecture](#software-architecture)
@@ -41,6 +46,38 @@ Overall, STIP aims to make public transport travel in Stockholm more predictable
 ## <a id="technology"></a>Technology
 
 To be further developed
+### <a id="backend"></a>Backend
+
+* Python 3
+* Django & Django REST Framework
+* PostgreSQL
+* RabbitMQ
+* TrafikLab / ResRobot API integration
+* Docker
+* Google Kubernetes Engine (GKE)
+
+### <a id="frontend"></a>Frontend
+
+* React
+* TypeScript
+* Node.js
+
+### <a id="machinelearning"></a>Machine Learning
+
+* Python
+* Scikit-learn / ML libraries
+* Historical transit data for training and prediction
+
+### <a id="infrastructure-and-deployment"></a>Infrastructure and Deployment
+
+* Docker containers
+* Kubernetes (GKE)
+
+### <a id="testing"></a>Testing
+
+* Pytest (unit testing)
+* Postman (API endpoint testing)
+
 
 ## <a id="installation-usage"></a>Installation and Usage
 
