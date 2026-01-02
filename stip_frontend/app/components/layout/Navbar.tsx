@@ -9,7 +9,7 @@ export function Navbar() {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // ⛔ DO NOT render during SSR or before hydration
+  // DO NOT render during SSR or before hydration
   if (!auth.isClient || !auth.isHydrated) {
     return null;
   }
@@ -41,7 +41,6 @@ export function Navbar() {
               <span className="text-lg font-semibold text-blue-600">
                 {isLoggedIn && isAdmin ? "Admin Dashboard" : "STIP"}
               </span>
-
               {isLoggedIn && isAdmin && (
                 <span className="block text-xs text-gray-500">
                   System Management
@@ -57,11 +56,10 @@ export function Navbar() {
                 {!isAdmin && (
                   <Link
                     to="/user"
-                    className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                      location.pathname === "/user"
+                    className={`px-4 py-2 rounded-lg text-sm font-medium ${location.pathname === "/user"
                         ? "bg-blue-50 text-blue-600"
                         : "text-gray-600 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     Plan Trip
                   </Link>
@@ -70,11 +68,10 @@ export function Navbar() {
                 {isAdmin && (
                   <Link
                     to="/admin"
-                    className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                      location.pathname.startsWith("/admin")
+                    className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-medium ${location.pathname.startsWith("/admin")
                         ? "bg-blue-50 text-blue-600"
                         : "text-gray-600 hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <FiSettings className="w-4 h-4" />
                     Admin
@@ -83,10 +80,10 @@ export function Navbar() {
 
                 <button
                   onClick={handleLogout}
-                  className="px-4 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700"
+                  className="flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-700"
                 >
                   <FiLogOut className="w-4 h-4" />
-                  Logout
+                  Log Out
                 </button>
               </>
             ) : (
