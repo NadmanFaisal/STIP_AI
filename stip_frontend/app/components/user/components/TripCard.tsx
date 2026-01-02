@@ -45,11 +45,7 @@ export default function TripCard({ trip }: { trip: Trip }) {
                 {trip.totalDurationMinutes} min
               </span>
             )}
-            {trip.numStops != null && (
-              <span className="px-3 py-1 bg-blue-100 text-blue-700 text-sm sm:text-base font-bold rounded-lg">
-                {trip.numStops} stops
-              </span>
-            )}
+
           </div>
         </div>
       </div>
@@ -75,48 +71,55 @@ export default function TripCard({ trip }: { trip: Trip }) {
 
                 <div className="mt-3">
                   {/* ===== Route row ===== */}
-                  <div className="grid grid-cols-[minmax(0,1fr)_minmax(120px,1fr)_minmax(0,1fr)] gap-2 sm:gap-3 items-center">
+                  <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(100px,2fr)_minmax(0,0.8fr)] lg:grid-cols-[minmax(0,0.4fr)_1fr_minmax(0,0.4fr)] gap-1 sm:gap-2 lg:gap-4 items-start mb-12">
                     {/* Left */}
-                    <div className="min-w-0">
-                      <div className="text-blue-700 font-bold text-sm sm:text-base">
+                    <div className="min-w-0 text-right">
+                      <div className="text-blue-700 font-bold text-sm sm:text-base lg:text-xl">
                         {formatTime(leg.originTime)}
-                      </div>
-                      <div className="text-blue-700 font-semibold text-sm sm:text-base truncate">
-                        {start}
                       </div>
                     </div>
 
                     {/* Middle line */}
-                    <div className="relative w-full h-8 sm:h-10 flex items-center">
+                    <div className="relative w-full h-5 sm:h-6 flex items-center">
                       {/* line */}
                       <div
-                        className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 ${
-                          isWalk
-                            ? "border-t-2 border-dashed border-gray-400"
-                            : "h-1 bg-blue-400"
-                        }`}
+                        className={`absolute left-0 right-0 top-1/2 -translate-y-1/2 ${isWalk
+                          ? "border-t-2 border-dashed border-gray-400"
+                          : "h-1 bg-blue-400"
+                          }`}
                       />
 
-                      {/* dots */}
-                      <div
-                        className={`absolute left-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${
-                          isWalk ? "bg-gray-500" : "bg-blue-600"
-                        }`}
-                      />
-                      <div
-                        className={`absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full ${
-                          isWalk ? "bg-gray-500" : "bg-blue-600"
-                        }`}
-                      />
+                      {/* Origin Dot & Name */}
+                      <div className="absolute left-0 top-1/2 -translate-y-1/2 flex flex-col items-center overflow-visible">
+                        <div
+                          className={`w-3.5 h-3.5 rounded-full shrink-0 ${isWalk ? "bg-gray-500" : "bg-blue-600"
+                            }`}
+                        />
+                        <div className="absolute top-5 w-32 sm:w-48 lg:w-64 text-center">
+                          <span className="block text-blue-700 font-semibold text-xs sm:text-sm lg:text-base leading-tight">
+                            {start}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Destination Dot & Name */}
+                      <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col items-center overflow-visible">
+                        <div
+                          className={`w-3.5 h-3.5 rounded-full shrink-0 ${isWalk ? "bg-gray-500" : "bg-blue-600"
+                            }`}
+                        />
+                        <div className="absolute top-5 w-32 sm:w-48 lg:w-64 text-center">
+                          <span className="block text-blue-700 font-semibold text-xs sm:text-sm lg:text-base leading-tight">
+                            {end}
+                          </span>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Right */}
-                    <div className="min-w-0 text-left sm:text-right">
-                      <div className="text-blue-700 font-bold text-sm sm:text-base">
+                    <div className="min-w-0 text-left">
+                      <div className="text-blue-700 font-bold text-sm sm:text-base lg:text-xl">
                         {formatTime(leg.destinationTime)}
-                      </div>
-                      <div className="text-blue-700 font-semibold text-sm sm:text-base truncate">
-                        {end}
                       </div>
                     </div>
                   </div>
@@ -134,3 +137,4 @@ export default function TripCard({ trip }: { trip: Trip }) {
     </div>
   );
 }
+

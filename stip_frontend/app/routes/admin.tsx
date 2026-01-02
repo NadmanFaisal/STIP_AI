@@ -3,9 +3,11 @@ import { useAuth } from "../auth/AuthContext";
 import type { Route } from "../../.react-router/types/app/+types/root";
 import { useState, useEffect } from "react";
 import { Button, Card, StatusBadge } from "~/components/ui";
-import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut } from "react-icons/fi";
+import { FiDatabase, FiRefreshCw, FiCpu, FiClock, FiMapPin, FiLogOut, FiTrash2, FiAlertTriangle, FiPlus, FiCheck, FiX } from "react-icons/fi";
+import { Input } from "~/components/ui";
 import { Link } from "react-router-dom";
 import { ML_API_URL } from "~/config/api";
+import { StatusMessage } from "~/components/common/StatusMessage";
 
 export function meta({ }: Route.MetaArgs) {
   return [
@@ -39,26 +41,95 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [pipelineStatus, setPipelineStatus] = useState("Idle");
   const [lastPipelineRun, setLastPipelineRun] = useState("2 hours ago");
+  const [deletingModel, setDeletingModel] = useState<Model | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState("");
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [newModelName, setNewModelName] = useState("");
+  const [createStatus, setCreateStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [createdModelName, setCreatedModelName] = useState("");
+  const [createErrorMsg, setCreateErrorMsg] = useState("");
 
   const token = auth?.token;
   const logout = auth?.logout;
   const isHydrated = auth?.isHydrated ?? false;
   const isAdmin = auth?.isAdmin ?? false;
 
-  useEffect(() => {
-    async function fetchModels() {
-      try {
-        const res = await fetch(`${ML_API_URL}/models/`);
-        const data = await res.json();
-        setModels(data);
-      } catch (err) {
-        setError("Failed to load models. Please try again.");
-      } finally {
-        setLoading(false);
-      }
+  async function fetchModels() {
+    try {
+      const res = await fetch(`${ML_API_URL}/models/`);
+      const data = await res.json();
+      setModels(data);
+    } catch (err) {
+      setError("Failed to load models. Please try again.");
+    } finally {
+      setLoading(false);
     }
+  }
+
+  useEffect(() => {
     fetchModels();
   }, []);
+
+  async function handleSetActive(model: Model) {
+    try {
+      const res = await fetch(`${ML_API_URL}/load-model/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: model.name }),
+      });
+
+      if (!res.ok) throw new Error("Failed to set model as active");
+
+      await fetchModels(); // Refresh the list
+    } catch (err: any) {
+      setError(err.message || "Failed to set model as active");
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deletingModel || deleteConfirmation !== "DELETE") return;
+
+    try {
+      const res = await fetch(`${ML_API_URL}/models/${deletingModel.id}/`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) throw new Error("Failed to delete model");
+
+      setDeletingModel(null);
+      setDeleteConfirmation("");
+      await fetchModels();
+    } catch (err: any) {
+      setError(err.message || "Failed to delete model");
+    }
+  }
+
+  async function handleCreateModel(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newModelName.trim()) return;
+
+    setCreateStatus("loading");
+    setCreatedModelName(newModelName); // Store for loading/success message
+    setIsCreateModalOpen(false); // Close modal immediately
+    setCreateErrorMsg("");
+
+    try {
+      const res = await fetch(`${ML_API_URL}/models/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: newModelName }),
+      });
+
+      if (!res.ok) throw new Error("Failed to create model");
+
+      setNewModelName("");
+      setCreateStatus("success");
+      await fetchModels();
+    } catch (err: any) {
+      setCreateStatus("error");
+      setCreateErrorMsg(err.message || "Failed to create model");
+    }
+  }
 
   if (!isHydrated) {
     return (
@@ -181,6 +252,25 @@ export default function AdminPage() {
             </div>
           </div>
 
+          {/* Create Model Status Messages */}
+          {createStatus === "loading" && (
+            <StatusMessage type="loading" title="Creating Model...">
+              <p>Creating <span className="font-medium">{createdModelName}</span>. This may take a moment.</p>
+            </StatusMessage>
+          )}
+
+          {createStatus === "success" && (
+            <StatusMessage type="success" title="Model Created Successfully">
+              <p><span className="font-medium">{createdModelName}</span> has been added to the available models.</p>
+            </StatusMessage>
+          )}
+
+          {createStatus === "error" && (
+            <StatusMessage type="error" title="Failed to Create Model">
+              <p>{createErrorMsg}</p>
+            </StatusMessage>
+          )}
+
           {error && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-xl mb-4">
               <p className="text-red-600">{error}</p>
@@ -238,8 +328,8 @@ export default function AdminPage() {
                           <p className="text-lg font-semibold text-blue-600">
                             {model.current_version?.metrics?.regression?.tolerance_accuracy !== undefined
                               ? `${(
-                                  model.current_version.metrics.regression.tolerance_accuracy
-                                ).toFixed(1)}%`
+                                model.current_version.metrics.regression.tolerance_accuracy
+                              ).toFixed(1)}%`
                               : "N/A"}
                           </p>
                         </div>
@@ -248,10 +338,51 @@ export default function AdminPage() {
                           <p className="text-lg font-semibold text-blue-600">
                             {model.current_version?.metrics?.classification?.accuracy !== undefined
                               ? `${(
-                                  model.current_version.metrics.classification.accuracy * 100
-                                ).toFixed(1)}%`
+                                model.current_version.metrics.classification.accuracy * 100
+                              ).toFixed(1)}%`
                               : "N/A"}
                           </p>
+                        </div>
+                        <Button
+                          disabled={model.is_active}
+                          onClick={() => handleSetActive(model)}
+                          className={
+                            model.is_active
+                              ? "bg-gray-300 text-gray-500 cursor-not-allowed hover:bg-gray-300"
+                              : "bg-blue-600 text-white hover:bg-blue-700"
+                          }
+                        >
+                          Set Active
+                        </Button>
+                        <div className="relative group">
+                          <Button
+                            className={
+                              model.is_active
+                                ? "bg-gray-300 text-gray-500 cursor-not-allowed pointer-events-none"
+                                : "bg-red-600 hover:bg-red-700 text-white"
+                            }
+                            leftIcon={<FiTrash2 className="w-4 h-4" />}
+                            disabled={model.is_active}
+                            onClick={() => !model.is_active && setDeletingModel(model)}
+                          >
+                            Delete
+                          </Button>
+                          {model.is_active && (
+                            <div
+                              className="
+                                absolute left-1/2 -translate-x-1/2 -top-10
+                                opacity-0 group-hover:opacity-100
+                                transition-opacity
+                                pointer-events-none
+                                z-50
+                                w-48
+                              "
+                            >
+                              <div className="bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg text-center">
+                                Switch active model to in order to delete this model
+                              </div>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -260,8 +391,127 @@ export default function AdminPage() {
               )}
             </div>
           )}
+
+          {/* Create Model Button */}
+          <div className="flex justify-center mt-8">
+            <Button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white min-w-[200px]"
+              leftIcon={<FiPlus className="w-5 h-5" />}
+            >
+              Create a new model
+            </Button>
+          </div>
         </div>
       </div>
+
+      {/* Delete Confirmation Dialog */}
+      {/* Delete Confirmation Dialog */}
+      {deletingModel && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <Card className="w-full max-w-md bg-white shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="flex items-center gap-4 mb-4 text-red-600">
+                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                  <FiAlertTriangle className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold">Delete Model?</h3>
+                  <p className="text-sm text-red-600 font-medium">This action cannot be undone.</p>
+                </div>
+              </div>
+
+              <p className="text-gray-600 mb-6">
+                You are about to delete <span className="font-semibold text-gray-900">{deletingModel.name}</span> (v{deletingModel.current_version.version}).
+                Please type <span className="font-mono font-bold text-red-600">DELETE</span> below to confirm.
+              </p>
+
+              <div className="space-y-4">
+                <Input
+                  value={deleteConfirmation}
+                  onChange={(e) => setDeleteConfirmation(e.target.value)}
+                  placeholder="Type DELETE to confirm"
+                  className="w-full border-red-200 focus:border-red-500 focus:ring-red-500"
+                />
+
+                <div className="flex gap-3 justify-end">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setDeletingModel(null);
+                      setDeleteConfirmation("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled={deleteConfirmation !== "DELETE"}
+                    onClick={confirmDelete}
+                  >
+                    Delete Model
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
+      {/* Create Model Dialog */}
+      {isCreateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <Card className="w-full max-w-md bg-white shadow-2xl animate-in fade-in zoom-in duration-200">
+            <div className="p-6">
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                  <FiPlus className="w-6 h-6 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-bold text-gray-900">Create New Model</h3>
+                  <p className="text-sm text-gray-500">Enter a name for the new ML model</p>
+                </div>
+              </div>
+
+              <form onSubmit={handleCreateModel} className="space-y-4">
+                <div>
+                  <label htmlFor="modelName" className="block text-sm font-medium text-gray-700 mb-1">
+                    Model Name
+                  </label>
+                  <Input
+                    id="modelName"
+                    value={newModelName}
+                    onChange={(e) => setNewModelName(e.target.value)}
+                    placeholder="e.g., Delay Prediction v2"
+                    className="w-full"
+                    autoFocus
+                  />
+                </div>
+
+                <div className="flex gap-3 justify-end mt-6">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setIsCreateModalOpen(false);
+                      setNewModelName("");
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-blue-600 hover:bg-blue-700 text-white"
+                    disabled={!newModelName.trim()}
+                  >
+                    Create Model
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }
