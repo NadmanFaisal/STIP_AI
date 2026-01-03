@@ -523,3 +523,24 @@ def data_splits(request):
     splits = version.metrics["splits"]
     return JsonResponse({"status": "ok", "splits": splits}, status=200)
 
+@csrf_exempt
+# Endpoint to get training metrics and artifact paths from the active model version
+def training_metrics(request):
+    version = get_active_version()
+    if not version or not version.metrics:
+        return JsonResponse({"status": "error", "error": "No metrics available"}, status=404)
+
+    reg_exists = Path(version.regression_path).exists()
+    cls_exists = Path(version.classification_path).exists()
+
+    return JsonResponse({
+        "status": "ok",
+        "artifacts": {
+            "regression_path": version.regression_path,
+            "classification_path": version.classification_path,
+            "regression_exists": reg_exists,
+            "classification_exists": cls_exists,
+        },
+        "metrics": version.metrics,
+    }, status=200)
+
