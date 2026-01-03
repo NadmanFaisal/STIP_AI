@@ -459,3 +459,57 @@ def data_schema(request):
     except Exception as e:
         return JsonResponse({"status": "error", "error": str(e)}, status=500)
 
+@csrf_exempt
+# Endpoint to get statistics about ground_truth values in bus_data table
+def data_values(request):
+    """Range/outlier and class distribution sanity checks."""
+    try:
+        with get_pg_conn() as conn, conn.cursor() as cur:
+            # Raw stats
+            cur.execute("""
+                SELECT
+                    MIN(ground_truth)::float,
+                    MAX(ground_truth)::float,
+                    COUNT(*) FILTER (WHERE ground_truth < -120) AS early_outliers,
+                    COUNT(*) FILTER (WHERE ground_truth > 3600) AS late_outliers,
+                    COUNT(*) AS total_rows
+                FROM bus_data
+            """)
+            min_gt, max_gt, early, late, total_rows = cur.fetchone()
+
+            # Converted stats (after outlier removal + binary conversion)
+            cur.execute("""
+                SELECT
+                    MIN(gt_bin)::int,
+                    MAX(gt_bin)::int,
+                    COUNT(*) FILTER (WHERE gt_bin = 0) AS zeros,
+                    COUNT(*) FILTER (WHERE gt_bin = 1) AS ones,
+                    COUNT(*) AS converted_rows
+                FROM (
+                    SELECT
+                        CASE WHEN ground_truth > 0 THEN 1 ELSE 0 END AS gt_bin
+                    FROM bus_data
+                    WHERE ground_truth >= -120
+                ) t
+            """)
+            min_bin, max_bin, zeros, ones, converted_rows = cur.fetchone()
+
+            return JsonResponse({
+                "status": "ok",
+                "raw": {
+                    "min_ground_truth": min_gt,
+                    "max_ground_truth": max_gt,
+                    "early_outliers": early,
+                    "late_outliers": late,
+                    "total_rows": total_rows
+                },
+                "converted": {
+                    "min_ground_truth": min_bin,
+                    "max_ground_truth": max_bin,
+                    "class_counts": {"0": zeros, "1": ones},
+                    "converted_rows": converted_rows
+                }
+            }, status=200)
+    except Exception as e:
+        return JsonResponse({"status": "error", "error": str(e)}, status=500)
+
