@@ -422,3 +422,40 @@ def data_source(request):
     except Exception as e:
         return JsonResponse({"status": "error", "error": str(e)}, status=500)
 
+@csrf_exempt
+# Endpoint to get schema of bus_data table and check for required/unexpected columns
+def data_schema(request):
+    try:
+        with get_pg_conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT column_name, data_type
+                FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='bus_data'
+            """)
+            cols = {name: dtype for name, dtype in cur.fetchall()}
+            cur.execute("""
+                SELECT
+                    COUNT(*) FILTER (WHERE ground_truth IS NULL) AS ground_truth_nulls
+                FROM bus_data
+            """)
+            ground_truth_nulls = cur.fetchone()[0]
+            missing = [c for c in REQUIRED_COLUMNS if c not in cols]
+            unexpected = [c for c in cols if c in DISALLOWED_COLUMNS]
+
+            db_columns = list(cols.keys())
+            training_columns = [c for c in db_columns if c not in DISALLOWED_COLUMNS]
+            dropped_columns = [c for c in db_columns if c in DISALLOWED_COLUMNS]
+
+            return JsonResponse({
+                "status": "ok",
+                "columns": db_columns,
+                "training_columns": training_columns,
+                "dropped_columns": dropped_columns,
+                "missing_required": missing,
+                "unexpected_columns": unexpected,
+                "ground_truth_nulls": ground_truth_nulls,
+                "column_types": cols
+            }, status=200)
+    except Exception as e:
+        return JsonResponse({"status": "error", "error": str(e)}, status=500)
+
