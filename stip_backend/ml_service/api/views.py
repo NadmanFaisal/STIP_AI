@@ -13,6 +13,8 @@ import shutil
 from pathlib import Path
 from django.conf import settings
 from django.core.management import call_command
+import psycopg2
+from decouple import config
 
 
 """
@@ -24,6 +26,32 @@ Functions that help implement certain side-logics for the main controller logic
 
 # ML_ARTIFACTS_ROOT: root to app folder then into ml_artifacts
 ML_ARTIFACTS_ROOT = Path(settings.BASE_DIR) / "ml_artifacts"
+
+# Required and disallowed columns for prediction input validation
+REQUIRED_COLUMNS = [
+    "route_id", "route_type", "route_direction", "hour",
+    "day_of_week", "stop_sequence", "season", "ground_truth", "line_name"
+]
+DISALLOWED_COLUMNS = {"date"}
+
+# Quick helper to open Postgres connection for endpoints
+def get_pg_conn():
+    return psycopg2.connect(
+        host=config("DB_HOST"),
+        port=config("DB_PORT", cast=int, default=5432),
+        user=config("DB_USER"),
+        password=config("DB_PASSWORD"),
+        dbname=config("ML_DB_NAME"),
+        connect_timeout=5,
+    )
+
+# Get the current active+ready model. Otherwise, fall back to the current_version
+def get_active_version():
+    version = MLModelVersion.objects.filter(model__is_active=True, status="ready").first()
+    if version:
+        return version
+    current = MLModelVersion.objects.filter(model__current_version__isnull=False, status="ready").first()
+    return current
 
 # Load the ML model joblib files, in order for them to be used to predict delays
 def load_models_by_name(model_name: str = "default"):
@@ -312,7 +340,8 @@ class MLModelViewSet(viewsets.ModelViewSet):
             {"detail": f"Deleted {deleted_count} models."},
             status = status.HTTP_200_OK
         )
-    
+
+# Health check to verify service is running (needed for Kubernetes probes)  
 def health_check(request):
     return JsonResponse({
         "status": "ok",
@@ -320,9 +349,8 @@ def health_check(request):
         "message": "ML Service is healthy and running!"
     }, status=200)
 
-
+# Info endpoint explaining how to run the data pipeline
 def data_pipeline(request):
-    """Info endpoint explaining how to run the pipeline"""
     return JsonResponse({
         "status": "info",
         "message": "Data pipeline must be run locally",
@@ -330,37 +358,8 @@ def data_pipeline(request):
         "reason": "Pipeline requires significant memory resources (4-8GB)"
     }, status=200)
 
-''' 
-
-OLD ENDPOINT
-
-def data_pipeline(request):
-    start = request.GET.get("start")
-    end = request.GET.get("end")
-    interval = request.GET.get("interval", "1")
-    
-    if not start or not end:
-        return JsonResponse({
-            "status": "failed",
-            "error": "Missing required parameters: start and end"
-        }, status=400)
-    
-    try:
-        call_command('data_pipeline', start, end, interval)
-        return JsonResponse({
-            "status": "completed",
-            "message": f"Pipeline completed for {start} to {end}"
-        })
-    except Exception as e:
-        import traceback
-        return JsonResponse({
-            "status": "failed",
-            "error": str(e),
-            "traceback": traceback.format_exc()
-        }, status=500)
-''' 
-
 @csrf_exempt
+# Endpoint to manually load a model by name and set it as active
 def load_model(request):
     """Manually load a model by name and set it as active"""
     if request.method == "POST":
@@ -396,3 +395,30 @@ def load_model(request):
             return JsonResponse({"error": str(e)}, status=500)
     
     return JsonResponse({"error": "POST only"}, status=405)
+
+@csrf_exempt
+# Endpoint to check if the bus_data table exists and get row count
+def data_source(request):
+    try:
+        with get_pg_conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables
+                    WHERE table_schema='public' AND table_name='bus_data'
+                )
+            """)
+            table_exists = cur.fetchone()[0]
+            row_count = None
+            if table_exists:
+                cur.execute("SELECT COUNT(*) FROM bus_data")
+                row_count = cur.fetchone()[0]
+            return JsonResponse({
+                "status": "ok",
+                "db_host": config("DB_HOST"),
+                "db_name": config("ML_DB_NAME"),
+                "bus_data_exists": table_exists,
+                "row_count": row_count
+            }, status=200)
+    except Exception as e:
+        return JsonResponse({"status": "error", "error": str(e)}, status=500)
+
