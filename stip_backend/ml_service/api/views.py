@@ -513,3 +513,13 @@ def data_values(request):
     except Exception as e:
         return JsonResponse({"status": "error", "error": str(e)}, status=500)
 
+@csrf_exempt
+# Endpoint to get data split metadata from the active model version
+def data_splits(request):
+    version = get_active_version()
+    if not version or not version.metrics or "splits" not in version.metrics:
+        return JsonResponse({"status": "error", "error": "No split metadata available"}, status=404)
+
+    splits = version.metrics["splits"]
+    return JsonResponse({"status": "ok", "splits": splits}, status=200)
+
