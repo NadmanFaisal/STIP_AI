@@ -135,11 +135,11 @@ SECRET_KEY=django-secret-key-change-me
 
 With SSH key:
 
-`git clone git@git.chalmers.se:courses/dit826/2025/team8.git`
+```git clone git@git.chalmers.se:courses/dit826/2025/team8.git```
 
 With HTTPS: 
 
-`git clone https://git.chalmers.se/courses/dit826/2025/team8.git`
+```git clone https://git.chalmers.se/courses/dit826/2025/team8.git```
 
 2. Create environemnt file and edit with API keys and secrets.
 
@@ -148,33 +148,36 @@ With HTTPS:
 
 If you run services without docker: (in root folder)
 
-`python -m venv .venv`
+```
+python -m venv .venv`
 
-`source .venv/bin/activate`
+source .venv/bin/activate # (Windows: .venv\Scripts\activate)
 
-`pip install -r requirements.txt`
+pip install -r requirements.txt
+```
 
 Navigate into each microservice folder:
 
-`pip install -r stip_backend/ml_service/requirements.txt`
+```
+pip install -r stip_backend/ml_service/requirements.txt
 
-`pip install -r stip_backend/notification_service/requirements.txt`
+pip install -r stip_backend/notification_service/requirements.txt
 
-`pip install -r stip_backend/polling_service/requirements.txt`
+pip install -r stip_backend/polling_service/requirements.txt
 
-`pip install -r stip_backend/travel_planner/requirements.txt`
+pip install -r stip_backend/travel_planner/requirements.txt
 
-`pip install -r stip_backend/user_service/requirements.txt`
-
+pip install -r stip_backend/user_service/requirements.txt
+```
 
 4. Install frontend dependenceis (Node):
 
 Navigate to frontend folder:
+```
+cd stip_frontend
 
-`cd stip_frontend`
-
-`npm install`
-
+npm install
+```
 
 5. Run system using Docker Compose (recommended):
 
