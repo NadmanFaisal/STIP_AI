@@ -50,22 +50,23 @@ Overall, STIP aims to make public transport travel in Stockholm more predictable
 
 ## <a id="technology"></a>Technology
 
-To be further developed
+The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, integrates public transport data via Trafiklab and ResRobot APIs, and provides a React and TypeScript frontend. Machine learning models are implemented in Python for delay prediction. The application is containerized with Docker and deployed on Kubernetes (GKE), with testing supported by Pytest and Postman.
+
 ### <a id="backend"></a>Backend
 
-* Python 3
-* Django & Django REST Framework
-* PostgreSQL
-* RabbitMQ
-* TrafikLab / ResRobot API integration
-* Docker
-* Google Kubernetes Engine (GKE)
+* [Python 3](https://www.python.org/)
+* [Django & Django REST Framework](https://www.djangoproject.com/)
+* [PostgreSQL](https://www.postgresql.org/)
+* [RabbitMQ](https://www.rabbitmq.com/)
+* [TrafikLab / ResRobot API integration](https://www.trafiklab.se/)
+* [Docker](https://www.docker.com/)
+* [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine)
 
 ### <a id="frontend"></a>Frontend
 
-* React
-* TypeScript
-* Node.js
+* [React](https://react.dev/)
+* [TypeScript](https://www.typescriptlang.org/)
+* [Node.js](https://nodejs.org/en)
 
 ### <a id="machinelearning"></a>Machine Learning
 
@@ -80,8 +81,8 @@ To be further developed
 
 ### <a id="testing"></a>Testing
 
-* Pytest (unit testing)
-* Postman (API endpoint testing)
+* [Pytest](https://docs.pytest.org/en/stable/) (unit testing)
+* [Postman](https://www.postman.com/) (API endpoint testing)
 
 
 ## <a id="getting-started"></a>Getting Started
