@@ -90,6 +90,8 @@ The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, in
 This section explains what you need to install, which environment variables are required, and how to run the system locally (including database + APIs), run tests, and deploy.
 ### <a id="prerequisites"></a>Prerequisites
 
+<details><summary>View required tools and software </summary>
+
 **Required Software:**
 
 Install these before doing anything else:
@@ -111,7 +113,11 @@ Install these before doing anything else:
 * **TrafikLab** account (to get API keys for data extraction and ResRobot API)
   ([Link to TrafikLab](https://trafiklab.se/))
 
+</details>
+
 ### <a id="environment-variable"></a>Environment Variables
+
+<details><summary>View required environment configuration</summary>
 
 Create a .env file in project root. Below is a setup:
 ```
@@ -130,7 +136,11 @@ SERVICE_SECRET_KEY=service-secrey-key-change-me
 SECRET_KEY=django-secret-key-change-me
 ```
 
+</details>
+
 ### <a id="installation"></a>Installation
+
+<details><summary>View installation instructions</summary>
 
 1. Clone the repository (Navigate to desired folder):
 
@@ -184,11 +194,26 @@ npm install
 
 TO BE DONE
 
+
+</details>
+
 ### <a id="running-tests"></a>Running Tests
+
+<details><summary>View testing instructions</summary>
+
+</details>
 
 ### <a id="run-locally"></a>Run Locally
 
+<details><summary>View local development guide</summary>
+
+</details>
+
 ### <a id="deployment"></a>Deployment
+
+<details><summary>View deployment instructions</summary>
+
+</details>
 
 
 
