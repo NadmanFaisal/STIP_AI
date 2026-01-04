@@ -86,8 +86,7 @@ To be further developed
 
 ## <a id="getting-started"></a>Getting Started
 
-To be further developed
-
+This section explains what you need to install, which environment variables are required, and how to run the system locally (including database + APIs), run tests, and deploy.
 ### <a id="prerequisites"></a>Prerequisites
 
 **Required Software:**
@@ -112,6 +111,23 @@ Install these before doing anything else:
   ([Link to TrafikLab](https://trafiklab.se/))
 
 ### <a id="environment-variable"></a>Environment Variables
+
+Create a .env file in project root. Below is a setup:
+```
+# Kollektivtrafikens Datalabb (KoDa) API key
+KODA_API_KEY=your_koda_key_here
+
+# Trafiklab static API key
+GTFS_API_STATIC_KEY=your_GTFS_static_key_here
+# GTFS url
+GTFS_STATIC_URL=https://opendata.samtrafiken.se/gtfs/{operator}/{operator}.zip?key={key}
+
+# ResRobot v2.1 API key
+RESROBOT_API_KEY=your_resrobot_key_here
+
+SERVICE_SECRET_KEY=service-secrey-key-change-me
+SECRET_KEY=django-secret-key-change-me
+```
 
 ### <a id="installation"></a>Installation
 
