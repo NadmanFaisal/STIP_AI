@@ -24,8 +24,13 @@
    - [Machine Learning](#machinelearning)
    - [Infrastructure and Deployment](#infrastructure-and-deployment)
    - [Testing](#testing)
-4. [Installation and Usage](#installation-usage)
-   - [Getting started](#getting-started)
+4. [Getting Started](#getting-started)
+    - [Prerequisites](#prerequisites)
+    - [Environment Variables](#environment-variable)
+    - [Installation](#installation)
+    - [Running Tests](#running-tests)
+    - [Run Locally](#run-locally)
+    - [Deployment](#deployment)
 5. [Software Architecture](#software-architecture)
     - [Component Diagram](#component-diagram)
 6. [Authors and acknowledgment](#authors-and-acknowledgements")
@@ -79,9 +84,44 @@ To be further developed
 * Postman (API endpoint testing)
 
 
-## <a id="installation-usage"></a>Installation and Usage
+## <a id="getting-started"></a>Getting Started
 
 To be further developed
+
+### <a id="prerequisites"></a>Prerequisites
+
+**Required Software:**
+
+Install these before doing anything else:
+
+* **Git** (Needed to clone the repository) ([Link to Git](https://git-scm.com/install/))
+* **Docker** (To run all services locally) ([Link to Docker](https://www.docker.com/products/docker-desktop/))
+* **Node.js** + **npm** (for the frontend) ([Link to Node.js](https://docs.npmjs.com/downloading-and-installing-node-js-and-npm))
+* **Python 3.10+** (for backend services, ML service, data pipeline) ([Link to Python](https://www.python.org/downloads/))
+* **pip/venv** (Python package management)
+* **PostgreSQL** (database management) ([Link to PostgreSQL](https://www.postgresql.org/download/))
+
+**Recommended tools:**
+
+* **Postman** (for API testing) ([Link to Postman](https://www.postman.com/downloads/))
+* **Kubectl** (only needed for Kubernetes deployment) ([Link to Kubectl](https://kubernetes.io/docs/tasks/tools/))
+
+**Accounts / API keys:**
+
+* **TrafikLab** account (to get API keys for data extraction and ResRobot API)
+  ([Link to TrafikLab](https://trafiklab.se/))
+
+### <a id="environment-variable"></a>Environment Variables
+
+### <a id="installation"></a>Installation
+
+### <a id="running-tests"></a>Running Tests
+
+### <a id="run-locally"></a>Run Locally
+
+### <a id="deployment"></a>Deployment
+
+
 
 ### <a id="backend"></a> Backend
 
