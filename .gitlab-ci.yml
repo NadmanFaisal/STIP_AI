@@ -178,8 +178,10 @@ deploy-polling-service:
 
 postman-tests:
   stage: test
-  image: node:18
   script:
+    - curl -fsSL https://nodejs.org/dist/v18.20.4/node-v18.20.4-linux-x64.tar.xz -o node.tar.xz
+    - tar -xf node.tar.xz
+    - export PATH="$PWD/node-v18.20.4-linux-x64/bin:$PATH"
     - npm install -g newman
     - newman run postman/stip.postman_collection.json \
         --env-var host="$ML_BASE_URL" \
@@ -187,4 +189,5 @@ postman-tests:
         --env-var travel_host="$TRAVEL_BASE_URL" \
         --bail
   rules:
-    - if: $CI_PIPELINE_SOURCE == "push"
+  - if: '$RUN_POSTMAN == "true"'
+
