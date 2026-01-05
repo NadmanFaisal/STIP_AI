@@ -121,5 +121,5 @@ scikit-learn
 joblib
 requests
 psutil>=5.9.0
-
+pytest==8.4.2
 
