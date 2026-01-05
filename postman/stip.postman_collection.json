@@ -451,6 +451,62 @@
 					"response": []
 				},
 				{
+					"name": "Load a model",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
+									"const b = pm.response.json();\r",
+									"pm.test(\"success or warning\", () => pm.expect([\"success\",\"warning\"]).to.include(b.status));\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						},
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"{{model_name}}\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{host}}/api/ml/load-model/",
+							"host": [
+								"{{host}}"
+							],
+							"path": [
+								"api",
+								"ml",
+								"load-model",
+								""
+							]
+						}
+					},
+					"response": []
+				},
+				{
 					"name": "Check model splits",
 					"event": [
 						{
@@ -505,62 +561,6 @@
 								"ml",
 								"data",
 								"splits",
-								""
-							]
-						}
-					},
-					"response": []
-				},
-				{
-					"name": "Load a model",
-					"event": [
-						{
-							"listen": "test",
-							"script": {
-								"exec": [
-									"pm.test(\"200\", () => pm.response.to.have.status(200));\r",
-									"const b = pm.response.json();\r",
-									"pm.test(\"success or warning\", () => pm.expect([\"success\",\"warning\"]).to.include(b.status));\r",
-									""
-								],
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {}
-							}
-						},
-						{
-							"listen": "prerequest",
-							"script": {
-								"exec": [
-									""
-								],
-								"type": "text/javascript",
-								"packages": {},
-								"requests": {}
-							}
-						}
-					],
-					"request": {
-						"method": "POST",
-						"header": [],
-						"body": {
-							"mode": "raw",
-							"raw": "{\r\n    \"name\": \"{{model_name}}\"\r\n}",
-							"options": {
-								"raw": {
-									"language": "json"
-								}
-							}
-						},
-						"url": {
-							"raw": "{{host}}/api/ml/load-model/",
-							"host": [
-								"{{host}}"
-							],
-							"path": [
-								"api",
-								"ml",
-								"load-model",
 								""
 							]
 						}

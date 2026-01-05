@@ -89,6 +89,48 @@ build-ml-service:
     - if [ -n "$CI_COMMIT_TAG" ]; then docker buildx build --platform linux/amd64,linux/arm64 -t registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest --push .; fi
     #- docker push registry.git.chalmers.se/courses/dit826/2025/team8/ml-service:latest
 
+build-travel-planner-service:
+  stage: build
+  tags:
+    - docker-build
+  image: docker:latest
+  services:
+    - docker:dind
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+  before_script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER --password-stdin registry.git.chalmers.se
+    - docker run --privileged --rm tonistiigi/binfmt --install all
+    - docker buildx create --use
+  script:
+    - cd stip_backend/travel_planner/
+    - echo "PWD - $PWD"
+    - ls
+    - docker buildx build --platform linux/amd64 -t registry.git.chalmers.se/courses/dit826/2025/team8/travel-planner-service:latest .
+    - if [ -n "$CI_COMMIT_TAG" ]; then docker buildx build --platform linux/amd64,linux/arm64 -t registry.git.chalmers.se/courses/dit826/2025/team8/travel-planner-service:latest --push .; fi
+    #- docker push registry.git.chalmers.se/courses/dit826/2025/team8/travel-planner-service:latest
+
+deploy-travel-planner-service:
+  stage: deploy
+  tags:
+    - docker-build
+  image: google/cloud-sdk:latest
+  script:
+    - echo "$GCP_SERVICE_KEY" > gcloud-service-key.json
+    - gcloud auth activate-service-account --key-file gcloud-service-key.json
+    - gcloud config set project dataintensiveai-479509
+    - gcloud config set compute/region europe-north1
+    - gcloud container clusters get-credentials autopilot-cluster-1
+
+    - kubectl apply -f k8s/service-config.yaml
+    - kubectl apply -f $K8S_SECRET_YAML
+    - kubectl apply -f k8s/travel-planner-service.yaml
+    - kubectl rollout restart deployment/travel-planner-service
+  environment: production
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+
 deploy-user-service:
   stage: deploy
   tags:
