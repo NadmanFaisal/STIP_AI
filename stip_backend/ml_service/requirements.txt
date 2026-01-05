@@ -122,4 +122,5 @@ joblib
 requests
 psutil>=5.9.0
 pytest==8.4.2
+pytest-django==4.11.1
 
