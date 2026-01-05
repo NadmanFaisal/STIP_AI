@@ -13,12 +13,10 @@ test-ml-pipeline:
   before_script:
     - python3 --version
     - cd stip_backend
-    - python3 -m venv .venv
-    - . .venv/bin/activate
-    - pip install --upgrade pip
-    - pip install -r ml_service/requirements.txt
+    - export PATH="$HOME/.local/bin:$PATH"
+    - python3 -m pip install --user --upgrade pip
+    - python3 -m pip install --user -r ml_service/requirements.txt
   script:
-    - . .venv/bin/activate
     - pytest ml_service/tests -v
 
 
