@@ -9,7 +9,7 @@ import type {
   BusLine,
   FavoriteRouteStopItem,
   FavoriteRouteStopPayload,
-} from "./user/types";
+} from "../components/user/types";
 
 import {
   fetchTrips,
@@ -17,7 +17,7 @@ import {
   fetchFavorites,
   createFavorite,
   deleteFavorite,
-} from "./user/api";
+} from "../components/user/api";
 
 import {
   addMinutesToTimeOnly,
@@ -27,14 +27,14 @@ import {
   formatDateForApi,
   formatHHMMSS,
   formatTimeForApi,
-} from "./user/utils";
+} from "../components/user/utils";
 
-import { TripSearchForm } from "./user/components/TripSearchForm";
-import { MatchedStops } from "./user/components/MatchedStops";
-import { TripResults } from "./user/components/TripResults";
-import { BusLinesTable } from "./user/components/BusLinesTable";
-import { LoadingScreen } from "./user/components/LoadingScreen";
-import { FavoriteTripSearches } from "./user/components/FavoriteTripSearches";
+import { TripSearchForm } from "../components/user/components/TripSearchForm";
+import { MatchedStops } from "../components/user/components/MatchedStops";
+import { TripResults } from "../components/user/components/TripResults";
+import { BusLinesTable } from "../components/user/components/BusLinesTable";
+import { LoadingScreen } from "../components/user/components/LoadingScreen";
+import { FavoriteTripSearches } from "../components/user/components/FavoriteTripSearches";
 
 export default function UserPage() {
   const auth = useAuth();
