@@ -10,13 +10,21 @@ stages:
 
 test-ml-pipeline:
   stage: test
+  image: python:3.12-slim
+  tags:
+    - docker
+  variables:
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    PYTHONUNBUFFERED: "1"
   before_script:
-    - python3 --version
+    - python --version
     - cd stip_backend
-    - export PATH="$HOME/.local/bin:$PATH"
-    - python3 -m pip install --user --upgrade pip
-    - python3 -m pip install --user -r ml_service/requirements.txt
+    - python -m venv .venv
+    - . .venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r ml_service/requirements.txt
   script:
+    - . .venv/bin/activate
     - pytest ml_service/tests -v
 
 
