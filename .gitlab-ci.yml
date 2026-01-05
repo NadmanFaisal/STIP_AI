@@ -218,6 +218,7 @@ deploy-polling-service:
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
 
+# automatically test with Postman 
 postman-tests:
   stage: test
   script:
