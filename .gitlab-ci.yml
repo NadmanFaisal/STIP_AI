@@ -2,6 +2,30 @@
 # Source for regex: https://stackoverflow.com/questions/21112707/check-if-a-string-matches-a-regex-in-bash-script
 # Source for multi-platform build: https://docs.docker.com/build/building/multi-platform/
 
+stages:
+  - test
+  - build
+  - deploy
+
+
+test-ml-pipeline:
+  stage: test
+  image: python:3.12-slim
+  variables:
+    PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    PYTHONUNBUFFERED: "1"
+  before_script:
+    - python --version
+    - cd stip_backend
+    - python -m venv .venv
+    - . .venv/bin/activate
+    - pip install --upgrade pip
+    - pip install -r ml_service/requirements.txt
+  script:
+    - . .venv/bin/activate
+    - pytest ml_service/tests -v
+
+
 build-user-service:
   stage: build
   tags:
