@@ -10,6 +10,7 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
+    path("health/", views.health_check, name="health"),
     path("stops/search/", views.stop_search, name="stop-search"),
     path("trips/search/", views.trip_search, name="trip-search"),
     path("full-trip/search/", views.full_trip_search, name="full_trip_search"),
