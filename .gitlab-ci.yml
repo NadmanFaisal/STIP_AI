@@ -175,3 +175,16 @@ deploy-polling-service:
   # The deployment takes place only when the tag contains "v", which is for release
   rules:
     - if: $CI_COMMIT_TAG =~ /^v\d+.\d+.\d+/
+
+postman-tests:
+  stage: test
+  image: node:18
+  script:
+    - npm install -g newman
+    - newman run postman/stip.postman_collection.json \
+        --env-var host="$ML_BASE_URL" \
+        --env-var user_host="$USER_BASE_URL" \
+        --env-var travel_host="$TRAVEL_BASE_URL" \
+        --bail
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push"
