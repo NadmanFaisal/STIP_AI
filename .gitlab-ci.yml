@@ -226,11 +226,11 @@ postman-tests:
     - tar -xf node.tar.xz
     - export PATH="$PWD/node-v18.20.4-linux-x64/bin:$PATH"
     - npm install -g newman
-    - newman run postman/stip.postman_collection.json \
-        --env-var host="$ML_BASE_URL" \
-        --env-var user_host="$USER_BASE_URL" \
-        --env-var travel_host="$TRAVEL_BASE_URL" \
-        --bail
+    - echo "ML_BASE_URL=$ML_BASE_URL"
+    - echo "USER_BASE_URL=$USER_BASE_URL"
+    - echo "TRAVEL_BASE_URL=$TRAVEL_BASE_URL"
+    - newman run postman/stip.postman_collection.json --env-var host="$ML_BASE_URL" --env-var user_host="$USER_BASE_URL" --env-var travel_host="$TRAVEL_BASE_URL" --bail
+
   rules:
   - if: '$RUN_POSTMAN == "true"'
 
