@@ -19,17 +19,26 @@ export function meta({ }: Route.MetaArgs) {
   ];
 }
 
+type ModelVersion = {
+  id: number;
+  version: string;
+  created_at: string;
+  status: string;
+};
+
 type Model = {
   id: number;
   name: string;
-  current_version: {
+  current_version?: {
+    id: number;
     version: string;
     created_at: string;
+    status?: string;
     metrics?: {
       regression?: { tolerance_accuracy: number };
       classification?: { accuracy: number };
     };
-  };
+  } | null;
   is_active?: boolean;
 };
 
@@ -48,6 +57,11 @@ export default function AdminPage() {
   const [createStatus, setCreateStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [createdModelName, setCreatedModelName] = useState("");
   const [createErrorMsg, setCreateErrorMsg] = useState("");
+  const [versionsByModel, setVersionsByModel] = useState<Record<number, ModelVersion[]>>({});
+  const [selectedVersion, setSelectedVersion] = useState<Record<number, number>>({});
+  const [switchingVersion, setSwitchingVersion] = useState<number | null>(null);
+  const [versionError, setVersionError] = useState<string | null>(null);
+
 
   const token = auth?.token;
   const logout = auth?.logout;
@@ -63,6 +77,48 @@ export default function AdminPage() {
       setError("Failed to load models. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function fetchVersions(modelId: number) {
+    const res = await fetch(`${ML_API_URL}/models/${modelId}/versions/`);
+    if (!res.ok) {
+      throw new Error("Failed to load versions");
+    }
+    const data = await res.json();
+    const readyVersions = Array.isArray(data)
+      ? data.filter((version: ModelVersion) => version.status === "ready")
+      : [];
+    setVersionsByModel((prev) => ({
+      ...prev,
+      [modelId]: readyVersions.length ? readyVersions : data,
+    }));
+  }
+
+  async function handleSetVersion(model: Model) {
+    const fallbackId = model.current_version?.id;
+    const versionId = selectedVersion[model.id] ?? fallbackId;
+    if (!versionId) {
+      return;
+    }
+
+    setSwitchingVersion(model.id);
+    setVersionError(null);
+
+    try {
+      const res = await fetch(`${ML_API_URL}/models/${model.id}/set-version/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version_id: versionId }),
+      });
+
+      if (!res.ok) throw new Error("Failed to switch version");
+
+      await fetchModels();
+    } catch (err: any) {
+      setVersionError(err.message || "Failed to switch version");
+    } finally {
+      setSwitchingVersion(null);
     }
   }
 
