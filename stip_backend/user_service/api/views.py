@@ -108,3 +108,11 @@ class InternalViewSet(ViewSet):
             })
         
         return Response({'users': data})
+
+# required for clear Postman creation dummies
+class DeleteMeView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        request.user.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
