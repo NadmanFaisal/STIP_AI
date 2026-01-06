@@ -80,7 +80,7 @@ The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, in
 * [Pytest](https://docs.pytest.org/en/stable/) (unit testing)
 * [Postman](https://www.postman.com/) (API endpoint testing)
 
-## <a id="access"></a>Access the Project - STIP
+## <a id="access-project"></a>Access the Project - STIP
 
 The application is fully deployed using Kubernetes on Google Cloud Platform (Google Kubernetes Engine). All backend services, machine learning components, and the frontend are containerized and orchestrated through Kubernetes, ensuring scalability and reliability.
 
