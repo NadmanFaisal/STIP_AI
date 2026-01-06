@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FiCheck, FiAlertTriangle } from "react-icons/fi";
 import { Card } from "~/components/ui";
 

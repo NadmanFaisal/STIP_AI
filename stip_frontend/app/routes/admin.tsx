@@ -19,17 +19,26 @@ export function meta({ }: Route.MetaArgs) {
   ];
 }
 
+type ModelVersion = {
+  id: number;
+  version: string;
+  created_at: string;
+  status: string;
+};
+
 type Model = {
   id: number;
   name: string;
-  current_version: {
+  current_version?: {
+    id: number;
     version: string;
     created_at: string;
+    status?: string;
     metrics?: {
       regression?: { tolerance_accuracy: number };
       classification?: { accuracy: number };
     };
-  };
+  } | null;
   is_active?: boolean;
 };
 
@@ -48,6 +57,11 @@ export default function AdminPage() {
   const [createStatus, setCreateStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [createdModelName, setCreatedModelName] = useState("");
   const [createErrorMsg, setCreateErrorMsg] = useState("");
+  const [versionsByModel, setVersionsByModel] = useState<Record<number, ModelVersion[]>>({});
+  const [selectedVersion, setSelectedVersion] = useState<Record<number, number>>({});
+  const [switchingVersion, setSwitchingVersion] = useState<number | null>(null);
+  const [versionError, setVersionError] = useState<string | null>(null);
+
 
   const token = auth?.token;
   const logout = auth?.logout;
@@ -63,6 +77,48 @@ export default function AdminPage() {
       setError("Failed to load models. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function fetchVersions(modelId: number) {
+    const res = await fetch(`${ML_API_URL}/models/${modelId}/versions/`);
+    if (!res.ok) {
+      throw new Error("Failed to load versions");
+    }
+    const data = await res.json();
+    const readyVersions = Array.isArray(data)
+      ? data.filter((version: ModelVersion) => version.status === "ready")
+      : [];
+    setVersionsByModel((prev) => ({
+      ...prev,
+      [modelId]: readyVersions.length ? readyVersions : data,
+    }));
+  }
+
+  async function handleSetVersion(model: Model) {
+    const fallbackId = model.current_version?.id;
+    const versionId = selectedVersion[model.id] ?? fallbackId;
+    if (!versionId) {
+      return;
+    }
+
+    setSwitchingVersion(model.id);
+    setVersionError(null);
+
+    try {
+      const res = await fetch(`${ML_API_URL}/models/${model.id}/set-version/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ version_id: versionId }),
+      });
+
+      if (!res.ok) throw new Error("Failed to switch version");
+
+      await fetchModels();
+    } catch (err: any) {
+      setVersionError(err.message || "Failed to switch version");
+    } finally {
+      setSwitchingVersion(null);
     }
   }
 
@@ -148,6 +204,7 @@ export default function AdminPage() {
   }
 
   const activeModel = models.find(m => m.is_active) || (models.length > 0 ? models[0] : null);
+  const activeModelCreatedAt = activeModel?.current_version?.created_at;
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-slate-50 to-blue-100">
@@ -225,8 +282,8 @@ export default function AdminPage() {
               </p>
               <p className="text-sm text-gray-600">
                 <span className="font-medium">Last trained:</span>{" "}
-                {activeModel?.current_version?.created_at
-                  ? new Date(activeModel.current_version.created_at).toLocaleDateString()
+                {activeModelCreatedAt
+                  ? new Date(activeModelCreatedAt).toLocaleDateString()
                   : "3 days ago"}
               </p>
             </div>
@@ -284,6 +341,11 @@ export default function AdminPage() {
               </Button>
             </div>
           )}
+          {versionError && (
+            <div className="p-4 bg-red-50 border border-red-200 rounded-xl mb-4">
+              <p className="text-red-600">{versionError}</p>
+            </div>
+          )}
 
           {loading ? (
             <div className="flex justify-center py-12">
@@ -296,98 +358,137 @@ export default function AdminPage() {
                   <p className="text-gray-500">No models found</p>
                 </Card>
               ) : (
-                models.map((model, index) => (
-                  <Card key={model.id} padding="lg">
-                    <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                      <div className="flex items-start gap-4">
-                        <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center">
-                          <FiRefreshCw className="w-5 h-5 text-blue-500" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold text-blue-600">
-                            {model.name} v{model.current_version?.version || "1.0"}
-                          </h4>
-                          <p className="text-sm text-gray-500">
-                            Last trained:{" "}
-                            {model.current_version?.created_at
-                              ? new Date(model.current_version.created_at).toLocaleDateString()
-                              : "Unknown"}
-                          </p>
-                        </div>
-                      </div>
+                models.map((model) => {
+                  const modelCreatedAt = model.current_version?.created_at;
+                  const regressionAccuracy = model.current_version?.metrics?.regression?.tolerance_accuracy;
+                  const classificationAccuracy = model.current_version?.metrics?.classification?.accuracy;
 
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 lg:gap-8">
-                        {model.is_active && (
-                          <div className="flex items-center gap-2 px-3 py-1 bg-green-50 border border-green-200 rounded-lg">
-                            <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                            <span className="text-xs font-medium text-green-700">ACTIVE</span>
+                  return (
+                    <Card key={model.id} padding="lg">
+                      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="flex items-start gap-4">
+                          <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center">
+                            <FiRefreshCw className="w-5 h-5 text-blue-500" />
                           </div>
-                        )}
-                        <div className="text-left">
-                          <p className="text-xs text-gray-500 uppercase tracking-wide">Regression Accuracy</p>
-                          <p className="text-lg font-semibold text-blue-600">
-                            {model.current_version?.metrics?.regression?.tolerance_accuracy !== undefined
-                              ? `${(
-                                model.current_version.metrics.regression.tolerance_accuracy
-                              ).toFixed(1)}%`
-                              : "N/A"}
-                          </p>
+                          <div>
+                            <h4 className="font-semibold text-blue-600">
+                              {model.name} v{model.current_version?.version || "1.0"}
+                            </h4>
+                            <p className="text-sm text-gray-500">
+                              Last trained:{" "}
+                              {modelCreatedAt
+                                ? new Date(modelCreatedAt).toLocaleDateString()
+                                : "Unknown"}
+                            </p>
+                          </div>
                         </div>
-                        <div className="text-left">
-                          <p className="text-xs text-gray-500 uppercase tracking-wide">Logistic Accuracy</p>
-                          <p className="text-lg font-semibold text-blue-600">
-                            {model.current_version?.metrics?.classification?.accuracy !== undefined
-                              ? `${(
-                                model.current_version.metrics.classification.accuracy * 100
-                              ).toFixed(1)}%`
-                              : "N/A"}
-                          </p>
-                        </div>
-                        <Button
-                          disabled={model.is_active}
-                          onClick={() => handleSetActive(model)}
-                          className={
-                            model.is_active
-                              ? "bg-gray-300 text-gray-500 cursor-not-allowed hover:bg-gray-300"
-                              : "bg-blue-600 text-white hover:bg-blue-700"
-                          }
-                        >
-                          Set Active
-                        </Button>
-                        <div className="relative group">
-                          <Button
-                            className={
-                              model.is_active
-                                ? "bg-gray-300 text-gray-500 cursor-not-allowed pointer-events-none"
-                                : "bg-red-600 hover:bg-red-700 text-white"
-                            }
-                            leftIcon={<FiTrash2 className="w-4 h-4" />}
-                            disabled={model.is_active}
-                            onClick={() => !model.is_active && setDeletingModel(model)}
-                          >
-                            Delete
-                          </Button>
+
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 lg:gap-8">
                           {model.is_active && (
-                            <div
-                              className="
-                                absolute left-1/2 -translate-x-1/2 -top-10
-                                opacity-0 group-hover:opacity-100
-                                transition-opacity
-                                pointer-events-none
-                                z-50
-                                w-48
-                              "
-                            >
-                              <div className="bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg text-center">
-                                Switch active model to in order to delete this model
-                              </div>
+                            <div className="flex items-center gap-2 px-3 py-1 bg-green-50 border border-green-200 rounded-lg">
+                              <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                              <span className="text-xs font-medium text-green-700">ACTIVE</span>
                             </div>
                           )}
+                          <div className="text-left">
+                            <p className="text-xs text-gray-500 uppercase tracking-wide">Regression Accuracy</p>
+                            <p className="text-lg font-semibold text-blue-600">
+                              {regressionAccuracy !== undefined
+                                ? `${regressionAccuracy.toFixed(1)}%`
+                                : "N/A"}
+                            </p>
+                          </div>
+                          <div className="text-left">
+                            <p className="text-xs text-gray-500 uppercase tracking-wide">Logistic Accuracy</p>
+                            <p className="text-lg font-semibold text-blue-600">
+                              {classificationAccuracy !== undefined
+                                ? `${(classificationAccuracy * 100).toFixed(1)}%`
+                                : "N/A"}
+                            </p>
+                          </div>
+                          <div className="flex flex-col gap-2">
+                            <p className="text-xs text-gray-500 uppercase tracking-wide">Switch Version</p>
+                            <div className="flex items-center gap-2">
+                              <select
+                                className="border border-gray-300 rounded-lg px-2 py-1 text-sm text-gray-700"
+                                value={selectedVersion[model.id] ?? model.current_version?.id ?? ""}
+                                onFocus={() => {
+                                  if (!versionsByModel[model.id]) {
+                                    fetchVersions(model.id).catch((err: any) =>
+                                      setVersionError(err.message || "Failed to load versions")
+                                    );
+                                  }
+                                }}
+                                onChange={(e) =>
+                                  setSelectedVersion((prev) => ({
+                                    ...prev,
+                                    [model.id]: Number(e.target.value),
+                                  }))
+                                }
+                              >
+                                {(versionsByModel[model.id] ||
+                                  (model.current_version ? [model.current_version] : [])
+                                ).map((v) => (
+                                  <option key={v.id} value={v.id}>
+                                    v{v.version} ({new Date(v.created_at).toLocaleDateString()})
+                                  </option>
+                                ))}
+                              </select>
+                              <Button
+                                size="sm"
+                                disabled={switchingVersion === model.id}
+                                onClick={() => handleSetVersion(model)}
+                              >
+                                {switchingVersion === model.id ? "Switching..." : "Set Version"}
+                              </Button>
+                            </div>
+                          </div>
+                          <Button
+                            disabled={model.is_active}
+                            onClick={() => handleSetActive(model)}
+                            className={
+                              model.is_active
+                                ? "bg-gray-300 text-gray-500 cursor-not-allowed hover:bg-gray-300"
+                                : "bg-blue-600 text-white hover:bg-blue-700"
+                            }
+                          >
+                            Set Active
+                          </Button>
+                          <div className="relative group">
+                            <Button
+                              className={
+                                model.is_active
+                                  ? "bg-gray-300 text-gray-500 cursor-not-allowed pointer-events-none"
+                                  : "bg-red-600 hover:bg-red-700 text-white"
+                              }
+                              leftIcon={<FiTrash2 className="w-4 h-4" />}
+                              disabled={model.is_active}
+                              onClick={() => !model.is_active && setDeletingModel(model)}
+                            >
+                              Delete
+                            </Button>
+                            {model.is_active && (
+                              <div
+                                className="
+                                  absolute left-1/2 -translate-x-1/2 -top-10
+                                  opacity-0 group-hover:opacity-100
+                                  transition-opacity
+                                  pointer-events-none
+                                  z-50
+                                  w-48
+                                "
+                              >
+                                <div className="bg-gray-900 text-white text-xs px-3 py-2 rounded-lg shadow-lg text-center">
+                                  Switch active model to in order to delete this model
+                                </div>
+                              </div>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Card>
-                ))
+                    </Card>
+                  );
+                })
               )}
             </div>
           )}
@@ -422,7 +523,7 @@ export default function AdminPage() {
               </div>
 
               <p className="text-gray-600 mb-6">
-                You are about to delete <span className="font-semibold text-gray-900">{deletingModel.name}</span> (v{deletingModel.current_version.version}).
+                You are about to delete <span className="font-semibold text-gray-900">{deletingModel.name}</span> (v{deletingModel.current_version?.version ?? "unknown"}).
                 Please type <span className="font-mono font-bold text-red-600">DELETE</span> below to confirm.
               </p>
 

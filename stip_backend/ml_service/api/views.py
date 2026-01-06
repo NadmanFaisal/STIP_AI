@@ -340,8 +340,40 @@ class MLModelViewSet(viewsets.ModelViewSet):
             {"detail": f"Deleted {deleted_count} models."},
             status = status.HTTP_200_OK
         )
+    
+    @action(detail=True, methods=["post"], url_path="set-version")
+    def set_version(self, request, pk=None):
+        ml_model = self.get_object()
 
-# Health check to verify service is running (needed for Kubernetes probes)  
+        version_id = request.data.get("version_id")
+        version_str = request.data.get("version")
+
+        if not version_id and not version_str:
+            return Response({"detail": "version_id or version is required"}, status=400)
+
+        versions = ml_model.versions.filter(status="ready")
+
+        version_obj = None
+        if version_id:
+            version_obj = versions.filter(id=version_id).first()
+        else:
+            try:
+                version_num = Decimal(str(version_str))
+            except Exception:
+                return Response({"detail": "invalid version"}, status=400)
+            version_obj = versions.filter(version=version_num).first()
+
+        if not version_obj:
+            return Response({"detail": "version not found or not ready"}, status=404)
+
+        ml_model.current_version = version_obj
+        ml_model.save(update_fields=["current_version"])
+
+        load_models_by_name(ml_model.name)
+
+        return Response(MLModelSerializer(ml_model).data, status=200)
+
+    
 def health_check(request):
     return JsonResponse({
         "status": "ok",
