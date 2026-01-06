@@ -50,22 +50,23 @@ Overall, STIP aims to make public transport travel in Stockholm more predictable
 
 ## <a id="technology"></a>Technology
 
-To be further developed
+The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, integrates public transport data via Trafiklab and ResRobot APIs, and provides a React and TypeScript frontend. Machine learning models are implemented in Python for delay prediction. The application is containerized with Docker and deployed on Kubernetes (GKE), with testing supported by Pytest and Postman.
+
 ### <a id="backend"></a>Backend
 
-* Python 3
-* Django & Django REST Framework
-* PostgreSQL
-* RabbitMQ
-* TrafikLab / ResRobot API integration
-* Docker
-* Google Kubernetes Engine (GKE)
+* [Python 3](https://www.python.org/)
+* [Django & Django REST Framework](https://www.djangoproject.com/)
+* [PostgreSQL](https://www.postgresql.org/)
+* [RabbitMQ](https://www.rabbitmq.com/)
+* [TrafikLab / ResRobot API integration](https://www.trafiklab.se/)
+* [Docker](https://www.docker.com/)
+* [Google Kubernetes Engine (GKE)](https://cloud.google.com/kubernetes-engine)
 
 ### <a id="frontend"></a>Frontend
 
-* React
-* TypeScript
-* Node.js
+* [React](https://react.dev/)
+* [TypeScript](https://www.typescriptlang.org/)
+* [Node.js](https://nodejs.org/en)
 
 ### <a id="machinelearning"></a>Machine Learning
 
@@ -80,14 +81,16 @@ To be further developed
 
 ### <a id="testing"></a>Testing
 
-* Pytest (unit testing)
-* Postman (API endpoint testing)
+* [Pytest](https://docs.pytest.org/en/stable/) (unit testing)
+* [Postman](https://www.postman.com/) (API endpoint testing)
 
 
 ## <a id="getting-started"></a>Getting Started
 
 This section explains what you need to install, which environment variables are required, and how to run the system locally (including database + APIs), run tests, and deploy.
 ### <a id="prerequisites"></a>Prerequisites
+
+<details><summary>View required tools and software </summary>
 
 **Required Software:**
 
@@ -110,7 +113,11 @@ Install these before doing anything else:
 * **TrafikLab** account (to get API keys for data extraction and ResRobot API)
   ([Link to TrafikLab](https://trafiklab.se/))
 
+</details>
+
 ### <a id="environment-variable"></a>Environment Variables
+
+<details><summary>View required environment configuration</summary>
 
 Create a .env file in project root. Below is a setup:
 ```
@@ -129,17 +136,21 @@ SERVICE_SECRET_KEY=service-secrey-key-change-me
 SECRET_KEY=django-secret-key-change-me
 ```
 
+</details>
+
 ### <a id="installation"></a>Installation
+
+<details><summary>View installation instructions</summary>
 
 1. Clone the repository (Navigate to desired folder):
 
 With SSH key:
 
-`git clone git@git.chalmers.se:courses/dit826/2025/team8.git`
+```git clone git@git.chalmers.se:courses/dit826/2025/team8.git```
 
 With HTTPS: 
 
-`git clone https://git.chalmers.se/courses/dit826/2025/team8.git`
+```git clone https://git.chalmers.se/courses/dit826/2025/team8.git```
 
 2. Create environemnt file and edit with API keys and secrets.
 
@@ -148,43 +159,61 @@ With HTTPS:
 
 If you run services without docker: (in root folder)
 
-`python -m venv .venv`
+```
+python -m venv .venv`
 
-`source .venv/bin/activate`
+source .venv/bin/activate # (Windows: .venv\Scripts\activate)
 
-`pip install -r requirements.txt`
+pip install -r requirements.txt
+```
 
 Navigate into each microservice folder:
 
-`pip install -r stip_backend/ml_service/requirements.txt`
+```
+pip install -r stip_backend/ml_service/requirements.txt
 
-`pip install -r stip_backend/notification_service/requirements.txt`
+pip install -r stip_backend/notification_service/requirements.txt
 
-`pip install -r stip_backend/polling_service/requirements.txt`
+pip install -r stip_backend/polling_service/requirements.txt
 
-`pip install -r stip_backend/travel_planner/requirements.txt`
+pip install -r stip_backend/travel_planner/requirements.txt
 
-`pip install -r stip_backend/user_service/requirements.txt`
-
+pip install -r stip_backend/user_service/requirements.txt
+```
 
 4. Install frontend dependenceis (Node):
 
 Navigate to frontend folder:
+```
+cd stip_frontend
 
-`cd stip_frontend`
-
-`npm install`
-
+npm install
+```
 
 5. Run system using Docker Compose (recommended):
 
 TO BE DONE
 
+
+</details>
+
 ### <a id="running-tests"></a>Running Tests
+
+<details><summary>View testing instructions</summary>
+
+</details>
 
 ### <a id="run-locally"></a>Run Locally
 
+<details><summary>View local development guide</summary>
+
+</details>
+
 ### <a id="deployment"></a>Deployment
+
+<details><summary>View deployment instructions</summary>
+
+</details>
 
 
 
