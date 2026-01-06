@@ -6,7 +6,7 @@
     Predict. Plan. Move.
   </h3>
 
-  <img src="assets/stip-trailer-two.jpg" alt="logo" width="auto" height="auto" />
+  <img src="assets/stip-trailer-three.jpg" alt="logo" width="auto" height="auto" />
 
 </div>
 
@@ -25,6 +25,8 @@
    - [Infrastructure and Deployment](#infrastructure-and-deployment)
    - [Testing](#testing)
 4. [Access the Project - STIP](#access-project)
+    - [Deployed Version (Recommended)](#deployed-version)
+    - [Local Development Setup](#local-setup)
 5. [Software Architecture](#software-architecture)
     - [Component Diagram](#component-diagram)
 6. [Authors and acknowledgment](#authors-and-acknowledgements")
@@ -67,26 +69,34 @@ The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, in
 ### <a id="machinelearning"></a>Machine Learning
 
 * Python
-* Scikit-learn / ML libraries
+* Scikit-learn
+* XGBoost
+* pandas
 * Historical transit data for training and prediction
 
 ### <a id="infrastructure-and-deployment"></a>Infrastructure and Deployment
 
 * Docker containers
 * Kubernetes (GKE)
+* pika (RabitMQ client)
 
 ### <a id="testing"></a>Testing
 
 * [Pytest](https://docs.pytest.org/en/stable/) (unit testing)
 * [Postman](https://www.postman.com/) (API endpoint testing)
 
+
 ## <a id="access-project"></a>Access the Project - STIP
 
-### Deployed Version (Recommended)
+### <a id="deployed-version"></a>Deployed Version (Recommended)
+
 
 The application is fully deployed using Kubernetes on Google Cloud Platform (Google Kubernetes Engine). All backend services, machine learning components, and the frontend are containerized and orchestrated through Kubernetes, ensuring scalability and reliability.
 
 The system is publicly accessible via the following URL:
+
+**Note**: For Admin access and credentials: contact team
+
 
 [STIP - link to web application](http://34.88.58.9/) 
 
@@ -94,7 +104,7 @@ The system is publicly accessible via the following URL:
 
 ---
 
-### Local Development Setup
+### <a id="local-setup"></a>Local Development Setup
 
 #### ⚠️ Important Notice About Local Deployment
 
