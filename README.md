@@ -36,7 +36,7 @@
 
 The system integrates with public transit data sources provided through the [TrafikLab platform](https://www.trafiklab.se/sv/) (including ResRobot APIs) to retrieve routes, stops, lines, directions, and scheduled travel times. When a user searches for a trip, STIP provides possible options, including walking segments, bus routes, transfers, and total travel time. On top of this baseline route information, STIP applies machine-learning models trained on historical delay data to predict potential delays for relevant bus segments.
 
-STIP also supports user accounts and personalization. Registered users can save favorite stops, routes, or recurring trips that reflect their regular travel patterns. This enables the system to deliver more relevant information, such as highlighting predicted delays that affect a user’s typical commute rather than showing generic disruptions. In addition, the system can monitor saved travel patterns and trigger notifications when significant delays are expected.
+STIP also supports user accounts and personalization. Registered users can save favorite stops, routes, or recurring trips that reflect their regular travel patterns. This enables the system to deliver more relevant information, such as highlighting predicted delays that affect a user's typical commute rather than showing generic disruptions. In addition, the system can monitor saved travel patterns and trigger notifications when significant delays are expected.
 
 STIP is implemented as a microservice-based system deployed on Google Kubernetes Engine. The frontend communicates with backend services via RESTful HTTP through load balancers, while background monitoring and notifications are handled asynchronously using RabbitMQ. Persistent data storage is maintained in service-specific databases backed by Postgres, and the architecture supports training and retraining multiple machine-learning model versions, enabling continuous improvement as new data becomes available.
 
@@ -82,6 +82,8 @@ The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, in
 
 ## <a id="access-project"></a>Access the Project - STIP
 
+### Deployed Version (Recommended)
+
 The application is fully deployed using Kubernetes on Google Cloud Platform (Google Kubernetes Engine). All backend services, machine learning components, and the frontend are containerized and orchestrated through Kubernetes, ensuring scalability and reliability.
 
 The system is publicly accessible via the following URL:
@@ -90,7 +92,94 @@ The system is publicly accessible via the following URL:
 
 **No local setup is required to access the deployed version. Simply open the link in a web browser to use the application.**
 
+---
 
+### Local Development Setup
+
+#### ⚠️ Important Notice About Local Deployment
+
+Running STIP locally requires **extensive manual setup** due to its Kubernetes-native architecture. The process involves multiple configuration steps and can take **over an hour** to complete initial setup.
+
+#### Prerequisites
+
+- Minikube
+- kubectl
+- Docker Desktop
+- At least 4GB RAM allocated to Minikube
+
+#### Setup Overview
+
+Running STIP locally involves the following steps:
+
+1. **Install and start Minikube**
+```bash
+   minikube start --memory=4096 --cpus=2 --driver=docker
+```
+
+2. **Configure secrets**
+   - Update `k8s/secrets.yaml` with your local credentials
+   - Update database connection strings
+   - Configure RabbitMQ credentials
+   - Add API keys for external services
+
+3. **Build all backend service images**
+```bash
+   eval $(minikube docker-env)
+   docker build -t user-service:latest ./user-service
+   docker build -t ml-service:latest ./ml-service
+   docker build -t notification-service:latest ./notification-service
+   docker build -t polling-service:latest ./polling-service
+   docker build -t travel-planner-service:latest ./travel-planner-service
+```
+
+4. **Apply Kubernetes manifests**
+```bash
+   kubectl apply -f k8s/
+```
+
+5. **Get service URLs and build frontend**
+```bash
+   # Get the URLs for each service
+   minikube service user-service --url
+   minikube service travel-planner-service --url
+   minikube service ml-service --url
+   
+   # Build frontend with these URLs
+   docker build \
+     --build-arg VITE_USER_API_URL=http://<user-service-url> \
+     --build-arg VITE_TRAVEL_API_URL=http://<travel-planner-url> \
+     --build-arg VITE_ML_API_URL=http://<ml-service-url> \
+     -t frontend:latest ./frontend
+```
+
+6. **Update frontend deployment**
+   - Modify `k8s/frontend-deployment.yaml` with the correct service IPs
+   - Apply the updated configuration: `kubectl apply -f k8s/frontend-deployment.yaml`
+
+7. **Run initialization scripts** ⏱️ **(~1 hour)**
+```bash
+   # Initialize polling service (fetches and processes GTFS static data)
+   kubectl exec deployment/polling-service -- python manage.py load_gtfs_static
+   
+   # Initialize travel planner service (builds route database)
+   kubectl exec deployment/travel-planner-service -- python manage.py build_bus_db
+```
+   These commands download and process Stockholm transit data, which takes approximately **one hour** to complete.
+
+8. **Verify deployment**
+```bash
+   kubectl get pods
+   minikube service frontend --url
+```
+
+#### Recommended Alternative
+
+Due to the complexity of local setup, we recommend:
+- **Viewing the live demo** at [http://34.88.58.9/](http://34.88.58.9/)
+- **Reviewing the codebase** and architecture documentation
+- **Contacting the team** for a guided walkthrough
+
+For development of individual services, consider setting up a simplified Docker Compose environment for the specific service you're working on.
 
 ## <a id="software-architecture"></a>Software Architecture
 
