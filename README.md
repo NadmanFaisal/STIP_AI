@@ -24,7 +24,8 @@
    - [Machine Learning](#machinelearning)
    - [Infrastructure and Deployment](#infrastructure-and-deployment)
    - [Testing](#testing)
-4. [Getting Started](#getting-started)
+4. [Access the Project - STIP](#access-project)
+5. [Getting Started](#getting-started)
     - [Prerequisites](#prerequisites)
     - [Environment Variables](#environment-variable)
     - [Installation](#installation)
@@ -84,6 +85,15 @@ The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, in
 * [Pytest](https://docs.pytest.org/en/stable/) (unit testing)
 * [Postman](https://www.postman.com/) (API endpoint testing)
 
+## <a id="access"></a>Access the Project - STIP
+
+The application is fully deployed using Kubernetes on Google Cloud Platform (Google Kubernetes Engine). All backend services, machine learning components, and the frontend are containerized and orchestrated through Kubernetes, ensuring scalability and reliability.
+
+The system is publicly accessible via the following URL:
+
+[STIP - link to web application](http://34.88.58.9/) 
+
+**No local setup is required to access the deployed version. Simply open the link in a web browser to use the application.**
 
 ## <a id="getting-started"></a>Getting Started
 
