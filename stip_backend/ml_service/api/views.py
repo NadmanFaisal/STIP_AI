@@ -13,6 +13,8 @@ import shutil
 from pathlib import Path
 from django.conf import settings
 from django.core.management import call_command
+import psycopg2
+from decouple import config
 
 
 """
@@ -24,6 +26,32 @@ Functions that help implement certain side-logics for the main controller logic
 
 # ML_ARTIFACTS_ROOT: root to app folder then into ml_artifacts
 ML_ARTIFACTS_ROOT = Path(settings.BASE_DIR) / "ml_artifacts"
+
+# Required and disallowed columns for prediction input validation
+REQUIRED_COLUMNS = [
+    "route_id", "route_type", "route_direction", "hour",
+    "day_of_week", "stop_sequence", "season", "ground_truth", "line_name"
+]
+DISALLOWED_COLUMNS = {"date"}
+
+# Quick helper to open Postgres connection for endpoints
+def get_pg_conn():
+    return psycopg2.connect(
+        host=config("DB_HOST"),
+        port=config("DB_PORT", cast=int, default=5432),
+        user=config("DB_USER"),
+        password=config("DB_PASSWORD"),
+        dbname=config("ML_DB_NAME"),
+        connect_timeout=5,
+    )
+
+# Get the current active+ready model. Otherwise, fall back to the current_version
+def get_active_version():
+    version = MLModelVersion.objects.filter(model__is_active=True, status="ready").first()
+    if version:
+        return version
+    current = MLModelVersion.objects.filter(model__current_version__isnull=False, status="ready").first()
+    return current
 
 # Load the ML model joblib files, in order for them to be used to predict delays
 def load_models_by_name(model_name: str = "default"):
@@ -353,9 +381,8 @@ def health_check(request):
         "message": "ML Service is healthy and running!"
     }, status=200)
 
-
+# Info endpoint explaining how to run the data pipeline
 def data_pipeline(request):
-    """Info endpoint explaining how to run the pipeline"""
     return JsonResponse({
         "status": "info",
         "message": "Data pipeline must be run locally",
@@ -363,37 +390,8 @@ def data_pipeline(request):
         "reason": "Pipeline requires significant memory resources (4-8GB)"
     }, status=200)
 
-''' 
-
-OLD ENDPOINT
-
-def data_pipeline(request):
-    start = request.GET.get("start")
-    end = request.GET.get("end")
-    interval = request.GET.get("interval", "1")
-    
-    if not start or not end:
-        return JsonResponse({
-            "status": "failed",
-            "error": "Missing required parameters: start and end"
-        }, status=400)
-    
-    try:
-        call_command('data_pipeline', start, end, interval)
-        return JsonResponse({
-            "status": "completed",
-            "message": f"Pipeline completed for {start} to {end}"
-        })
-    except Exception as e:
-        import traceback
-        return JsonResponse({
-            "status": "failed",
-            "error": str(e),
-            "traceback": traceback.format_exc()
-        }, status=500)
-''' 
-
 @csrf_exempt
+# Endpoint to manually load a model by name and set it as active
 def load_model(request):
     """Manually load a model by name and set it as active"""
     if request.method == "POST":
@@ -430,4 +428,151 @@ def load_model(request):
     
     return JsonResponse({"error": "POST only"}, status=405)
 
+@csrf_exempt
+# Endpoint to check if the bus_data table exists and get row count
+def data_source(request):
+    try:
+        with get_pg_conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT EXISTS (
+                    SELECT FROM information_schema.tables
+                    WHERE table_schema='public' AND table_name='bus_data'
+                )
+            """)
+            table_exists = cur.fetchone()[0]
+            row_count = None
+            if table_exists:
+                cur.execute("SELECT COUNT(*) FROM bus_data")
+                row_count = cur.fetchone()[0]
+            return JsonResponse({
+                "status": "ok",
+                "db_host": config("DB_HOST"),
+                "db_name": config("ML_DB_NAME"),
+                "bus_data_exists": table_exists,
+                "row_count": row_count
+            }, status=200)
+    except Exception as e:
+        return JsonResponse({"status": "error", "error": str(e)}, status=500)
+
+@csrf_exempt
+# Endpoint to get schema of bus_data table and check for required/unexpected columns
+def data_schema(request):
+    try:
+        with get_pg_conn() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT column_name, data_type
+                FROM information_schema.columns
+                WHERE table_schema='public' AND table_name='bus_data'
+            """)
+            cols = {name: dtype for name, dtype in cur.fetchall()}
+            cur.execute("""
+                SELECT
+                    COUNT(*) FILTER (WHERE ground_truth IS NULL) AS ground_truth_nulls
+                FROM bus_data
+            """)
+            ground_truth_nulls = cur.fetchone()[0]
+            missing = [c for c in REQUIRED_COLUMNS if c not in cols]
+            unexpected = [c for c in cols if c in DISALLOWED_COLUMNS]
+
+            db_columns = list(cols.keys())
+            training_columns = [c for c in db_columns if c not in DISALLOWED_COLUMNS]
+            dropped_columns = [c for c in db_columns if c in DISALLOWED_COLUMNS]
+
+            return JsonResponse({
+                "status": "ok",
+                "columns": db_columns,
+                "training_columns": training_columns,
+                "dropped_columns": dropped_columns,
+                "missing_required": missing,
+                "unexpected_columns": unexpected,
+                "ground_truth_nulls": ground_truth_nulls,
+                "column_types": cols
+            }, status=200)
+    except Exception as e:
+        return JsonResponse({"status": "error", "error": str(e)}, status=500)
+
+@csrf_exempt
+# Endpoint to get statistics about ground_truth values in bus_data table
+def data_values(request):
+    """Range/outlier and class distribution sanity checks."""
+    try:
+        with get_pg_conn() as conn, conn.cursor() as cur:
+            # Raw stats
+            cur.execute("""
+                SELECT
+                    MIN(ground_truth)::float,
+                    MAX(ground_truth)::float,
+                    COUNT(*) FILTER (WHERE ground_truth < -120) AS early_outliers,
+                    COUNT(*) FILTER (WHERE ground_truth > 3600) AS late_outliers,
+                    COUNT(*) AS total_rows
+                FROM bus_data
+            """)
+            min_gt, max_gt, early, late, total_rows = cur.fetchone()
+
+            # Converted stats (after outlier removal + binary conversion)
+            cur.execute("""
+                SELECT
+                    MIN(gt_bin)::int,
+                    MAX(gt_bin)::int,
+                    COUNT(*) FILTER (WHERE gt_bin = 0) AS zeros,
+                    COUNT(*) FILTER (WHERE gt_bin = 1) AS ones,
+                    COUNT(*) AS converted_rows
+                FROM (
+                    SELECT
+                        CASE WHEN ground_truth > 0 THEN 1 ELSE 0 END AS gt_bin
+                    FROM bus_data
+                    WHERE ground_truth >= -120
+                ) t
+            """)
+            min_bin, max_bin, zeros, ones, converted_rows = cur.fetchone()
+
+            return JsonResponse({
+                "status": "ok",
+                "raw": {
+                    "min_ground_truth": min_gt,
+                    "max_ground_truth": max_gt,
+                    "early_outliers": early,
+                    "late_outliers": late,
+                    "total_rows": total_rows
+                },
+                "converted": {
+                    "min_ground_truth": min_bin,
+                    "max_ground_truth": max_bin,
+                    "class_counts": {"0": zeros, "1": ones},
+                    "converted_rows": converted_rows
+                }
+            }, status=200)
+    except Exception as e:
+        return JsonResponse({"status": "error", "error": str(e)}, status=500)
+
+@csrf_exempt
+# Endpoint to get data split metadata from the active model version
+def data_splits(request):
+    version = get_active_version()
+    if not version or not version.metrics or "splits" not in version.metrics:
+        return JsonResponse({"status": "error", "error": "No split metadata available"}, status=404)
+
+    splits = version.metrics["splits"]
+    return JsonResponse({"status": "ok", "splits": splits}, status=200)
+
+@csrf_exempt
+# Endpoint to get training metrics and artifact paths from the active model version
+def training_metrics(request):
+    version = get_active_version()
+    if not version or not version.metrics:
+        return JsonResponse({"status": "error", "error": "No metrics available"}, status=404)
+
+    reg_exists = Path(version.regression_path).exists()
+    cls_exists = Path(version.classification_path).exists()
+
+    return JsonResponse({
+        "status": "ok",
+        "artifacts": {
+            "regression_path": version.regression_path,
+            "classification_path": version.classification_path,
+            "regression_exists": reg_exists,
+            "classification_exists": cls_exists,
+        },
+        "metrics": version.metrics,
+    }, status=200)
 

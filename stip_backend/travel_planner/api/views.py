@@ -731,6 +731,10 @@ def get_trips_for_ids(
 
     return trips
 
+# /api/travel-planner/health/
+@require_GET
+def health_check(request):
+    return JsonResponse({"status": "ok", "service": "travel-planner"}, status=200)
 
 # /api/travel-planner/stops/search/
 @require_GET

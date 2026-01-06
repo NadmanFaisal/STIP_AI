@@ -110,11 +110,21 @@ def load_and_split_data(df, target_col):
     # Splitting the remaining 80%, to 75/25, 75% of 80% is 60% training data and 25% of 80% is 20% validation data
     X_train, X_val, y_train, y_val = train_test_split(X_temp, y_temp, test_size=VALIDATION_SPLIT, random_state=RANDOM_SEED)
 
+    split_info = {
+        "total_rows": int(len(df)),
+        "train_rows": int(len(y_train)),
+        "val_rows": int(len(y_val)),
+        "test_rows": int(len(y_test)),
+        "train_ratio": len(y_train)/len(df) if len(df) else 0,
+        "val_ratio": len(y_val)/len(df) if len(df) else 0,
+        "test_ratio": len(y_test)/len(df) if len(df) else 0,
+    }
+
     xgb_train = xgb.DMatrix(X_train, y_train)
     xgb_val = xgb.DMatrix(X_val, y_val)
     xgb_test = xgb.DMatrix(X_test, y_test)
     
-    return xgb_train, xgb_test, xgb_val, y_test, y_val
+    return xgb_train, xgb_test, xgb_val, y_test, y_val, split_info
 
 # This function trains the XGboost model, and performs 50 boosting grounds. 
 # After training the model is saved into the model output file.
@@ -236,7 +246,7 @@ def train_xgb_models(out_dir: Path, max_rows=None) -> dict:
     print("DEBUG: Models directory created")
 
     df = load_data_into_dataframe(max_rows=max_rows)  # Pass max_rows here!
-    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df, TARGET_COLUMN)
+    xgb_train, xgb_test, xgb_val, y_test, y_val, reg_splits = load_and_split_data(df, TARGET_COLUMN)
     print("DEBUG: Done loading data from PostgreSQL")
 
     # Train, Validate, and Test the Regression model
@@ -249,7 +259,7 @@ def train_xgb_models(out_dir: Path, max_rows=None) -> dict:
 
     # Convert the dataset for logistic model
     df = convert_ground_truth(df)
-    xgb_train, xgb_test, xgb_val, y_test, y_val = load_and_split_data(df, TARGET_COLUMN)
+    xgb_train, xgb_test, xgb_val, y_test, y_val, cls_splits = load_and_split_data(df, TARGET_COLUMN)
 
     # Train, Validate, and Test the Logistic model
     is_logistic = True
@@ -263,7 +273,11 @@ def train_xgb_models(out_dir: Path, max_rows=None) -> dict:
         "classification_path": str(logistic_path),
         "metrics": {
             "regression": regression_metrics,
-            "classification": logistic_metrics
+            "classification": logistic_metrics,
+            "splits": {
+                "regression": reg_splits,
+                "classification": cls_splits,
+            },
         }
     }
 
