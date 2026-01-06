@@ -6,7 +6,7 @@
     Predict. Plan. Move.
   </h3>
 
-  <img src="assets/stip-trailer.jpg" alt="logo" width="auto" height="auto" />
+  <img src="assets/stip-trailer-two.jpg" alt="logo" width="auto" height="auto" />
 
 </div>
 
