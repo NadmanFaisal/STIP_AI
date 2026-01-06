@@ -49,6 +49,8 @@ STIP is implemented as a microservice-based system deployed on Google Kubernetes
 
 Overall, STIP aims to make public transport travel in Stockholm more predictable and transparent by helping users not only choose a route, but also understand how reliable that route is likely to be. Official schedules rarely match reality. STIP helps commuters leave at the right time, avoid missed connections, and reduce stress: **saving minutes every day.**
 
+[STIP - link to web application](http://34.88.58.9/) 
+
 ## <a id="technology"></a>Technology
 
 The system uses a Python-based backend with Django, PostgreSQL, and RabbitMQ, integrates public transport data via Trafiklab and ResRobot APIs, and provides a React and TypeScript frontend. Machine learning models are implemented in Python for delay prediction. The application is containerized with Docker and deployed on Kubernetes (GKE), with testing supported by Pytest and Postman.
