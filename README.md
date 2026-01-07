@@ -95,7 +95,7 @@ The application is fully deployed using Kubernetes on Google Cloud Platform (Goo
 
 The system is publicly accessible via the following URL:
 
-**Note**: For Admin access and credentials: contact team
+**Note**: For Admin access and credentials: see final report or contact team
 
 
 [STIP - link to web application](http://34.88.58.9/) 
